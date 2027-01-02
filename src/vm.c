@@ -1110,8 +1110,18 @@ static noreturn void raise_not_found(madi_vm_t *vm, madi_obj_t *recv, madi_str_t
 
     raise_not_a_number(vm, recv, name);
 
-    if (recv == vm->t_nil)
+    if (recv == vm->t_nil) {
+        madi_instr_t *at = vm->current_instr;
+
+        if (at != NULL && at->type == MADI_INSTR_TYPE_APPLY)
+            at = at->prev;
+
+        // Like a .map { ... } in a program that was meant for the line above
+        if (at != NULL && MADI_HAS_OPTION(at->opts, MADI_INSTR_IS_FIRST))
+            madi_vm_raise_cstr(vm, "Nil has no %s. To go on with the line above, this one has to be further in", name);
+
         madi_vm_raise_cstr(vm, "Nil has no %s", name);
+    }
 
     if (madi_self_is_open(vm, recv))
         madi_vm_raise_cstr(vm, "There's no object for .%s yet, since nothing called the method that this is for", name);

@@ -205,7 +205,7 @@ Replay.extend {
         lines := text.split(Newline)
         lines.pop!
         if(lines.size > 0 && lines.at(0).starts_with?('gibo module')) { throw('This is a recording of a module. Use madi compare') }
-        if(lines.size == 0 || (['gibo 1', 'gibo 2', 'gibo 3', 'gibo 4', 'gibo 5', 'gibo 6', 'gibo 7', 'gibo 8', 'gibo 9', 'gibo 10', 'gibo 11', 'gibo 12', 'gibo 13', 'gibo 14', 'gibo 15', 'gibo 16', 'gibo 17', 'gibo 18', 'gibo 19', 'gibo 20', 'gibo 21', 'gibo 22', 'gibo 23'].contains?(lines.at(0)).not?)) {
+        if(lines.size == 0 || (['gibo 1', 'gibo 2', 'gibo 3', 'gibo 4', 'gibo 5', 'gibo 6', 'gibo 7', 'gibo 8', 'gibo 9', 'gibo 10', 'gibo 11', 'gibo 12', 'gibo 13', 'gibo 14', 'gibo 15', 'gibo 16', 'gibo 17', 'gibo 18', 'gibo 19', 'gibo 20', 'gibo 21', 'gibo 22', 'gibo 23', 'gibo 24'].contains?(lines.at(0)).not?)) {
             throw('This is not a recording that this version of Madi can read')
         }
         lines.each { line |
@@ -232,11 +232,11 @@ Replay.extend {
         state := state_lines.size == 0 ? Nil ! { state_lines.join(Newline) }
         code = state.nil? ? code ! { .code_lines(SessionState.parse(state).code) }
         code = .renew_code(code.map { l | l ++ Newline } .join, text)
-        if(.version(text) < 23) {
+        if(.version(text) < 24) {
             steps.each { s |
                 if(s.kind == 'run') { s.name = Replay.renew_code(s.name, text) }
                 if(s.kind == 'code') { s.lines = Replay.renew_code(s.block, text).split(Newline) }
-                if(!s.error.nil?) { s.error = OldCode.rest_in_error(.version(text) < 22 ? { OldCode.rename_in_error(s.error) } ! { s.error }) }
+                if(!s.error.nil?) { s.error = .version(text) > 22 ? s.error ! { OldCode.rest_in_error(.version(text) < 22 ? { OldCode.rename_in_error(s.error) } ! { s.error }) } }
             }
         }
         access := sites.size == 0 ? Nil ! { Web.access(sites, secrets, tail) }
@@ -304,9 +304,11 @@ Replay.extend {
     # and a line could do nothing. Up to a gibo 18 the type of a name didn't
     # say whether it gives a function or calls it.
     # Up to a gibo 20 names were like toString, and up to a gibo 21 self was
-    # SELF. Up to a gibo 22 others... and *others were what ...others is now
+    # SELF. Up to a gibo 22 others... and *others were what ...others is now.
+    # Up to a gibo 23 a line that starts with a sign never went on with the
+    # one above
     .version := { recording : String -> Integer |
-        [23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find { n | recording.starts_with?('gibo ' ++ n.to_string ++ Newline) } ?? 11
+        [24, 23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].find { n | recording.starts_with?('gibo ' ++ n.to_string ++ Newline) } ?? 11
     }
 
     .renew_code := { code, recording |
@@ -327,6 +329,7 @@ Replay.extend {
 
         # This one writes self, and the one after it needs code that can be read
         if(version < 23) { code = OldCode.renew_rest(code) }
+        if(version < 24) { code = OldCode.end_lines(code) }
         version < 18 ? { OldCode.allow_idle(code) } ! { code }
     }
 

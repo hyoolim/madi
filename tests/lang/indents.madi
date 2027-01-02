@@ -1,0 +1,63 @@
+Tester := use('tester').Tester
+Tester.new('Lines that go on').do {
+    run := { code | catch { e | e.message }; Madi.parse(code).in(Scope.sealed(Core)) }
+    problems := { code | Madi.read(code).at(3).map { [line, text] | "{line}: {text.take(30)}" } }
+    odd := 'This line is further in than t'
+    mixed := 'The line above is indented with tabs and this one with spaces, or the other way around. Use only one of them'
+
+    # With a sign
+    list := [3, 1, 2]
+    names := list
+        .filter { n |
+            n > 1
+        }
+
+        # Comments and empty lines don't matter
+        .map { n | n * 2 }
+        .sort
+    .test('dots', names, [4, 6])
+    .test('other signs', [run("1\n  + 2\n  * 3\n  - 1"), run("True\n  && False\n  || True"), run("Nil\n ?? 4"), run("x := 1\nx\n += 2\nx")], [6, True, 4, 3])
+    .test('a condition', ['1 == 1', '1 == 2'].map { code | run(code ++ "\n    ? 'yes'\n    ! 'no'") }, ['yes', 'no'])
+    .test('a ! takes all of it', run("!'abc'\n  .contains?('b')"), False)
+    .test('after a block with words', run("if(False) \{\n  1\n} else \{\n  2\n}\n  + 3"), 5)
+    .test('from where the expression starts', run("x := 1 +\n      2\n    + 3\nx"), 6)
+    .test('between types', run("Count := Integer\n    | String\nTest := [Integer]\n    -> Boolean\nt : Test = \{ n | n > 1 }\n[t(3), 'a'.is?(Count), 1.5.is?(Count)]"), [True, True, False])
+    .test('in a block', run("f := \{ x |\n    x\n        + 1\n}\nf(2)"), 3)
+    .test('next to the bracket', run("f := \{ x | x\n    + 1 }\nf(2)"), 3)
+    .test('a dot at the end of a line', run("[1, 2].\n    map \{ v | v + 1 }\n    .last"), 3)
+    .test('with tabs', run("\{\n\t[1]\n\t\t.size }()"), 1)
+    .test('the line of an error', Madi.read("a\n  .b\n  .c").at(0).last.line, 3)
+
+    # Without it these are about self, or a value of their own
+    Counter := type {
+        count : Integer = 0
+        up! := { |
+            .count += 1
+            .count += 1
+            self
+        }
+    }
+    .test('self', Counter { } .up!.count, 2)
+    .test('values in a list', [
+        5
+        -2
+        5
+            - 2
+    ], [5, -2, 3])
+    .test('not further in', run("1\n+ 2"), 'Nothing is before +. To go on with the line above, this one has to be further in')
+    .test('a dot that is not further in', run("x := [1]\nx\n.map \{ v | v }"), 'Nil has no map. To go on with the line above, this one has to be further in')
+    .test('a dot in a line', run("x := .map"), 'Nil has no map')
+
+    # Anything else that's further in
+    .test('a name', problems("a()\n    b()\nc()"), ['2: ' ++ odd])
+    .test('what would be a call', ['(b)', '{ b }', '[b]', "'b\n'"].map { code | problems("a()\n " ++ code ++ "\na()").first }, ['2: ' ++ odd] ** 4)
+    .test('in a block', problems("f := \{ x |\n    a()\n      b()\n      c()\n    d()\n}"), ['3: ' ++ odd])
+    .test('next to the bracket', problems("f := \{ x | a()\n    b() }"), ['2: ' ++ odd])
+    .test('it stops there', run("a := 1\n  b := 2"), "This line is further in than the one that it comes after, but doesn't go on with it. Take out the indent. Only a line that starts with a dot or another sign goes on")
+    .test('what is free', ["    a()\n  b()", "f(a\n  b\n    c)", "a()\n    # b\nc()", "a := 'x\n    y'\nb()", "a := b +\n  c\nd()", "f(a,\n    b)", "\{ a,\n    b | 1 }", "a();\n  b()", "\{\n    a : Integer\n    -> Integer\n    ---\n  1\n}"].map(@problems), [[]] ** 9)
+
+    # Which one is further in depends on the editor
+    .test('tabs and spaces', [run("\{\n\t1\n        + 2 }"), run("\{\n\t1\n        f() }")], [mixed, mixed])
+    .test('tabs and then spaces', run("\{\n\t1\n\t    + 2 }()"), 3)
+    .finish
+}

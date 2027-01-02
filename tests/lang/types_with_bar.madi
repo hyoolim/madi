@@ -54,7 +54,7 @@ Tester.new('Types with |').do {
     .test('no parentheses', ["f := \{ x : Integer | String | x }", "f := \{ x -> Integer | String | x }", "f := \{ x : Integer | String, y | x }", "f := \{ x : Integer | String = 5; x }"].map { c | parse(c) } .unique, [loose])
     ruby := 'Arguments have a | after them and none in front, as in { v | v * 2 } or { a, b | a + b }'
     .test('as in Ruby', ["[1].map \{ |v| v * 2 }", "[1].reduce(0) \{ |a, b| a + b }", "[1].map \{ | v | v * 2 }", "[1].reduce(0) \{ | a, b | a + b }"].map { c | parse(c) } .unique, [ruby])
-    .test('a line with | first', parse("f := \{", "    x : Integer", "    | String", "    ---", "    x", '}'), 'The arguments of a function have only one | or --- after them, as in { a, b | a + b }. A | between two types can\'t start a line')
+    .test('a line with | first', parse("f := \{", "    x : Integer", "    | String", "    ---", "    x", '}'), 'The arguments of a function have only one | or --- after them, as in { a, b | a + b }. A | between two types can\'t start a line there')
     .test('nothing after it', parse('x := Integer |'), 'A | needs a type after it, as in Integer | String')
     .test('text about code', "\{ a | b }", '{ a | b }')
     .finish

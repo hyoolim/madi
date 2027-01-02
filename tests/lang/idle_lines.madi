@@ -1,9 +1,9 @@
 Tester := use('tester').Tester
 Tester.new('Lines that do nothing').do {
     nothing := 'Nothing uses this value. Do something with it, or leave it out'
-    forgotten := 'Nothing uses this value. If it belongs to the line before, end that one with the sign'
+    forgotten := 'Nothing uses this value. If it belongs to the line before, this line has to be further in'
     compares := 'This only compares, and nothing uses the answer. To change something, write = and not =='
-    loose := { sign | 'Nothing is before ' ++ sign ++ '. Over more than one line, it goes at the end of a line' }
+    loose := { sign | 'Nothing is before ' ++ sign ++ '. To go on with the line above, this one has to be further in' }
 
     # What the parser says about each line, as in 2: ..., and the same for what's in a block
     problems := { text | Madi.read(text).at(3).map { [line, text] | line.to_string ++ ': ' ++ text } .sort }
@@ -32,18 +32,18 @@ Tester.new('Lines that do nothing').do {
 
     # Signs at the start of a line
     ['+', '-', '*', '/', '//', '%', '**', '++', '==', '!=', '<', '>=', '<=>', '&&', '||', '??', '?', '!', '=', '+=', '.'].each { sign |
-        .test('before ' ++ sign, problems("a := b\n    " ++ sign ++ ' c').first, '2: ' ++ loose(sign))
+        .test('before ' ++ sign, problems("a := b\n" ++ sign ++ ' c').first, '2: ' ++ loose(sign))
     }
-    .test('each of them', problems("a := b\n    + c\n    - d"), ['2: ' ++ loose('+'), '3: ' ++ loose('-')])
-    .test('in a list', problems("[1\n - 2]"), ['2: ' ++ loose('-')])
+    .test('each of them', problems("a := b\n+ c\n- d"), ['2: ' ++ loose('+'), '3: ' ++ loose('-')])
+    .test('in a list', problems("[1\n- 2]"), ['2: ' ++ loose('-')])
     .test('right before a value', problems("f := \{ a |\n    -a\n}\n[\n    -1\n    -2\n    !f\n    @f\n]"), [])
     .test('at the end', problems("a := b +\n    -c ?\n    d !\n    e"), [])
 
     # Running it
     .test('an error', run("x := 1\nx == 2\nx"), compares)
     .test('in a function', run("f := \{ | 1; 2 }\nf()"), nothing)
-    .test('a sign', run("x := 1\n  + 2\nx"), loose('+'))
+    .test('a sign', run("x := 1\n+ 2\nx"), loose('+'))
     .test('the value', run("x := 1\nx == 1"), True)
-    .test('all lines of old code', run(" #*idle*# x := 1\nx == 2\nx\n  - 2"), -2)
+    .test('all lines of old code', run(" #*idle*# x := 1\nx == 2\nx\n- 2"), -2)
     .finish
 }

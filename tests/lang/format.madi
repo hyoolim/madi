@@ -49,6 +49,20 @@ Tester.new('Format').do {
     .test('a text with many lines', formatted("\{\na = 'b\n  c'\nd\n}"), "\{\n    a = 'b\n  c'\n    d\n}\n")
     .test('a value with many lines', formatted("a = \"b\{[\n1\n]}  c\n  d\""), "a = \"b\{[\n    1\n]}  c\n  d\"\n")
 
+    # Lines that go on with the one above
+    .test('a dot at the end of a line', formatted("a = b.\n  c.\n  d(1)\ne"), "a = b\n    .c\n    .d(1)\ne\n")
+    .test('with comments', formatted("a. # b\n  c.\n  # d\n  e"), "a # b\n    .c\n    # d\n    .e\n")
+    .test('with a comment right before it', formatted("a.\n  #* b *# c"), "a.\n    #* b *# c\n")
+    .test('other signs stay', formatted("a = b +\n  c\n   + d\n   ? e\n   !f"), "a = b +\n    c\n    + d\n    ? e\n    ! f\n")
+    .test('dots that were there', formatted("a\n  .b\n  .c \{\nd\n }\n  .e\n.f"), "a\n    .b\n    .c \{\n        d\n    }\n    .e\n.f\n")
+    .test('after a ;', formatted("a; b\n .c\nd"), "a; b\n    .c\nd\n")
+    .test('in a list', formatted("x = [1\n  -2\n-3]"), "x = [1\n    - 2\n-3]\n")
+    .test('a line of its own', formatted("a()\n    b()\n  (c)\nd()"), "a()\nb()\n(c)\nd()\n")
+    .test('next to the bracket', formatted("x.each \{ a | b()\n    c() }"), "x.each \{ a |\n    b()\n    c()\n}\n")
+    .test('without arguments', formatted("f(\{ b()\n  .c\nd })"), "f(\{\n    b()\n        .c\n    d\n})\n")
+    .test('tabs and spaces', error("\{\n\ta\n        .b }"), '3: The line above is indented with tabs and this one with spaces, or the other way around. Use only one of them')
+    .test('again', ["a. # b\n c.\n # d\n e", "\{ a\nb\n .c }", "x = [1\n  -2\n-3]"].map { code | formatted(formatted(code)) == formatted(code) }, [True] ** 3)
+
     # Long lists of arguments. a40 is as long as they can be
     a40 := 'a' ** 37 ++ ', b'
     split := "\{\n    {'a' ** 38}\n    b\n    ---\n    1\n}\n"

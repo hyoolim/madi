@@ -44,7 +44,58 @@ Parentheses around a value, as in `(1 + 2) * 3`, hold only one expression, so `(
 
 The wrong separator is an error that says which to write. [`madi format`](format.md) changes it in a whole file, such as in older code, where both meant the same.
 
-An expression ends with its line, unless something is still missing, such as after an operator or a comma. A line can't start with an operator or a dot that continues the one before.
+An expression ends with its line, unless something is still missing, such as after an operator or a comma.
+
+### Lines that go on
+
+A line that's further in than the one above goes on with it, if it starts with a dot or another sign:
+
+```madi
+prices := [4, 12, 30]
+cheap := prices
+    .filter { p | p < 20 }
+    .map { p | p * 2 }
+cheap               # => [8, 24]
+
+total := prices.sum
+    + 5
+    - 1
+total > 40
+    ? 'a lot'
+    ! 'fine'        # => 'a lot'
+```
+
+What counts is the line where the expression starts, so all lines of a chain can be equally far in. Comments and empty lines between them don't matter.
+
+Without the indent, a `.name` is about `self`, and `-5`, `!done`, `@name` and the like are values of their own:
+
+```madi
+Counter := type {
+    count : Integer = 0
+    add! := { n : Integer |
+        .count += n
+        .count
+    }
+}
+[
+    5
+    -2
+]                   # => [5, -2]
+```
+
+Any other line that's further in than the statement above is an error, since it only looks as if it went on:
+
+```madi
+open := { | print('hi')
+    print('there') }        # Error: This line is further in than the one that it comes after, but doesn't go on with it
+```
+
+- That's only for statements in `{ }` and in a file. In `( )` and `[ ]`, in comments and after a sign or a comma, lines can start anywhere.
+- How far in a block is doesn't matter, only that its statements are equally far in. [`madi format`](format.md) does that.
+- A dot is only for what's right before it, also on the next line. So in `'n: ' ++ names` and then `.first`, it's `names.first`.
+- If one line has tabs where the other has spaces, it's an error, since which one is further in depends on the editor.
+
+Most languages let a chain start its lines with a dot. In those, no line starts with a dot for another reason. Madi has `.count` for `self.count`, so the indent tells them apart, as in F# and Haskell.
 
 ### Lines that do nothing
 
@@ -57,14 +108,11 @@ total := { cost | sum := cost; sum += 1; sum }
 total(5)            # => 6
 ```
 
-That's also what goes wrong when a line goes on with the one before. The sign belongs at the end of a line:
+That's also what goes wrong when a line was meant to [go on](#lines-that-go-on) with the one above, but isn't further in:
 
 ```
 total := cost
-    + tax           # Error: Nothing is before +. Over more than one line, it goes at the end of a line
-
-total := cost +
-    tax
++ tax               # Error: Nothing is before +. To go on with the line above, this one has to be further in
 ```
 
 Calls and names are always fine, since what they call can do something. So is a `-` or `!` right before its value, such as in a last line `-cost`. `madi check` finds these lines without running them, and also calls that only give something new, such as `names.sort` where `names.sort!` was meant.

@@ -754,7 +754,9 @@ static void note_sign(madi_parser_t *self) {
     if (self->parts != NULL) {
         madi_list_t *part = MADI_LIST(vec_ptr_peek(MADI_SEQ_DATA(self->parts)));
 
-        vec_ptr_set(MADI_SEQ_DATA(part), 0, madi_str_new_from_cstr(MADI_VM, "sign"));
+        // See skip_pad
+        if (!is_text(MADI_SEQ_DATA(MADI_OBJ(vec_ptr_get(MADI_SEQ_DATA(part), 0))), "further"))
+            vec_ptr_set(MADI_SEQ_DATA(part), 0, madi_str_new_from_cstr(MADI_VM, "sign"));
     }
 }
 
@@ -856,10 +858,138 @@ static READFUNC(readpad) {
     return 0;
 }
 
+// Whether what starts there is the first thing in its line
+static bool is_first_in_line(madi_parser_t *self, int at) {
+    while (at > 0 && CHARIN(CHARAT(self, at - 1), SPACE))
+        at--;
+
+    return at == 0 || CHARIN(CHARAT(self, at - 1), NEWLINE);
+}
+
+static int find_line_start(madi_parser_t *self, int at) {
+    while (at > 0 && !CHARIN(CHARAT(self, at - 1), NEWLINE))
+        at--;
+
+    return at;
+}
+
+enum indent { INDENT_SAME, INDENT_FURTHER, INDENT_MIXED };
+
+// How the line of what was read ahead is indented next to the line with that place. Where one has tabs and the other
+// spaces, which one is further in depends on the editor
+static enum indent compare_indent(madi_parser_t *self, int place) {
+    int at = find_line_start(self, self->next_at), other = find_line_start(self, place);
+
+    if (at == other)
+        return INDENT_SAME;
+
+    for (;; at++, other++) {
+        uint32_t c = CHARAT(self, at), d = CHARAT(self, other);
+        bool is_space = c != 0 && CHARIN(c, SPACE), is_other_space = d != 0 && CHARIN(d, SPACE);
+
+        if (!is_other_space)
+            return is_space ? INDENT_FURTHER : INDENT_SAME;
+
+        if (!is_space)
+            return INDENT_SAME;
+
+        if (c != d)
+            return INDENT_MIXED;
+    }
+}
+
+static const char *mixed_message =
+    "The line above is indented with tabs and this one with spaces, or the other way around. Use only one of them";
+
+static bool is_next(madi_parser_t *self, token_type_t type, const char *text);
+
+// Skips what's between two parts of an expression. A line that starts with a sign and is further in than the line where
+// the expression starts goes on with it, such as .map { ... } or + tax
+static void skip_pad(madi_parser_t *self) {
+    while (readpad(self)) {
+    }
+
+    if (!self->is_terminated || VEC_COUNT(self->token_types) == 0)
+        return;
+
+    token_type_t type = (token_type_t)(intptr_t)VEC_AT_PTR(self->token_types, 0);
+
+    // In front of the | after the arguments, that one and a -> can be there for the function
+    if (type != OP && ((type != FUNC_SEP && type != RESULT) || self->is_header || is_next(self, FUNC_SEP, "---")))
+        return;
+
+    // ...args only starts something
+    if (is_next(self, OP, "...") || !is_first_in_line(self, self->next_at))
+        return;
+
+    enum indent indent = compare_indent(self, self->expr_at);
+
+    // It would mean something else each way, so this also stops those who only look at the code
+    if (indent == INDENT_MIXED)
+        madi_vm_raise_cstr(MADI_VM, mixed_message);
+
+    if (indent != INDENT_FURTHER)
+        return;
+
+    self->is_terminated = 0;
+
+    // For madi format, which has to keep that
+    if (self->parts != NULL) {
+        madi_obj_t *part = vec_ptr_get(MADI_SEQ_DATA(self->parts), -1);
+
+        vec_ptr_set(MADI_SEQ_DATA(part), 0, MADI_OBJ(madi_str_new_from_cstr(MADI_VM, "further")));
+    }
+}
+
+// Any other line that's further in than the statement before it looks as if it went on with that one. The place is
+// where that statement starts, or -1 if there's none. Returns where this one does
+static int check_indent(madi_parser_t *self, int before_at) {
+    while (readpad(self)) {
+    }
+
+    if (VEC_COUNT(self->token_types) == 0)
+        return before_at;
+
+    switch ((token_type_t)(intptr_t)VEC_AT_PTR(self->token_types, 0)) {
+    case TERMINATOR:
+    case COMMA:
+    case RESULT:
+    case FUNC_SEP:
+    case FUNC_END:
+    case VEC_END:
+    case GROUP_END:
+        return before_at;
+    default:
+        break;
+    }
+
+    if (before_at >= 0 && is_first_in_line(self, self->next_at)) {
+        enum indent indent = compare_indent(self, before_at);
+
+        if (indent != INDENT_SAME) {
+            int line = self->line;
+
+            // A text can end many lines later
+            for (int i = self->next_at; i < self->text_at; i++)
+                line -= CHARAT(self, i) == '\n';
+
+            report(self,
+                   line,
+                   madi_str_new_from_cstr(MADI_VM,
+                                          indent == INDENT_MIXED
+                                              ? mixed_message
+                                              : "This line is further in than the one that it comes after, but doesn't "
+                                                "go on with it. Take out the indent. Only a line that starts with a "
+                                                "dot or another sign goes on"));
+        }
+    }
+
+    return self->next_at;
+}
+
 // expr - obj /message[arguments...] +argument ...
 static READFUNC(readobj);
 static READFUNC(readmessage);
-static bool is_next(madi_parser_t *self, token_type_t type, const char *text);
 static madi_instr_t *new_own_message(madi_parser_t *self, const char *name);
 // Like in total := price, and then + tax on the next line. With -x the sign belongs to the x
 static void check_loose_sign(madi_parser_t *self) {
@@ -870,7 +1000,6 @@ static void check_loose_sign(madi_parser_t *self) {
     madi_str_t *sign = vec_ptr_get(self->token_values, 0);
     uint32_t first = vec_str_get(MADI_SEQ_DATA(sign), 0), next = CHARCURR(self);
     bool is_loose = !ISINSIDE(self) || CHARIN(next, WS);
-    int start = self->next_at;
 
     // These have something better to say
     if (first == '@' || first == '$' || (first == '.' && !is_loose))
@@ -880,16 +1009,13 @@ static void check_loose_sign(madi_parser_t *self) {
         return;
 
     // Right after a ( it's a value that's missing, or one with a space before it
-    while (start > 0 && CHARIN(CHARAT(self, start - 1), SPACE))
-        start--;
-
-    if (start == 0 || CHARIN(CHARAT(self, start - 1), NEWLINE)) {
+    if (is_first_in_line(self, self->next_at)) {
         madi_str_t *text = madi_str_new_from_cstr(MADI_VM, "Nothing is before ");
 
         vec_concat(MADI_SEQ_DATA(text), MADI_SEQ_DATA(sign));
-        vec_concat(
-            MADI_SEQ_DATA(text),
-            MADI_SEQ_DATA(madi_str_new_from_cstr(MADI_VM, ". Over more than one line, it goes at the end of a line")));
+        vec_concat(MADI_SEQ_DATA(text),
+                   MADI_SEQ_DATA(madi_str_new_from_cstr(
+                       MADI_VM, ". To go on with the line above, this one has to be further in")));
         report(self, self->line, text);
     }
 }
@@ -902,14 +1028,15 @@ static READFUNC(readexpr) {
 
     if (is_next(self, OP, "&&") || is_next(self, OP, "||"))
         madi_vm_raise_cstr(MADI_VM,
-                           "Nothing is before && or ||. Over more than one line, they go at the end of a line");
+                           "Nothing is before && or ||. To go on with the line above, this one has to be further in");
 
-    int old_ops_length = self->ops_length;
+    int old_ops_length = self->ops_length, old_expr_at = self->expr_at;
     char old_part = self->part;
 
     self->ops_length = VEC_COUNT(self->ops);
     self->part = self->next_part;
     self->next_part = 0;
+    self->expr_at = self->next_at;
 
     bool is_there = readobj(self);
 
@@ -922,6 +1049,7 @@ static READFUNC(readexpr) {
     }
 
     self->ops_length = old_ops_length;
+    self->expr_at = old_expr_at;
     self->part = old_part;
     return is_there;
 }
@@ -1251,7 +1379,7 @@ static READFUNC(readfunc) {
         char part = 0;
 
         // The lines with the first of each. Which one is wrong is only known at the | or the end
-        int comma = 0, semicolon = 0, many = 0;
+        int comma = 0, semicolon = 0, many = 0, statement_at = -1;
 
         self->is_result = false;
         self->is_header = true;
@@ -1275,7 +1403,7 @@ static READFUNC(readfunc) {
                 if (has_sep)
                     madi_vm_raise_cstr(MADI_VM,
                                        "The arguments of a function have only one | or --- after them, as in "
-                                       "{ a, b | a + b }. A | between two types can't start a line");
+                                       "{ a, b | a + b }. A | between two types can't start a line there");
 
                 if (!has_sep && semicolon > 0)
                     raise_semicolon(self, semicolon);
@@ -1295,6 +1423,7 @@ static READFUNC(readfunc) {
                 has_sep = true;
                 self->is_header = false;
                 comma = many = 0;
+                statement_at = -1;
                 self->next_part = part;
                 sig_def = cut_before(first->next);
                 last = first;
@@ -1303,7 +1432,7 @@ static READFUNC(readfunc) {
             } else if (result_def != NULL && !has_sep) {
                 raise_arrow(self);
 
-            } else if (has_sep ? readexpr(self) : readitem(self)) {
+            } else if (statement_at = check_indent(self, statement_at), has_sep ? readexpr(self) : readitem(self)) {
                 expr = vec_ptr_pop(self->words);
                 link_next(last, expr);
                 last = get_last(expr);
@@ -1312,6 +1441,9 @@ static READFUNC(readfunc) {
                     many = last->line;
 
                 if (!self->is_terminated) {
+                    // What comes after these can be anywhere
+                    statement_at = -1;
+
                     if (getnexttoken(self, TERMINATOR) != NULL) {
                         semicolon = semicolon > 0 ? semicolon : self->line;
 
@@ -1606,8 +1738,7 @@ static void read_union(madi_parser_t *self) {
 }
 
 static READFUNC(readmessage) {
-    while (readpad(self)) {
-    }
+    skip_pad(self);
 
     if (!self->is_terminated && is_union(self)) {
         read_union(self);
@@ -1649,6 +1780,8 @@ static READFUNC(readunaryop) {
 
     if (tok == NULL)
         return 0;
+
+    bool is_first = is_text(MADI_SEQ_DATA(tok), ".") && is_first_in_line(self, self->token_at);
 
     check_old_dot(self, tok);
 
@@ -1737,6 +1870,9 @@ static READFUNC(readunaryop) {
                 madi_vm_raise_cstr(MADI_VM, "A dot needs a name after it");
 
             arg->type = MADI_INSTR_TYPE_SELF_MSG;
+
+            if (is_first)
+                MADI_SET_OPTION(arg->opts, MADI_INSTR_IS_FIRST);
 
             // +arg[] -> arg[] /+[]
 
@@ -1897,8 +2033,7 @@ static READFUNC(readtext) {
 // name an argument after a word, so which ones a function has is only known when it's called
 static void readwords(madi_parser_t *self, madi_instr_t *args) {
     for (;;) {
-        while (readpad(self)) {
-        }
+        skip_pad(self);
 
         // On another line it's a call of its own
         madi_str_t *word = self->is_terminated ? NULL : getnexttoken(self, WORD);
@@ -1955,8 +2090,7 @@ static READFUNC(readobj) {
         }
 
         while (1) {
-            while (readpad(self)) {
-            }
+            skip_pad(self);
 
             if (!self->is_terminated) {
                 madi_instr_t *args;
@@ -1967,8 +2101,7 @@ static READFUNC(readobj) {
                 else
                     args = vec_ptr_pop(self->words);
 
-                while (readpad(self)) {
-                }
+                skip_pad(self);
 
                 madi_instr_t *called = vec_ptr_peek(self->words);
 
@@ -2049,6 +2182,8 @@ static void start(madi_parser_t *self, const madi_str_t *text) {
     self->allows_idle = false;
     self->idle = NULL;
     self->ops_length = 0;
+    self->expr_at = 0;
+    self->statement_at = -1;
     self->is_terminated = 0;
     self->is_result = false;
     self->is_header = false;
@@ -2225,7 +2360,7 @@ static const char *explain_idle(madi_instr_t *last) {
     // Like in !x and -x
     if (args == NULL) {
         return first == '-' || first == '+'
-                   ? "Nothing uses this value. If it belongs to the line before, end that one with the sign"
+                   ? "Nothing uses this value. If it belongs to the line before, this line has to be further in"
                    : value;
     }
 
@@ -2479,6 +2614,8 @@ madi_instr_t *madi_parser_get_more(madi_parser_t *self) {
     struct around file = {0};
     madi_instr_t *first = NULL;
 
+    self->statement_at = check_indent(self, self->statement_at);
+
     if (readexpr(self)) {
         first = vec_ptr_pop(self->words);
 
@@ -2497,6 +2634,9 @@ madi_instr_t *madi_parser_get_more(madi_parser_t *self) {
 
         if (self->is_terminated)
             goto done;
+
+        // What comes after that can be anywhere
+        self->statement_at = -1;
 
         if (getnexttoken(self, TERMINATOR) != NULL)
             goto done;

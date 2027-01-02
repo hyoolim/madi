@@ -27,7 +27,9 @@ There are no settings. The style is new and still being worked out, so it can ch
 
 ## What it does
 
-- **In front of a line** it puts 4 spaces for each bracket around it. Brackets that start in the same line count once. When an expression goes on in more lines, those are 4 spaces further to the right.
+- **In front of a line** it puts 4 spaces for each bracket around it. Brackets that start in the same line count once. When an expression [goes on](language.md#lines-that-go-on) in more lines, those are 4 spaces further to the right.
+- **Chains over more lines** start each line with the dot. So a dot at the end of a line goes to the start of the next one. Other signs, such as `+`, stay where they are.
+- **Lines that are further in than they can be** go back to where the statement above starts. If that one is next to its `{`, it gets a line of its own too.
 - **Between words and signs** it puts one space, except inside `(` and `[`, before the `(` of a call, also in `if(x)` and `while(x)`, around `.` and `@`, before `,` and `;`, and after a sign in front of a value, as in `-5`.
 - **After a block** it puts a space before a dot, as in `list.map { v | v * 2 } .last`.
 - **Long lists of arguments** get a line for each, with `---` after them, see [below](#long-lists-of-arguments).
@@ -86,7 +88,7 @@ Only the arguments count, not the rest of the line. Shorter ones stay as they ar
 
 ## What it doesn't do
 
-Except for arguments, it never joins or splits lines, also not very long ones. Where a line ends has a meaning in Madi, and what reads best depends on the code. It also doesn't change words, signs or what's in a text. The only exception is older code, which it writes as it has to be now:
+Except for arguments and a first statement next to its `{`, it never joins or splits lines, also not very long ones. Where a line ends has a meaning in Madi, and what reads best depends on the code. It also doesn't change words, signs or what's in a text. The only exception is older code, which it writes as it has to be now:
 
 - **Between things:** `{ x = 1, y = 2 }` becomes `{ x = 1; y = 2 }`, and `[1; 2]` becomes `[1, 2]`. A wrong `,` at the end of a line goes away, since the new line is enough.
 - **After a type:** `x : Integer := 1` becomes `x : Integer = 1`.
@@ -95,7 +97,7 @@ Except for arguments, it never joins or splits lines, also not very long ones. W
 - **Many values:** `{ first, others... | f(*others) }` becomes `{ first, ...others | f(...others) }`, and `*.names` becomes `...self.names`.
 - **Names of the library:** They had other names up to January 2027, see [below](#names-of-the-library). Names after a dot also change if your own type has them, so format all files of a program together. Names such as `keep` and `limit` can be your own, so they only change in a file that has other old names too. If a file makes a `print` or a `has?` itself, that name stays, and you have to choose another one. The same goes for a `self` of its own.
 
-So a program means the same after it. `madi format` checks that each time: it reads the result again, and if that has other words and signs, or lines that end somewhere else (except around arguments), it stops with an error and leaves the file alone. Only the line numbers in error messages can change, if arguments were split or empty lines went away.
+So a program means the same after it. `madi format` checks that each time: it reads the result again, and if that has other words and signs, or lines that end somewhere else (except for what's above), it stops with an error and leaves the file alone. Only the line numbers in error messages can change, if arguments were split or empty lines went away.
 
 A file with code that can't be read isn't changed either, and the exit status is 1:
 

@@ -400,6 +400,7 @@ find_far_dots := { code, found |
         spaced? := False
         far := Nil
         Madi._parts(code).at(0).each { [kind, text] |
+            if(kind == 'further') { kind = 'sign' }
             if(!far.nil?) { found(line, far ++ text); far = Nil }
             needs_value? := before.nil? ? True ! { ['sign', 'arrow', 'bar', 'next', 'open', 'text', 'more'].contains?(before.at(0)) }
             if(kind == 'space' || kind == 'comment') {

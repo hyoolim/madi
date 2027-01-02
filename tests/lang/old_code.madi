@@ -112,7 +112,7 @@ Tester.new('Old code').do {
     # Lines that do nothing. A file that starts with # would skip that line
     idle := { code | OldCode.allow_idle(code) }
     .test('a value', idle("a()\n5\n6\na()"), " #*idle*# a()\n5\n6\na()")
-    .test('a loose sign', idle("# hi\na := 1\n    + 2\na"), "# hi\n #*idle*# a := 1\n    + 2\na")
+    .test('a loose sign', idle("# hi\na := 1\n+ 2\na"), "# hi\n #*idle*# a := 1\n+ 2\na")
     .test('in a block', idle('f := { | 1; 2 }'), ' #*idle*# f := { | 1; 2 }')
     .test('in a text', idle('a()\n"{once { 1; 2 }}"'), ' #*idle*# a()\n"{once { 1; 2 }}"')
     .test('it can be read then', ["1\n2\n3", "#* x\nx == 2\n-1\nx"].map { code | Madi.read(idle(code)).at(3) }, [[], []])
@@ -132,6 +132,18 @@ Tester.new('Old code').do {
         '[a, [...b]] in f must be a List with 2 items, not 1 item'
         'Wait...)'
     ])
+
+    # Lines that are further in than the one above, which goes on there now
+    ends := { code | OldCode.end_lines(code) }
+    .test('a sign', ends("a()\n  .b = 1\n  .c\nd\n    - 1"), "a()\n.b = 1\n.c\nd\n- 1")
+    .test('something else', ends("f := \{ |\n    a\n      b\n      c\n    d\n}"), "f := \{ |\n    a\n    b\n    c\n    d\n}")
+    .test('next to the bracket', ends("  f(\{ a\n    .b \n      c })"), "  f(\{ a\n  .b \n  c })")
+    .test('in a list', ends("x := [1\n  -2\n  3\n   -4]"), "x := [1\n-2\n3\n-4]")
+    .test('with tabs', ends("\{\n\ta()\n    b()\n\t\t.c }"), "\{\n\ta()\n\tb()\n\t.c }")
+    .test('in a text', ends("\"\{[a\n  -b]}\n  -c\""), "\"\{[a\n-b]}\n  -c\"")
+    .test('after a text with lines', ends("a('x\n  y')\n  .b"), "a('x\n  y')\n.b")
+    .test('after a type', ends("a : List(Integer)?\n  .b = 2"), "a : List(Integer)?\n.b = 2")
+    .test('what goes on', ["a = b &&\n    !c\nd", "a(b,\n    -c)", "\{\n    a\n    .b\n}", "a\n    # c\nb"].map { code | ends(code) == code }, [True] ** 4)
 
     # Characters, which are texts with one letter now
     letters := "a = 0ca; if(0c' == x.at(0c\\\\)) \{ 0c\n }; y : Character = 0c\"; \"x\{0c}}\"; z.Character; 0c\\\{ 0c  0c\t # 0ca"

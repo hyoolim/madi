@@ -72,7 +72,7 @@ Tester.new('Misuse').do {
     .test('retry a word', count, 1)
 
     # Code
-    .test('sign that assigns', parse('=x()'), 'Nothing is before =. Over more than one line, it goes at the end of a line')
+    .test('sign that assigns', parse('=x()'), 'Nothing is before =. To go on with the line above, this one has to be further in')
     .test('not at the start of a line', parse('f(=x())'), '= needs a name before it and a value after it')
     .test('sign before a definition', parse('f(=(y := 1) + 2)'), '= needs a name before it and a value after it')
     .test('assign to an empty call', parse('x() = 1'), 'Cannot assign to a call without arguments')
@@ -84,7 +84,7 @@ Tester.new('Misuse').do {
     .test('argument without a name', error { { 1 | 2 } }, 'An argument needs a name. A case for one value looks like { x : 1 | ... }')
     apart := 'To take a list apart, write := and new names, as in [a, b] := list. To change a variable, write a = list.at(0)'
     .test('list taken apart into what is there', parse('[a, b] = [1, 2]'), apart)
-    .test('line that starts with &&', [parse("a? := True\n    && False"), parse("a? := True\n    || False")], ['&&', '||'].map { sign | 'Nothing is before ' ++ sign ++ '. Over more than one line, it goes at the end of a line' })
+    .test('line that starts with &&', [parse("a? := True\n&& False"), parse("a? := True\n|| False")], ['&&', '||'].map { sign | 'Nothing is before ' ++ sign ++ '. To go on with the line above, this one has to be further in' })
     take := { block | block() }
     .test('empty group before a function', take() { 5 }, 5)
 

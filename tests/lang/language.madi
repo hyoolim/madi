@@ -79,10 +79,12 @@ Mirror.look_inside; Tester.new('Language').do {
     .test('in what takes nothing', shop { server('a') { port = 1; disk(4) { tape } } }, 'disk takes no block. It looks like disk(size)')
     .test('only one', shop { database('a'); database('b') }, 'shop can only have one database')
     .test('too much', shop { server('a', 'b') }, 'server has too much in its parentheses. It looks like server(name)')
-    .test('same name', shop { server('a') { port = 1 }
-        server('a') { port = 2 } }, "name of server on line 83 is 'a', which is already on line 82")
+    .test('same name', shop {
+        server('a') { port = 1 }
+        server('a') { port = 2 }
+    }, "name of server on line 84 is 'a', which is already on line 83")
     .test('name of nothing', shop { server('a') { port = 1; uses = ['mian'] }; database('main') },
-        "uses of server on line 84 is 'mian', but there is no database with that name. Did you mean main?")
+        "uses of server on line 86 is 'mian', but there is no database with that name. Did you mean main?")
     .test('outside', attempt { Mirror.with({ disk(5) }, Shop.words) }, 'Cannot use disk outside of shop')
     .test('leaving early', attempt { early := { | Shop.tree { server('a') { return(5) } } }; early(); Shop.tree { server('a') { port = 1 } } }, 'no error')
     .test('it goes on after an error', Shop.tree { server('a') { port = 1; attempt { disk('x') }; disk(1) } } .one('server').parts.size, 1)
@@ -179,8 +181,10 @@ Mirror.look_inside; Tester.new('Language').do {
     .test('name of what has none', rules { a := word { has(b); c : name_of(b) }; b := word }, 'c of a cannot be the name of a b, since that has no arguments')
     .test('same setting twice', rules { a := word { b : String; b : String } }, 'b is there twice')
     .test('same word twice', rules { a := word { has(b, some(b)) }; b := word }, 'b is in has twice')
-    .test('no name', rules { a := word
-        word }, 'The word on line 183 needs a name, as in dish := word { ... }')
+    .test('no name', rules {
+        a := word
+        word
+    }, 'The word on line 186 needs a name, as in dish := word { ... }')
     .test('name that is taken', rules { a := word { line : String } }, 'line cannot be the name of a setting, since everything in a tree already has it')
     .test('word that is taken', rules { has := word }, 'has cannot be a word, since it already means something in a definition')
     .test('needed after optional', rules { a := word { b : String?, c : String | } }, 'c of a has to come before what can be left out')

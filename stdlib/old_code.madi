@@ -1005,6 +1005,79 @@ OldCode.extend {
         }
     }
 
+    # Up to a gibo 23 every line was on its own, however far in it was. Now one
+    # that's further in goes on with the one above if it starts with a sign,
+    # and otherwise it's an error. So here these start where that one does
+    .end_lines := { code : String -> String |
+        catch { | code }
+
+        # Nearly all code has none, and this is much faster than looking here
+        found := Madi._parts(code)
+        if(found.at(2).nil? && found.at(3).size == 0 && !found.at(0).any? { part | part.at(0) == 'further' }) { return(code) }
+        reader := .reader(code, True)
+        changes := []
+
+        # Where this line starts, and the spaces in front of its code
+        line := 0
+        margin := Nil
+        find_margin := { | if(margin.nil?) { margin = code.slice(line, (code.index_of(not_space, line) ?? code.size) - line) }; margin }
+
+        # The same for the line where each expression around this place starts,
+        # or Nil between two of them. Whether each bracket is a { in a text
+        starts := [Nil]
+        in_text := []
+        needs_value? := True
+        line_over? := False
+        loop {
+            if(reader.at >= code.size) { break }
+            from := reader.at
+            kind := reader.next
+            if(kind.nil?) { break }
+            if(kind == 'space') {
+                if(reader.line_over?) { line_over? = True }
+            } else if(kind == 'next' || kind == 'arrow') {
+                starts.set!(-1, Nil)
+                needs_value? = True
+                line_over? = False
+            } else if(kind == 'close') {
+                if(in_text.size == 0) { break }
+                if(in_text.last && reader.go_to_value!) {
+                    starts.set!(-1, Nil)
+                    needs_value? = True
+                } else {
+                    starts.pop!
+                    in_text.pop!
+                    needs_value? = False
+                }
+                line_over? = False
+            } else {
+                if(line_over? && !needs_value?) {
+                    start := starts.last
+                    if(!start.nil? && line + find_margin().size == from && !start.starts_with?(margin)) {
+                        changes.push!([line, from, start])
+                        margin = start
+                    }
+                    starts.set!(-1, Nil)
+                }
+                line_over? = False
+                if(starts.last.nil?) { starts.set!(-1, find_margin()) }
+
+                # After a type, as in List(Integer)?, the line can end
+                needs_value? = kind != 'value' && code.slice(from, reader.at - from) != '?'
+                if(kind == 'open' || kind == 'text') {
+                    starts.push!(Nil)
+                    in_text.push!(kind == 'text')
+                }
+            }
+            text := code.slice(from, reader.at - from)
+            if(text.contains?("\n")) {
+                line = reader.at - text.split("\n").last.size
+                margin = Nil
+            }
+        }
+        replace(code, changes)
+    }
+
     # Same for an error, such as No case of startsWith takes these arguments
     .rename_in_error := { text : String -> String |
         new_names.pairs.each { [old, new] |

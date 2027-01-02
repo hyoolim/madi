@@ -21,8 +21,10 @@ struct madi_parser {
     uint64_t source;       // See coverage.c
     const madi_str_t *made_from; // Only while everything is read, or NULL if it's the text itself
     int text_at;
-    int token_at; // Where the token that was taken last starts
-    int next_at;  // Same for the one that was read ahead, of which there's only one
+    int token_at;     // Where the token that was taken last starts
+    int next_at;      // Same for the one that was read ahead, of which there's only one
+    int expr_at;      // Where the expression that's being read starts
+    int statement_at; // Same for the last statement outside of any { }, or -1
     int line;
     int first_line; // Of the text, or 0 for the usual 1
     int column;

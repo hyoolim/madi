@@ -130,6 +130,7 @@ typedef void madi_cfunc_v5_t(madi_obj_t *self,
 #define MADI_INSTR_IS_GET (1 << 3) // @hello instead of hello
 #define MADI_INSTR_IS_START (1 << 4)
 #define MADI_INSTR_MAY_HIDE (1 << 5) // x :=* 1 in old code, see old_code.madi
+#define MADI_INSTR_IS_FIRST (1 << 6) // .hello at the start of a line, which could be meant for the one above
 #define MADI_LIMIT(obj) ((madi_limit_t *)(obj))
 #define MADI_OPEN(obj) ((madi_open_t *)(obj))
 #define MADI_LIST(obj) ((madi_list_t *)(obj))

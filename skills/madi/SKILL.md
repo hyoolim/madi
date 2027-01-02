@@ -73,7 +73,7 @@ Things that go wrong most often:
 - **A name calls itself.** After `hello := { | 'hi' }`, `hello` is `'hi'`. To pass the function on, write `@hello`. With a type it's about what it gives, as in `price : Integer = { 5 }`, also for a method in a `type`.
 - **A name with the type `Function` doesn't.** In `later := { action : Function | actions.push!(action) }`, `action` is the function and `action()` calls it. Without that type, `action` alone is an error if it got a function, and only `action()` works.
 - **`{` in double quotes starts a value.** Write `\{` for a plain one, or use single quotes, which never have values in them.
-- **A line can't start with `.` or an operator** to go on with the line before. End the line before with it, or use a variable.
+- **Indent a line that goes on.** One that's further in and starts with `.` or an operator belongs to the line above, as in `names` and then `    .filter { ... }` or `    + tax`. Without the indent, `.x` is `self.x`, and `+` is an error. Any other line that's further in than the statement above it is an error too.
 - **A line can't only work something out,** such as `x + 1` or `x == 5`, unless it's the last one of its block, which is what the block gives. `names.sort` alone does nothing either. It gives a new list, and `names.sort!` changes `names`.
 - **`1 + 2 .to_string` is `1 + '2'`.** A dot is only for what's right before it, so write `(1 + 2).to_string`.
 - **After a block, a dot is fine and a parenthesis isn't:** `list.map { v | v * 2 }.at(0)`.
