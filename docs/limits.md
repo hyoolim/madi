@@ -5,14 +5,13 @@ Madi is in early development and changes often. This is what's missing or surpri
 ## Language
 
 - **A misspelled name is only an error when that line runs.** Fields of arguments with a declared type are checked earlier, when the program gets to the function. [`madi check`](check.md) finds most mistakes without running.
-- **`if(...)` and `while(...)` don't report a condition that isn't `True` or `False` as clearly as `?` does.**
 - **`else` has to follow the `}` on the same line.** On a line of its own it's `Unknown word else`, since a new line starts a new call. That goes for all [words between blocks](language.md#words-between-blocks).
 - **A multi-line comment can't be the first thing in a file**, since a first line with `#` is skipped.
 - **`count(3)` runs `count` before it fails, if that takes no arguments.** The 3 could be for an item of what it gives.
 - **Only sleeping, web requests, `Connection`, `Command`, `accept` of a `Socket` and calls of an [isolate](language.md#several-cores) let calls that were started with `~` take turns.** Reading a file, a line, a `Pipe` or from a socket holds up all of them.
 - **`total = total + load(x)` can undo what another call did to `total` while `load` waited.** `+=` throws an error then.
 - **A field can't always wait for another record that's still being made**, as in `Tea { price = other.price }`, if a field of `other` waits for something too. The error says to put the value in a variable first.
-- **A function that calls itself forever isn't an error.** It takes more and more memory, until there's none left and the program ends. `catch` can't stop that, but [`madi try`](try.md) finds it.
+- **Calls and blocks can be up to 200,000 inside of each other**, and more are an error. So a function can usually call itself some 50,000 times before it ends. For more, write a loop.
 - **A list or map that changes isn't asked again about its `where`.** With `List.where('at most 2') { l | l.size <= 2 }`, a third `push!` works. The types of its items are always checked.
 - There's no `super`, and no way to write a map. For the method of a parent that a type replaced, write [`.as(Animal).speak`](language.md#parents). Arguments have no names in a call, so to give a later one that has a default, give those before it too. `[a, b] := list` only makes variables, and there's no `[a, b] = list` to change some.
 - Syntax errors only show up when the program gets to them. [`madi check`](check.md) reports them all before that.
@@ -48,7 +47,7 @@ Madi is in early development and changes often. This is what's missing or surpri
 - It only reports what it's sure about, so no mistakes found doesn't mean that there are none. See [what it can't know](check.md#what-it-cant-know).
 - What the library may give, such as `Nil` from `list.at(0)`, is only reported by [`madi --strict`](check.md#what-could-be-nil).
 - `madi --strict` can miss that a list lost an item between looking and using it, if something else changes it by way of another record. That's an error while it runs then.
-- `madi check` takes about a second for a file with a thousand lines. The first start with `madi --strict` takes longer, most of all with long chains of functions: a thousand lines where each function calls the one before took 13 seconds.
+- `madi check` takes about a second for a file with a thousand lines. The first start with `madi --strict` takes a few times as long.
 
 ## What madi compare leaves out
 

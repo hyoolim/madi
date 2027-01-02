@@ -851,6 +851,16 @@ static void call_cfunc(madi_vm_t *vm, madi_scope_t *self, madi_cfunc_t *cf, madi
     vm->current_scope = self;
 }
 
+// How deep calls and blocks can be inside of each other. One that calls itself forever would take all memory, and
+// nobody could rescue that
+enum { MADI_CALLS_INSIDE = 200000 };
+
+static noreturn void raise_too_deep(madi_vm_t *vm, madi_scope_t *args) {
+    // The call that got here is where to look for a rescue
+    vm->current_scope = args->caller;
+    madi_vm_raise_cstr(vm, "Too many calls inside of each other");
+}
+
 // Starts a call, whose arguments are on the stack of args. Returns the scope that goes on: the new one for code in
 // Madi, and the one that made the call for a function in C, which is done by then
 static inline madi_scope_t *call_func(madi_vm_t *vm, madi_scope_t *self, madi_func_t *func, madi_scope_t *args) {
@@ -888,6 +898,9 @@ static inline madi_scope_t *call_func(madi_vm_t *vm, madi_scope_t *self, madi_fu
         assert(func->cf.result == NULL || madi_func_is_match(madi_scope_stack_peek(self), func->cf.result));
         return self;
     }
+
+    if (args->depth > MADI_CALLS_INSIDE)
+        raise_too_deep(vm, args);
 
     madi_lfunc_t *code = MADI_LFUNC(func);
 
@@ -3540,6 +3553,9 @@ static madi_scope_t *find_rescue(madi_vm_t *vm) {
         args->func = rescue;
         args->is_rescue = scope->is_rescued = true;
 
+        // What's in there runs once all of those calls are over
+        args->depth = scope->depth + 1;
+
         // In a finally, that's for nobody
         if (scope->type == MADI_SCOPE_TYPE_FINALLY)
             args->type = scope->type;
@@ -4225,6 +4241,7 @@ static bool report(madi_vm_t *self, madi_obj_t *err) {
     self->current_scope->child = NULL;
     args = madi_scope_new(self);
     args->limit = args->promise = 0;
+    args->depth = 0;
     madi_scope_stack_push(args, err);
     func = madi_func_match(MADI_FUNC(rescue), args, args->self);
 

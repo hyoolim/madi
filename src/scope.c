@@ -1105,6 +1105,7 @@ madi_scope_t *madi_scope_new(madi_vm_t *vm) {
     self->argc = 0;
     self->has_started = self->is_rescue = self->is_rescued = self->is_again = false;
     self->do_depth = parent != NULL ? parent->do_depth : 0;
+    self->depth = parent != NULL ? parent->depth + 1 : 0;
     self->self = parent != NULL ? parent->self : NULL;
     self->caller = self->return_to = parent;
     return self;

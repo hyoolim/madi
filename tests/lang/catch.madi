@@ -135,6 +135,16 @@ Tester.new('Catch').do {
     endless := { | catch { e | e.message }; f := { x | 1.do { f(x) } }; f(1) }
     .test('too deep', endless, 'Too many things inside of each other')
     .test('too deep, twice', endless, 'Too many things inside of each other')
+    forever := { f : Function | catch { e | e.message }; f(1) }
+    call := { n | 1 + call(n + 1) }
+    one := { n | other(n) }
+    other := { n | one(n) }
+    closed := 0
+    opens := { n | finally { closed += 1 }; opens(n + 1) }
+    .test('calls itself forever', forever(@call), 'Too many calls inside of each other')
+    .test('calls itself forever, twice', forever(@call), 'Too many calls inside of each other')
+    .test('two that call each other', forever(@one), 'Too many calls inside of each other')
+    .test('with a finally', [forever(@opens), closed > 1000], ['Too many calls inside of each other', True])
     .test('after that', [plain, from_do(), sum], ['saw it', 'in do', 17])
 
     # What a catch can see of the call

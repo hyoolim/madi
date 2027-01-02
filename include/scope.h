@@ -80,6 +80,7 @@ struct madi_scope {
     } reason;                  // Why there's a promise
     int argc;
     int do_depth;     // How many do blocks this is inside of
+    int depth;        // How many calls and blocks this is inside of, see MADI_CALLS_INSIDE
     bool is_finished; // Returned, and only still here because something kept it
     bool is_bare;     // Called by name alone, like x and not s.x, so the lookup climbed to enclosing scopes
     bool has_started; // Calls that it may still have to wait for
