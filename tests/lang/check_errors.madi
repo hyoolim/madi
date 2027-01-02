@@ -18,6 +18,7 @@ Tester.new('Check errors').do {
     .test('a finally at the end', one("f := \{ finally \{ 1 } }\nf()").take(32), 'Nothing comes after this finally')
     .test('at the end of a file', one('catch { e | print(e.message) }').take(30), 'Nothing comes after this catch')
     .test('two for the same', one("f := \{ catch \{ e | 1 }; catch \{ 2 }; 5 }\nf()"), "There's already a catch for all errors in this block")
+    .test('a function of its own named catch', check("catch := \{ f : Function | f }\nkept := \{ catch \{ 5 } }\nprint(kept()())"), [])
     .test('try alone', one('try { print(1) }'), 'try needs a catch or a finally, on the same line as the } before it')
     .test('without try', one("f := \{ catch \{ 1 } catch \{ 2 }; 5 }\nf()"), 'catch needs a try before it, as in try { ... } catch { ... }')
     LEAVES := ' from a finally, since that runs when something else has ended the block'

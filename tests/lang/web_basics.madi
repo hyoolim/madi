@@ -62,7 +62,7 @@ Tester.new('Web basics').do {
         'http://a.com/', 'http://a.com/?x=', 'https://a.com:8443/', 'https://[::1]:80/x', 'postgres://db:5432/shop', 'https://a.com/%EB%A7%88%EB%94%94?q=%EB%A7%88%EB%94%94#%EB%A7%88%EB%94%94'
     ])
     .test('. and ..', [read('https://a.com/b/../../c/./d/..'), read('https://a.com/b/%2e%2E/c'), read('https://a.com/b//c/')], ['https://a.com/c/', 'https://a.com/c', 'https://a.com/b//c/'])
-    wrong := ['', 'a.com', '/teas', 'mailto:a@b.com', 'https://', 'https:///x', 'https://a.com@b.com', 'https://a.com\\@b.com', 'https://a b/', "https://a.com/\nx", 'https://a:0', 'https://a:99999', 'https://a:x', 'https://a:1:2', 'https://[::1', 'https://마디.com', 'https://a.com/%zz', 'https://a.com?a=%f', '1a://b']
+    wrong := ['', 'a.com', '/teas', 'mailto:a@b.com', 'https://', 'https:///x', 'https://a.com@b.com', 'https://a.com\\@b.com', 'https://a b/', "https://a.com/\nx", 'https://a:0', 'https://a:99999', 'https://a:x', 'https://a:1:2', 'https://[::1', 'https://마디.com', 'https://a.com/%zz', 'https://a.com?a=%f', 'https://a.com/#%zz', '1a://b']
     .test('wrong', wrong.reject { t | error { URL.read(t) } .starts_with?("Cannot read the address '{t}'") }, [])
 
     # The examples of RFC 3986, without those for old programs
