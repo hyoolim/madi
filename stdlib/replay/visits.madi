@@ -91,7 +91,7 @@ Replay.extend {
         }
 
         # The JSON that was sent, or what a type makes of what was sent
-        json := { | ._parts.json.nil? ? Nil ! { ._parts.json.at(0) } }
+        json := { | ._parts.json.then { json | json.at(0) } }
         as := { kind | Replay.read_visit(self, kind) }
         to_string := { | 'Request ' ++ .method ++ ' ' ++ .address }
     }
@@ -223,7 +223,7 @@ Replay.extend {
             found := visit.all(name)
             wanted := kind._field_type(name)
             if(.field_core(wanted).same_object?(Password.Sent)) {
-                text := found.at(0) ?? (parts.json.nil? ? Nil ! { parts.json.at(0).is?(Map) ? { parts.json.at(0).at(name) } ! Nil })
+                text := found.at(0) ?? (parts.json.then { json | json.at(0).is?(Map) ? { json.at(0).at(name) } ! Nil })
                 if(!(text.nil? || text == '')) { values.set!(name, visit._password(name)) }
             } else if(found.size > 0 || (parts.form? && kind._default(name).size == 0)) {
                 value := [.read_field(kind, name, wanted, found)]
@@ -314,7 +314,7 @@ Replay.extend {
             address = rest.after(' ')
             headers = parts.at(0).reject { h | h.at(0) == 'visitor' }
             body = parts.at(1)
-            visitor = who.nil? ? Nil ! { who.at(1) }
+            visitor = who.then { w | w.at(1) }
         }
     }
     .visit_words := { visit |

@@ -254,7 +254,7 @@ shared_name_now := { c, place |
 # The name of a field of a value, or of self if that's Nil. Without a type it's the
 # only field that's called like that
 field_of := { on, name, place |
-    type := if(on.nil?) { maker := type_around(place); maker.nil? ? Nil ! { type_of_shape(maker.at(0), maker.at(1)) } } else { likely_type(on, place, 0) }
+    type := if(on.nil?) { type_around(place).then { [code, home] | type_of_shape(code, home) } } else { likely_type(on, place, 0) }
     if(!type.nil?) { return(field_name(type, name)) }
     with_it := all.shapes.values.filter { [shape, its_name] | shape.fields.contains?(name) }
     with_it.size == 1 ? { with_it.at(0).at(1) ++ '.' ++ name } ! Nil

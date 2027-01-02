@@ -222,7 +222,7 @@ Named := type(Rule) {
 
     .new := { name, range |
         function := name.ends_with?('()') ? { name.slice(0, name.size - 2) } ! Nil
-        self { name = name; range = range; function = function; key = function.nil? ? Nil ! { function.lower } }
+        self { name = name; range = range; function = function; key = function.then { f | f.lower } }
     }
 
     ends := { parts, from |

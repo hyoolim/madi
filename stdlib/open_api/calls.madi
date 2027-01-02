@@ -152,8 +152,8 @@ write_call := { spec, operation, types, used |
     content := can_send? && body.is?(Map) ? { body.at('content', Map.new) } ! { Map.new }
     kind := best_kind(content)
     if(content.size > 0 && kind.nil?) { throw(Skipped.new("it sends {content.keys.first}")) }
-    sent := kind.nil? ? Nil ! { content.at(kind).at('schema', Map.new) }
-    flat := sent.nil? ? Nil ! { types.flatten(sent) }
+    sent := kind.then { k | content.at(k).at('schema', Map.new) }
+    flat := sent.then { s | types.flatten(s) }
     queries := parameters.filter { p | p.at('in') == 'query' }
     ignored := ['accept', 'content-type', 'authorization']
     headers := parameters.filter { p | p.at('in') == 'header' && !ignored.contains?(p.at('name', '').lower) }

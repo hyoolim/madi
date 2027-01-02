@@ -306,7 +306,7 @@ TimePattern := type {
         [._make(found), at]
     }
     _make := { found |
-        first := { names | name := names.find { n | found.contains?(n) }; name.nil? ? Nil ! { found.at(name) } }
+        first := { names | names.find { n | found.contains?(n) } .then { n | found.at(n) } }
         year := found.at('year')
         if(year.nil?) { short := found.at('short_year'); year = short + (short < 69 ? 2000 ! 1900) }
         month := first(['month', 'plain_month']) ?? (first(['month_name', 'short_month']) ?? 0) + 1

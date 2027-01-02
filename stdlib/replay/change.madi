@@ -10,7 +10,7 @@ start_fresh := { session, text, with_changes, calls |
     watching := VirtualMachine._retrieve('watching')
     watched? := watching(False)
     catch { e | number_from(last_id); watching(watched?); throw(e) }
-    unsent := session.web.nil? ? Nil ! { Replay.unsent_web(session.web.access) }
+    unsent := session.web.then { w | Replay.unsent_web(w.access) }
     begin := { | Replay.start(session.seed, session.start_time, text, { t | Nil }, session@language, unsent, with_changes, session.loose, False, session.database, calls) }
     result := session.database.nil? ? { begin() } ! { session.database.without_change(@begin) }
     number_from(last_id)
@@ -39,10 +39,10 @@ put_code := { session, text, with_changes |
     step? := session.doing.kind == 'code'
     known_before := session.known_answers
     new_calls := services.nil? ? [] ! { step? && !known_before.nil? ? { known_before.rest } ! { services.calls_of(text) } }
-    look := { text, changes, calls | start_fresh(session, text, changes, services.nil? ? Nil ! { services.for_code(calls_before, calls) }) }
+    look := { text, changes, calls | start_fresh(session, text, changes, services.then { s | s.for_code(calls_before, calls) }) }
     plan := CodeChange.plan(session, look(session.code, session.changes, new_calls), look(text, with_changes, new_calls))
     parts := [session.code, session.changes, session.handlers, session.timers, session.starts, session.program, session.finish.at(0), session.doers, session.rules, session.promises, session.standing, session.broken, session.modules, session.listeners]
-    kept_state := session.keeper.nil? ? Nil ! { session.keeper.now }
+    kept_state := session.keeper.then { k | k.now }
     now_time := session.time
     variables := CodeChange.no_variables
     Mirror.of(session.program).swap(variables)

@@ -150,12 +150,12 @@ read_reference := { text |
     }
     after := skip_spaces(text, where.at(1))
     title := after > where.at(1) ? { read_title(text, after) } ! Nil
-    end := title.nil? ? Nil ! { line_end(title.at(1)) }
+    end := title.then { t | line_end(t.at(1)) }
     if(end.nil?) {
         title = Nil
         end = line_end(where.at(1))
     }
-    end.nil? ? Nil ! { [label.at(0), where.at(0), title.nil? ? Nil ! { title.at(0) }, end] }
+    end.nil? ? Nil ! { [label.at(0), where.at(0), title.then { t | t.at(0) }, end] }
 }
 Blank := " \t".to_character_set
 
@@ -165,7 +165,7 @@ Name := 'a-zA-Z0-9'.to_character_set + '-'
 Attribute := 'a-zA-Z0-9_.:'.to_character_set + '-'
 Attribute_start := 'a-zA-Z_:'.to_character_set
 Bare_end := " \t\n\r\"'=<>`".to_character_set
-read_until := { text, at, what | end := text.index_of(what, at); end.nil? ? Nil ! { end + what.size } }
+read_until := { text, at, what | text.index_of(what, at).then { end | end + what.size } }
 read_tag := { text, at |
     next := text.at(at + 1)
     if(next.nil?) { return(Nil) }

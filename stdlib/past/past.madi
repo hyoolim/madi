@@ -250,7 +250,7 @@ Past.extend {
         database
         services
         ---
-        source := .source(program, code, seed, web.nil? ? Nil ! { web.access }, steps, language, loose, database)
+        source := .source(program, code, seed, web.then { w | w.access }, steps, language, loose, database)
         source.services = services
         type {
             up_to := { count, time, before? | Past.new(source, Past.plan_up_to(PastPlan { code = code; known = 0; stop = 0 }, count, time, before?)) }

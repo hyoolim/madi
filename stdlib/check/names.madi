@@ -21,7 +21,7 @@ read_code := { at, code, parent, content, defs |
             place.needs_line = first.line
             place.sealed? = True
         } else {
-            file_around(place).nil? ? Nil ! { file_around(place).said.push!(names.join(' ')) }
+            file_around(place).then { f | f.said.push!(names.join(' ')) }
         }
         from := content.index_of('needs', 0)
         content = content.drop(content.index_of(')', from) ?? content.size)
@@ -838,7 +838,7 @@ fill_others := { |
     before := program.round
     program.round = next_call()
     program.unfilled.each { [c, place] |
-        on := c.on.nil? ? Nil ! { type_of(c.on, place) }
+        on := c.on.then { on | type_of(on, place) }
         d := !on.nil? && on.kind == 'place' ? { on.of.defs.at(c.name) } ! Nil
         call := making(c, place)
         type := !call.nil? ? { type_of(call, place) } ! { d.nil? ? Nil ! { type_of_def(d, callee(c), Nil, on.of) } }

@@ -70,7 +70,7 @@ Past.extend {
                 trace.skip_to!(starts.at(i))
                 if(trace.done.next <= starts.at(i) && i > 0) { throw('A saved state is gone') }
                 trace.go!(i + 1 < starts.size ? { starts.at(i + 1) } ! { plan.stop + 1 })
-                frames = trace.frames.map { f | v := f.values.at(name); [f.step, f.part, v.nil? ? Nil ! { v.text }, v.nil? ? Nil ! { v.amount }] }
+                frames = trace.frames.map { f | v := f.values.at(name); [f.step, f.part, v.then { v | v.text }, v.then { v | v.amount }] }
             }
             0.to(starts.size - 2).each { i |
                 VirtualMachine.fork { | Replay.attempt { states.stop; do_part(i); File.write(path(i), JSON.write(frames)) } }

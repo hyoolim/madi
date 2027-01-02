@@ -109,11 +109,11 @@ Replay.extend {
         address? := (options.database ?? '').contains?('://')
         database := .open_database(address? ? Nil ! { options.database }, saves? || code.contains?('past'))
         services := .open_all_services((address? ? { ['database=' ++ options.database] } ! []) ++ options.service, options.secrets)
-        kinds := services.nil? ? Nil ! { services.services.kinds }
+        kinds := services.then { s | s.services.kinds }
         ears := services.nil? ? Nil ! { .ears(services, { text | terminal.say!(text) }) }
         if(!ears.nil?) { ears~tend() }
         if(!last.nil? && !services.nil?) { .stop('--last cannot be used with --service yet. A recording has to keep everything since the start for that') }
-        content := database.nil? ? Nil ! { database.content }
+        content := database.then { d | d.content }
         header := { state | last.nil? ? { .header(program, code, seed, access, Nil, .here, content, kinds) } ! { .last_header(program, code, seed, access, last, state, .here) } }
         parts := [Last_part { }]
         write := { text | if(saves?) { file.write(text); file.flush! } }
@@ -144,7 +144,7 @@ Replay.extend {
         out := { text | if(!quiet?) { printed.push!(text); if(!holding?) { terminal.write!(text) } } }
 
         # Only for who runs it. The recording has nothing of it, and neither does the program
-        telemetry := options.telemetry.nil? ? Nil ! { .open_telemetry(options.telemetry, program, terminal@say!) }
+        telemetry := options.telemetry.then { address | .open_telemetry(address, program, terminal@say!) }
         idle := { | telemetry.nil? ? 3600 ! { telemetry.rest } }
         stop := { text |
             if(!telemetry.nil?) { telemetry.finish }
@@ -212,7 +212,7 @@ Replay.extend {
         first_number := number_from(0)
         new_moment := VirtualMachine._retrieve('new moment')
         last_moment := 0
-        start_session := { time | Replay.start(seed, time, code, @out, Replay@no_language, web, Nil, Nil, !last.nil?, database, services.nil? ? Nil ! { services.services }) }
+        start_session := { time | Replay.start(seed, time, code, @out, Replay@no_language, web, Nil, Nil, !last.nil?, database, services.then { s | s.services }) }
         base := Nil
         do_again := { steps |
             saved_web = access.nil? ? Nil ! { Replay.saved_web(Saved_steps { steps = steps; access = access }) { request | 0 } }
@@ -358,7 +358,7 @@ Replay.extend {
             }
             if(!services.nil?) { save(Replay.show_calls(services.unsettled)) }
             save(Replay.output(printed.join, error))
-            if(!telemetry.nil?) { telemetry.end(printed.join, error, step.nil? ? Nil ! { step.refused }) }
+            if(!telemetry.nil?) { telemetry.end(printed.join, error, step.then { s | s.refused }) }
             if(!error.nil?) {
                 hint := web.nil? && ['fetch', 'stream', 'secret', 'AI', 'Mail'].any? { w | error.starts_with?('Unknown word ' ++ w) } ?
                     { Newline ++ 'To let it use the web, name the sites: madi ' ++ (saves? ? 'record' ! 'run') ++ ' --web example.com ' ++ path } ! ''

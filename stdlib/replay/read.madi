@@ -228,7 +228,7 @@ Replay.extend {
             catch { e | damaged() }
             list.push!(Replay.read_call(rest, lines, failed?))
         }
-        database := database_lines.nil? ? Nil ! { database_lines.join(Newline) }
+        database := database_lines.then { lines | lines.join(Newline) }
         state := state_lines.size == 0 ? Nil ! { state_lines.join(Newline) }
         code = state.nil? ? code ! { .code_lines(SessionState.parse(state).code) }
         code = .renew_code(code.map { l | l ++ Newline } .join, text)

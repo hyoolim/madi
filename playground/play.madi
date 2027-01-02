@@ -282,7 +282,7 @@ make_kept := { languages |
                     half_done = Nil
                     seen := Nil
                     Replay.attempt { seen = past.inside(i) }
-                    ran := seen.nil? ? Nil ! { seen.parts.last }
+                    ran := seen.then { s | s.parts.last }
                     ran.nil? || ran.code.trim != code.trim ? [] ! { ran.notes }
                 }
                 missed := { | .trace.done.missed }
@@ -901,7 +901,7 @@ play := { kept, args |
     # Those that changed can be followed. If the pictures move, timers count too
     moves? := kept.moving.at(name, False) || now.moves?()
     runs := changed?() ? { [['What happened', was], ['With your changes', now]] } ! { [['What happened', now]] }
-    followed := wanted.nil? ? Nil ! { wanted.follow }
+    followed := wanted.then { w | w.follow }
     if(!followed.nil? || (!moves? && !wanted.nil? && !wanted.values.nil?)) {
         names := []
         numbers := []

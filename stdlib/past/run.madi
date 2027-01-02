@@ -285,7 +285,7 @@ Past.extend {
             # Goes on from the last one up to that step, if there's one
             skip_to! := { most |
                 most = plan.trying.nil? ? most ! { most.min(plan.trying - 1) }
-                at := states.nil? ? Nil ! { states.latest(most) }
+                at := states.then { s | s.latest(most) }
                 if(at.nil? || .next > 0) { return(Nil) }
                 problem := Replay.attempt {
                     saved := states.load(at)

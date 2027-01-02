@@ -241,7 +241,7 @@ look_word_args := { args, place, at, language, path |
 }
 look_html_word := { c, name, args, place, at |
     tag := name.replace('_', '-')
-    path := at.nil? ? Nil ! { at.path }
+    path := at.then { a | a.path }
     if(name == 'element' && (args.size > 0)) {
         if(args.at(0).kind == 'text') {
             tag = args.at(0).value

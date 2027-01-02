@@ -31,7 +31,7 @@ other_record? := { c, place |
 # The code in a method that changes its object, or Nil
 change_by := { code |
     maker := type_around(code.place)
-    first_change(code.body, code.place, Followed { maker = maker.nil? ? Nil ! { maker.at(0) } })
+    first_change(code.body, code.place, Followed { maker = maker.then { m | m.at(0) } })
 }
 first_change := { list, place, what |
     list.each { c |
@@ -62,7 +62,7 @@ field_in := { c, place, what |
         maker := type_around(place)
         maker.nil? ? Nil ! { type_of_shape(maker.at(0), maker.at(1)) }
     } else if(c.kind == 'dot') {
-        self?(c.on, what) ? { maker := type_around(place); maker.nil? ? Nil ! { type_of_shape(maker.at(0), maker.at(1)) } } ! { on := type_of(c.on, place); on.nil? || on.kind != 'record' ? Nil ! on }
+        self?(c.on, what) ? { type_around(place).then { [code, home] | type_of_shape(code, home) } } ! { on := type_of(c.on, place); on.nil? || on.kind != 'record' ? Nil ! on }
     }
     if(shape.nil? || !shape.of.is?(Shape)) { return(Nil) }
     field := shape.of.fields.at(c.name)

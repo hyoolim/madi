@@ -575,7 +575,7 @@ instance_of := { type |
         if(plain?(of) || shape?(of) || of.same_object?(Error) || of.same_object?(Function)) { return(a(of)) }
     }
     if(type.kind == 'items') {
-        inside := { code | type := type_of(code, type.of.at(2)); type.nil? ? Nil ! { instance_of(type) } }
+        inside := { code | type_of(code, type.of.at(2)).then(@instance_of) }
         return(with_keys(with_item(a(type.of.at(0)), inside(type.of.at(1))), type.of.at(3).nil? ? Nil ! { inside(type.of.at(3)) }))
     }
     if(type.kind == 'limit') { return(a(limit_base(type.of))) }
@@ -596,7 +596,7 @@ instance_of_choice := { type |
     place := type.options.at(1)
     type.options.at(0).each { o |
         v := literal(o)
-        next := v.nil? ? { what := type_of(o, place); what.nil? ? Nil ! { instance_of(what) } } ! { type_of(o, place) }
+        next := v.nil? ? { type_of(o, place).then(@instance_of) } ! { type_of(o, place) }
         found = join(found, next)
         if(found.nil?) { return(Nil) }
     }
@@ -1087,7 +1087,7 @@ short_name := { type |
     if(type.nil?) { return(Nil) }
     if(type.kind == 'the') { return(type.of._CLASS) }
     if(type.kind == 'type') { return(name_of(type.of)) }
-    if(type.kind == 'maybe') { name := short_name(type.of); return(name.nil? ? Nil ! { name ++ '?' }) }
+    if(type.kind == 'maybe') { return(short_name(type.of).then { name | name ++ '?' }) }
     if(type.kind != 'items') { return(Nil) }
     of := type.of
     parts := (of.at(3).nil? ? [] ! [of.at(3)]) ++ [of.at(1)]

@@ -67,7 +67,7 @@ middle_of := { old, from, end, new, new_from, new_end |
     theirs := once(new, new_from, new_end)
     both := mine.keys.filter { l | mine.at(l) >= 0 && theirs.at(l, -1) >= 0 }
     found := both.min_by { l | (mine.at(l) * 2 - from - end).abs }
-    found.nil? ? Nil ! { [mine.at(found), theirs.at(found)] }
+    found.then { i | [mine.at(i), theirs.at(i)] }
 }
 leaf? := { v | v.nil? || !(Past.instance?(v, Map) || Past.instance?(v, List) || Past.record?(v)) || v.is?(Money) || v.is?(Decimal) || v.is?(Duration) || v.is?(Secret) }
 compare_values := {

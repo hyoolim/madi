@@ -287,7 +287,7 @@ ask_service := { session, name, request |
     session.note_asked()
     services := session.services
     text := Replay.service_text(request)
-    call := session.known_answers.nil? ? Nil ! { session.known_answers.take(name, text) }
+    call := session.known_answers.then { k | k.take(name, text) }
     known? := !call.nil?
     if(!known?) {
         if(!services.asker.nil?) {

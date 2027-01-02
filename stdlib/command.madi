@@ -39,7 +39,7 @@ start := { command, mode |
 # still time before each wait
 finish := { command, block |
     limit := command.limit
-    until := limit.nil? ? Nil ! { now() + limit.seconds }
+    until := limit.then { l | now() + l.seconds }
     left := { |
         rest := until.nil? ? 86400 ! { until - now() }
         if(rest <= 0) { throw(Core.TooLate.new("{Path.name(command.args.first)} took longer than {limit}")) }

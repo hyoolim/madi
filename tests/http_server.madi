@@ -12,7 +12,7 @@ head_of := { status, headers |
 
 # Returns the next request, or Nil if the other side has hung up
 read_request := { input |
-    read_line := { | line := input.read_until('\n'); line.nil? ? Nil ! { line.trim } }
+    read_line := { | input.read_until('\n').then { line | line.trim } }
     first := read_line()
     if(first.nil?) { return(Nil) }
     method := first.words.at(0)

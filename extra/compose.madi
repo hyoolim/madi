@@ -60,9 +60,9 @@ Compose.output('json') { project |
         port_text := { p | p.outside.to_string ++ ':' ++ p.inside.to_string ++ '/' ++ p.protocol }
         mount_text := { m | m.volume ++ ':' ++ m.path ++ (m.read_only ? ':ro' ! '') }
         health := { h | map(['test', ['CMD-SHELL', h.command]], ['interval', h.every.to_string ++ 's'], ['retries', h.retries]) }
-        limits := { l | map(['cpus', l.cpus], ['memory', l.memory.nil? ? Nil ! { l.memory.to_string ++ 'm' }]) }
+        limits := { l | map(['cpus', l.cpus], ['memory', l.memory.then { m | m.to_string ++ 'm' }]) }
         list := { parts, write | parts.size == 0 ? Nil ! { parts.map { p | write(p) } } }
-        maybe := { part, write | part.nil? ? Nil ! { write(part) } }
+        maybe := { part, write | part.then(@write) }
         map(
             ['image', s.image], ['build', s.build], ['command', s.command], ['restart', s.restart], ['depends_on', s.uses],
             ['ports', list(s.all('port'), @port_text)],

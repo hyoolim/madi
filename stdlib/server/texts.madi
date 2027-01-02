@@ -86,7 +86,7 @@ word_characters := '_a-zA-Z0-9'.to_character_set
 # Open files by their address, and all texts that were read
 opened := Map.new
 root := Nil
-set_root := { uri | root = uri.nil? ? Nil ! { path_of(uri) } }
+set_root := { uri | root = uri.then(@path_of) }
 
 # file:///a%20b.madi is /a b.madi, and other addresses have no path
 path_of := { uri |

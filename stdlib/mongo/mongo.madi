@@ -226,7 +226,7 @@ Mongo.extend {
             both := read_queries([query, change], values)
             answer := ask(map_of_pairs(['update', where], ['updates', [map_of_pairs(['q', both.at(0)], ['u', both.at(1)], ['multi', True], ['upsert', adds?])]]))
             added := (answer.at('upserted') ?? []).first
-            id := added.nil? ? Nil ! { from_bson(added.at('_id')) }
+            id := added.then { a | from_bson(a.at('_id')) }
             MongoChanged { found = answer.at('n') - (added.nil? ? 0 ! 1); changed = answer.at('nModified'); id = id.is?(MongoId) ? id ! Nil }
         }
         type {

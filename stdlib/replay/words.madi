@@ -6,7 +6,7 @@ words_for := { session |
     # In a function of its own, since the program must not get the session
     make := { |
         on := { name : String, action : Function |
-            changed := session.changes.nil? ? Nil ! { session.changes.actions.at(name) }
+            changed := session.changes.then { c | c.actions.at(name) }
             session.handlers.set!(name.clone, changed.nil? ? [action] ! { [Replay.move_into(session.program, changed.at(0))] })
             Nil
         }
@@ -14,7 +14,7 @@ words_for := { session |
         # For a type made with action, which the block gets one of
         on += { kind : Object, action : Function |
             if(!Replay.action_type?(kind)) { throw('on needs the name of a click or a type made with action') }
-            changed := session.changes.nil? ? Nil ! { session.changes.actions.at(kind._CLASS) }
+            changed := session.changes.then { c | c.actions.at(kind._CLASS) }
             session.doers.set!(kind._CLASS, changed.nil? ? [action, kind] ! { [Replay.move_into(session.program, changed.at(0)), kind] })
             Nil
         }
@@ -105,7 +105,7 @@ words_for := { session |
             count := session.saved_steps + session.history.size - 1
             if(session.changes.nil?) {
                 if(session.origin.size == 0) {
-                    session.origin.push!(Past.origin('The program', session.first_code, session.seed, session.web, session.history, session@language, session.loose, session.start_content(), session.services.nil? ? Nil ! { session.services.kinds }))
+                    session.origin.push!(Past.origin('The program', session.first_code, session.seed, session.web, session.history, session@language, session.loose, session.start_content(), session.services.then { s | s.kinds }))
                 }
                 session.origin.at(0).up_to(count, session.time, session.ticking?)
             } else {

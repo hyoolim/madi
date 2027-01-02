@@ -74,7 +74,7 @@ Past.extend {
             plan.with { values = without(plan.values, values) ++ values; actions = without(plan.actions, actions) ++ actions; edits = later }
         } else {
             edits.push!([
-                number, mine.nil? ? Nil ! { mine.at(1) }
+                number, mine.then { m | m.at(1) }
                 mine.nil? ? values ! { without(mine.at(2), values) ++ values }
                 mine.nil? ? actions ! { without(mine.at(3), actions) ++ actions }
             ])
@@ -180,7 +180,7 @@ Past.extend {
         shift := { n, from | n >= from ? { n + 1 } ! n }
         added := plan.added.map { a | [shift(a.at(0), number), a.at(1), a.at(2), a.at(3)] }
         added.push!([number, step, block, id ++ '#' ++ same.to_string])
-        end_time := plan.until.nil? ? Nil ! { time > plan.until ? time ! { plan.until } }
+        end_time := plan.until.then { until | time.max(until) }
         plan.with {
             known = plan.known + 1; stop = plan.stop + 1; until = end_time
             skipped = plan.skipped.map { n | shift(n, number) }

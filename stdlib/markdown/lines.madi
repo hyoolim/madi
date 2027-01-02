@@ -270,7 +270,7 @@ read_lines := { text, references, html? |
                 next := skip_spaces(text, where.at(1))
                 title := next > where.at(1) ? { read_title(text, next) } ! Nil
                 if(!title.nil?) { next = skip_spaces(text, title.at(1)) }
-                if(text.at(next) == ')') { return([where.at(0), title.nil? ? Nil ! { title.at(0) }, next + 1]) }
+                if(text.at(next) == ')') { return([where.at(0), title.then { t | t.at(0) }, next + 1]) }
             }
         }
         end := at

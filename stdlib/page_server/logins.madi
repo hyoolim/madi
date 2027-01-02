@@ -212,7 +212,7 @@ new_logins := {
         # Asks the service who came back. secret_of gives the value of a secret
         finish := { visit, query, secret_of : Function |
             attempt(visit) {
-                at := { name | pair := query.find { p | p.at(0) == name }; pair.nil? ? Nil ! { pair.at(1) } }
+                at := { name | query.find { p | p.at(0) == name } .then { p | p.at(1) } }
                 token := token_in(visit@header)
                 its := secrets_from(token ?? '')
                 if(token.nil? || !Hash.same?(its.state, at('state') ?? '')) { throw('it took more than ' ++ Minutes.to_string ++ ' minutes, or was started in another browser') }

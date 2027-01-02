@@ -95,7 +95,7 @@ type_text := { known |
     if(kind == 'maybe') { return(Nil) }
     if(kind == 'a') {
         text := known.of.nil? ? 'Nil' ! { known.of._CLASS }
-        inside := known.item.nil? ? Nil ! { type_text(known.item) }
+        inside := known.item.then { item | type_text(item) }
         return(inside.nil? ? text ! { text ++ ' of ' ++ inside })
     }
     if(kind == 'the' && !known.of.nil?) { return(known.of._CLASS) }

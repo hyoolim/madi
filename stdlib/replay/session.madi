@@ -189,7 +189,7 @@ Session := type {
         request = Web.with_text(request)
         .web.access.check(request)
         request = Web.copy(request)
-        before := .asked_before.nil? ? Nil ! { CodeChange.take_ask(.asked_before, request) }
+        before := .asked_before.then { asked | CodeChange.take_ask(asked, request) }
         if(before.nil?) {
             ._ask(request, action, on_event)
         } else {
@@ -281,7 +281,7 @@ Session := type {
     routes := { | .doers.keys.filter { k | Replay.route?(k) } }
     add_route! := { route, action, kind |
         key := route.key
-        changed := .changes.nil? ? Nil ! { .changes.actions.at(key) }
+        changed := .changes.then { c | c.actions.at(key) }
         if(.code.contains?('Password') && !kind.nil?) { Replay.check_password_fields(kind) }
         .doers.set!(key, [changed.nil? ? @action ! { Replay.move_into(.program, changed.at(0)) }, kind, route.service])
     }
@@ -621,7 +621,7 @@ Session := type {
         .filler = [{ kind | JSON.read('{}', kind) }]
         .before_saving = [{ | Nil }]
 
-        .known_answers = .services.nil? ? Nil ! { Replay.new_answers(.services.start) }
+        .known_answers = .services.then { s | Replay.new_answers(s.start) }
         .start_time = .time
         .first_code = .code
         .doing = Replay.step('start', '', .time)

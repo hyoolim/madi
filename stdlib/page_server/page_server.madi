@@ -133,7 +133,7 @@ PageServer.extend {
             if(method == 'LOGIN') { plain(number, 405, 'Not possible here'); return(Nil) }
             target := r.at(2)
             headers := Web.read_all_headers(r.at(3))
-            header := { name | found := headers.find { h | h.at(0) == name }; found.nil? ? Nil ! { found.at(1) } }
+            header := { name | headers.find { h | h.at(0) == name } .then { h | h.at(1) } }
             if(!r.at(5) && !(header('content-type') ?? '').lower.starts_with?('multipart/form-data')) { plain(number, 415, 'This only takes text in UTF-8'); return(Nil) }
             if(!target.starts_with?('/')) { plain(number, 400, 'Bad request'); return(Nil) }
             if(log_in?(number, method, target, r.at(4), @header, session)) { return(Nil) }

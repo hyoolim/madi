@@ -152,12 +152,12 @@ read_kind := { in |
         shape := { data |
             if(kind == 231 || kind == 239) { Bytes.from_utf16(data) } else if(text?) { text_from(data, sort) } else { data }
         }
-        if(most == Half_size) { return({ data | all := read_parts(data); all.nil? ? Nil ! { shape(all) } }) }
+        if(most == Half_size) { return({ data | read_parts(data).then { all | shape(all) } }) }
         return({ data | size := data.number!(2); size == Half_size ? Nil ! { shape(data.take!(size)) } })
     }
     if(kind == 241) {
         if(in.number!(1) == 1) { in.skip!(in.number!(1) * 2); in.skip!(in.number!(1) * 2); in.skip!(in.number!(2) * 2) }
-        return({ data | all := read_parts(data); all.nil? ? Nil ! { Bytes.from_utf16(all.starts_with?(String.from_bytes([255, 254])) ? { all._byte_slice(2, Bytes.size(all) - 2) } ! all) } })
+        return({ data | read_parts(data).then { all | Bytes.from_utf16(all.starts_with?(String.from_bytes([255, 254])) ? { all._byte_slice(2, Bytes.size(all) - 2) } ! all) } })
     }
     throw("Madi can't read columns of this kind from SQL Server ({kind}). Ask for it as text, as in cast(name as nvarchar(max))")
 }

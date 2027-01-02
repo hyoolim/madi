@@ -62,7 +62,7 @@ Replay.extend {
     }
 
     # A database in memory with what the recording had at the start, or Nil
-    .database_of := { recording | recording.database.nil? ? Nil ! { Database.in_memory(recording.database) } }
+    .database_of := { recording | recording.database.then { d | Database.in_memory(d) } }
     .begin += {
         recording
         time

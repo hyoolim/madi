@@ -223,7 +223,7 @@ Web.extend {
     }
     .read_event := { block |
         parts := .read_block(block)
-        value := { name | found := parts.at(0).find { h | h.at(0) == name }; found.nil? ? Nil ! { found.at(1) } }
+        value := { name | parts.at(0).find { h | h.at(0) == name } .then { h | h.at(1) } }
         Web.Event { data = parts.at(1); name = value('name') ?? 'message'; id = value('id') }
     }
 
@@ -577,12 +577,12 @@ Web.extend {
                         'a secret that is not a text of at least 6 characters')
                 }
             }
-            hide_event := { event | event.with { data = .hide(event.data); name = .hide(event.name); id = event.id.nil? ? Nil ! { .hide(event.id) } } }
+            hide_event := { event | event.with { data = .hide(event.data); name = .hide(event.name); id = event.id.then { id | .hide(id) } } }
             _hide_reply := { reply |
                 Web.Reply {
                     status = reply.status; body = .hide(reply.body)
                     headers = reply.headers.map { h | [.hide(h.at(0)), .hide(h.at(1))] }
-                    problem = reply.problem.nil? ? Nil ! { .hide(reply.problem) }
+                    problem = reply.problem.then { p | .hide(p) }
                 }
             }
             fetch := { url : String | .fetch(Web.Request { url = url }) }
@@ -669,7 +669,7 @@ Web.extend {
 
             _start := { number, request, redirects |
                 filled := access.fill(request)
-                trace := .watcher.nil? ? Nil ! { .watcher.sent(number, request) }
+                trace := .watcher.then { w | w.sent(number, request) }
                 if(request.method == 'MAIL') {
                     send_mail(number, filled)
                     waiting.push!(Web.on_its_way(number, request, 0))

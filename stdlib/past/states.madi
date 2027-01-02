@@ -158,7 +158,7 @@ states_of := { plain, first, edited, answered |
 
     type {
         begin := { | all.each { s | s.begin }; Nil }
-        latest := { most | found := newest(most); found.nil? ? Nil ! { found.at(0) } }
+        latest := { most | newest(most).then { found | found.at(0) } }
         due? := { step, replies?, end?, printed |
             shelf := shelf_at(step, replies?)
             shelf.nil? ? False ! { shelf.due?(step, end? || (!first.nil? && step == first - 1), printed) }
