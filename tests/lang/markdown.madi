@@ -2,7 +2,7 @@ Tester := use('tester').Tester
 
 # make standard also compares it with the examples of CommonMark
 Tester.new('Markdown').do {
-    html := { lines... | Markdown.to_html(lines.join("\n")).replace("\n", '') }
+    html := { ...lines | Markdown.to_html(lines.join("\n")).replace("\n", '') }
 
     # Blocks
     .test('paragraphs', Markdown.to_html("One\ntwo\n\nThree\n"), "<p>One\ntwo</p>\n<p>Three</p>\n")

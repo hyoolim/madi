@@ -89,8 +89,8 @@ words_for := { session |
             stop()
             result
         }
-        write := { args... -> Nil | session.print_out(args.map { v : Object | v.to_string } .join); Nil }
-        print := { args... -> Nil | write(*args, Newline) }
+        write := { ...args -> Nil | session.print_out(args.map { v : Object | v.to_string } .join); Nil }
+        print := { ...args -> Nil | write(...args, Newline) }
 
         # Everything before this moment, as a value. Drawing isn't a
         # moment of its own, since it happens at other times in a replay

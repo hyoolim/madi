@@ -2,16 +2,16 @@
 Tester := use('tester').Tester
 top := '/tmp/madi-check-lists-test-' ++ now.to_string
 Directory.new(top).create!
-write := { name, lines... | File.new(top ++ '/' ++ name).do { .open('w'); .write(lines.join("\n") ++ "\n"); .close! } }
+write := { name, ...lines | File.new(top ++ '/' ++ name).do { .open('w'); .write(lines.join("\n") ++ "\n"); .close! } }
 write('teas.madi', "needs(Map)", "Tea := type \{ name : String; price : Integer = 0 }", "teas := Map.new", "names := []", "sizes := []",
     "add := \{ name : String | teas(name) = Tea \{ name = name } }", "add_name := \{ name : String | names.push!(name) }",
     "all := \{ | teas.values }", "add_all := \{ list : List | list.each \{ v | v + 1 } }", "find_tea := \{ name : String | teas.at(name) }", "past := 5")
 Tester.new('Check lists').do {
-    check := { lines... | Check.find_mistakes(top ++ '/main.madi', lines.join("\n")).map { m | m.line.to_string ++ ': ' ++ m.text } }
+    check := { ...lines | Check.find_mistakes(top ++ '/main.madi', lines.join("\n")).map { m | m.line.to_string ++ ': ' ++ m.text } }
 
     # What it says about the last line, or what came out instead
-    found := { lines... |
-        all := check(*lines)
+    found := { ...lines |
+        all := check(...lines)
         all.size == 1 && all.at(0).starts_with?(lines.size.to_string ++ ': ') ? { all.at(0).after(': ') } ! { all }
     }
     joined := '++ joins texts and lists, not numbers. Use + to add'

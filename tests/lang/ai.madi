@@ -19,10 +19,10 @@ Tester.new('AI').do {
         Web.Reply { status = 200; problem = reply.header('ends') }
     }
     AI_here := AI.for_steps(@next, @stream, { length | waited.push!(length.seconds) })
-    give := { list... | replies.clear!; asked.clear!; waited.clear!; parts.clear!; list.each { r | replies.push!(r) }; Nil }
+    give := { ...list | replies.clear!; asked.clear!; waited.clear!; parts.clear!; list.each { r | replies.push!(r) }; Nil }
     body := { n | JSON.read(asked.at(n).body) }
-    events := { list... | list.map { e | 'data: ' ++ (e.is?(String) ? e ! { JSON.write(e) }) ++ "\n\n" } .join }
-    map := { pairs... | Map.new(pairs) }
+    events := { ...list | list.map { e | 'data: ' ++ (e.is?(String) ? e ! { JSON.write(e) }) ++ "\n\n" } .join }
+    map := { ...pairs | Map.new(pairs) }
     fails := { block | catch { e | e.is?(AI.Failed) ? { [e.reason, e.message.to_string, e.status, e.text] } ! { e.message.to_string } }; block(); 'worked' }
     Tea := type { name : String; hot? : Boolean; left : Integer.from(0, 9) }
 
@@ -144,7 +144,7 @@ Tester.new('AI').do {
 
     # Claude
     claude := AI_here.claude('opus', 'KEY')
-    reply := { end, blocks... | JSON.write(map(['content', blocks], ['stop_reason', end], ['usage', map(['input_tokens', 1], ['cache_read_input_tokens', 10], ['output_tokens', 2])])) }
+    reply := { end, ...blocks | JSON.write(map(['content', blocks], ['stop_reason', end], ['usage', map(['input_tokens', 1], ['cache_read_input_tokens', 10], ['output_tokens', 2])])) }
     text := { t | map(['type', 'text'], ['text', t]) }
     give(reply('end_turn', map(['type', 'thinking'], ['thinking', ''], ['signature', 'S']), text('Chai')), reply('end_turn', text('Two')))
     chat = claude.with { instructions = 'Be kind' } .chat

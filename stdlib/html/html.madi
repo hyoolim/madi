@@ -237,7 +237,7 @@ make_html := { |
 
     # The words that a page can use
     make_words := { |
-        text := { values... |
+        text := { ...values |
             at := Mirror.of(SCOPE).caller
             if(values.size == 0) {
                 return(variable(at, 'text') { |
@@ -252,7 +252,7 @@ make_html := { |
         # The same as HTML.tree, for a block that's among the words already
         tree := { block : Function | make_tree(block, Mirror.of(SCOPE).caller.line) }
         add := { tree | put_tree(tree) }
-        element := { name : String, args... |
+        element := { name : String, ...args |
             if(elements.at(name).nil?) { fail('There is no element ' ++ name) }
             put(elements.at(name), args, Mirror.of(SCOPE).caller.line)
         }
@@ -265,7 +265,7 @@ make_html := { |
     add_element := { element |
         elements.set!(element.tag, element)
         word := element.tag.replace('-', '_')
-        make := { args... | put(element, args, Mirror.of(SCOPE).caller.line) }
+        make := { ...args | put(element, args, Mirror.of(SCOPE).caller.line) }
         if(element.void? || element.custom?) {
             mirror.define(word, @make)
         } else {

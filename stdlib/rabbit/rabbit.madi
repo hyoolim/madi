@@ -388,7 +388,7 @@ Rabbit.extend {
 
     # Its type, for what has more methods than that
     .asking_type := { ask |
-        request := { what, pairs... | ask(Map.new([['do', what]] ++ pairs)) }
+        request := { what, ...pairs | ask(Map.new([['do', what]] ++ pairs)) }
         send := { exchange, key, value, headers |
             request('send', ['exchange', exchange], ['key', key], ['text', ServiceTools.to_text(value)], ['headers', headers])
             Nil

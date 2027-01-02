@@ -21,7 +21,7 @@ Tester.new('ReadOnly').do {
     made := (read_only { [1] })()
     made.push!(2)
     .test('what it gives can change', made, [1, 2])
-    rest := read_only { args... | args.shift!; args }
+    rest := read_only { ...args | args.shift!; args }
     .test('a list of its arguments', rest(1, 2), [2])
 
     # Around another function
@@ -66,7 +66,7 @@ Tester.new('ReadOnly').do {
         set := read_only { n | .n = n }
         put := read_only { .n | 5 }
         keep := read_only { .n | }
-        only := read_only { .n... | }
+        only := read_only { ...self.n | }
         move := { .n | }
         moved? := { .n | True }
         other := read_only { box | box.move(9) }

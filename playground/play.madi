@@ -638,7 +638,7 @@ play := { kept, args |
         example := Replay.parse(Replay.read_file(args.at(8)))
         first_code := Earlier.code_of(old_text)
         old_code := edited? ? edited_text ! first_code
-        newest? := old_text.starts_with?('gibo 22' ++ Newline)
+        newest? := old_text.starts_with?('gibo 23' ++ Newline)
 
         # Earlier pages have saved the newer code next to an old recording
         newer? := old_code.trim == example.code.trim
@@ -834,7 +834,7 @@ play := { kept, args |
         # Says what's different in words. What the program was given on purpose
         # is no news
         comparison := Past.compare_traces(now.source, now.plan, now.trace, was.source, was.plan, was.trace)
-        note := { args... | print("note\t", args.map { a | a.to_string } .join.replace(Newline, ' ')) }
+        note := { ...args | print("note\t", args.map { a | a.to_string } .join.replace(Newline, ' ')) }
         where := { i | i == 0 ? 'the start' ! { i > count() ? 'the end' ! { 'step ' ++ i.to_string ++ ', ' ++ called(i < carried.size ? { carried.at(i) } ! { steps.at(i) }) } } }
         first := comparison.steps.find { s |
             s.only_printed?.not? && (skipped.contains?(s.step).not?) && (s.step > 0) && (s.where.starts_with?('the change').not?)

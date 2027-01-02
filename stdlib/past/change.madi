@@ -127,7 +127,7 @@ Past.extend {
         names.each { n |
             if(!['on', '_on_assign'].contains?(n)) {
                 if(first.values.at(n).nil?) {
-                    Mirror.of(front).define(n, { args... | Past.read(source, start, first, n, args) })
+                    Mirror.of(front).define(n, { ...args | Past.read(source, start, first, n, args) })
                 } else {
                     Mirror.of(front).define(n, Past.copy(first.values.at(n).at(0)))
                 }

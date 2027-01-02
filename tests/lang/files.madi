@@ -24,7 +24,7 @@ Tester.new('Files').do {
         .test('read a folder', error { File.read(folder.path) }, 'Is a directory')
         .test('write into nothing', error { File.write(in('x/y'), 'a') }, "Cannot write {in('x/y')}: {none}")
         .test('write over a folder', error { File.write(folder.path, 'a') }, "Cannot write {folder.path}: Is a directory")
-        .test('write without a text', error { File.write(in('a.txt'), *[]) } == 'no error', False)
+        .test('write without a text', error { File.write(in('a.txt'), ...[]) } == 'no error', False)
         .test('write without a path', error { File.write(1, 2) }, 'File.write needs a path and what to write')
 
         # Permissions and links stay

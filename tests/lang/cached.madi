@@ -212,7 +212,7 @@ Tester.new('Cached').do {
     Pair := Object._alloc.do { ._init! := { .x, .y | } }
     made := [0, 1, 2, 3].map { i | p := Pair.new(i, { | i }); if(i == 2) { p._init!(7, 8) }; p.x }
     .test('fields that are set at once', made, [0, 1, 7, 3])
-    sized := { args... | m := Map.new; m.set!(*args); m.size }
+    sized := { ...args | m := Map.new; m.set!(...args); m.size }
     .test('any number of arguments', [sized(1, 2), sized('a', 3), again { sized(1) } .nil?], [1, 1, False])
     .test('whole numbers as text', [0, -1, 10, -9223372036854775807 - 1].map { n | n.to_string }, ['0', '-1', '10', '-9223372036854775808'])
 
@@ -475,7 +475,7 @@ Tester.new('Cached').do {
     .test('another case', [call_added(1, 2), call_added('a', 'b')], [3, 'a-b'])
     added = { a, b | [a, b] }
     .test('another function', [call_added(1, 2), call_added('a', 'b')], [[1, 2], ['a', 'b']])
-    with_rest := { a, more... | [a, more] }
+    with_rest := { a, ...more | [a, more] }
     .test('with a rest', [1, 2, 3].map { i | i == 2 ? { with_rest(i, 5, 6) } ! { with_rest(i) } }, [[1, []], [2, [5, 6]], [3, []]])
     whole_of := { x -> Integer | x }
     .test('what it gives', [1, 2, 'a', 3].map { x | again { whole_of(x) } .is?(Integer) }, [True, True, False, True])

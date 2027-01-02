@@ -39,7 +39,7 @@ Tester.new('Check defaults').do {
 
     # A list that's taken apart
     .test('what is in it', check("[a, b] := [1, 'x']; c := a ++ 'y'; b + 1"), ['++ joins texts and lists, not numbers. Use + to add', '+ is for numbers, not a String. Use ++ to join'])
-    .test('in a variable', check("pair := ['x', 'y']; [a, rest...] := pair; c := a + 1; rest + 1"), ['+ is for numbers, not a String. Use ++ to join', '+ is for numbers, not a List. Use ++ to join'])
+    .test('in a variable', check("pair := ['x', 'y']; [a, ...rest] := pair; c := a + 1; rest + 1"), ['+ is for numbers, not a String. Use ++ to join', '+ is for numbers, not a List. Use ++ to join'])
     .test('from a type', check('f := { all : List(List(String)) | [[a]] := all; a + 1 }'), ['+ is for numbers, not a String. Use ++ to join'])
     .test('what a call gives', check("f := \{ x | [a, b] := [x, 1]; a ++ 'x' }; f(5)"), ['f breaks with 5. On line 1, ++ joins texts and lists, not numbers. Use + to add'])
     .test('as what a function gives', check("f := \{ x : List(Integer) | [a, b] := x }; f([1, 2]).at(0) ++ 'x'"), ['++ joins texts and lists, not numbers. Use + to add'])
@@ -56,7 +56,7 @@ Tester.new('Check defaults').do {
     .test('a wrong word', check('[a, b] := [1, nothing_like_it]'), ['Unknown word nothing_like_it'])
     .test('before it is there', check("print(a)\n[a, b] := [1, 2]"), ['a is used before it is defined on line 2'])
     .test('functions in it', check('[f, g] := [{ | 5 }, { a | a }]; f; g(1); g()').size, 1)
-    .test('a list that is changed later', check("list := []; [a...] := list; list.push!('x'); list.at(0) + 1"), ['+ is for numbers, not a String. Use ++ to join'])
+    .test('a list that is changed later', check("list := []; [...a] := list; list.push!('x'); list.at(0) + 1"), ['+ is for numbers, not a String. Use ++ to join'])
 
     # A strict check
     .test('what is clear', strict("f := \{ x : List(Integer), n : Integer = 1 | [a, b] := x; a + b + n }; print(f([1, 2])); print(f([1, 2], 3))"), [])
@@ -69,5 +69,5 @@ Tester.new('Check defaults').do {
 
     # What a line of a file makes, for other files
     names := { text | Madi.read(text).at(0).map { c | Madi._names_made(c) } .flatten }
-    .test('the names of a file', names("[a, [b, _], c : Integer, more...] := x\nd := 1\ne : Integer\nprint(1)\n5"), ['a', 'b', 'c', 'more', 'd', 'e'])
+    .test('the names of a file', names("[a, [b, _], c : Integer, ...more] := x\nd := 1\ne : Integer\nprint(1)\n5"), ['a', 'b', 'c', 'more', 'd', 'e'])
 } .finish

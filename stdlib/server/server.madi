@@ -37,7 +37,7 @@ send := { message |
 }
 
 # A Map from a name and a value after each other, as in made('line', 1)
-made := { items... |
+made := { ...items |
     map := Map.new
     0.to(items.size // 2 - 1).each { i | map.set!(items.at(i * 2), items.at(i * 2 + 1)) }
     map

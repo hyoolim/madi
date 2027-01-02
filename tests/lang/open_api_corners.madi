@@ -21,11 +21,11 @@ Tester.new('OpenAPI corners').do {
     }
 
     # One call, with its parameters, body or reply
-    call := { lines... |
+    call := { ...lines |
         "openapi: 3.0.0\ninfo: \{}\nservers: [\{ url: https://odd.example }]\npaths:\n  /a:\n    post:\n      operationId: go\n" ++
             lines.map { l | '      ' ++ l } .join("\n") ++ (lines.any? { l | l.starts_with?('responses') } ? '' ! "\n      responses: \{ 204: \{ description: Done } }")
     }
-    made := { lines... | written(call(*lines), 'spec.yaml') }
+    made := { ...lines | written(call(...lines), 'spec.yaml') }
     reply := { schema | made('responses: { 200: { description: Done, content: { application/json: { schema: ' ++ schema ++ ' } } } }').text }
     type_in := { text, name | text.after("\n{name} := ").before("\n") }
     gives := { schema | reply(schema).after(' gives = ').before("\n") }
@@ -60,8 +60,8 @@ Tester.new('OpenAPI corners').do {
     .test('only for reading', text.after('Go := type {').before("\n}").lines.map { l | l.trim }, ['', '# What it is', 'a : String', 'b : one_of(String, API.Null)'])
 
     # Calls
-    api := { lines... | load(made(*lines).text).open(@carry) }
-    with := { lines... | load(made(*lines).text) }
+    api := { ...lines | load(made(...lines).text).open(@carry) }
+    with := { ...lines | load(made(...lines).text) }
     odd := with('parameters: [{ name: a, in: query, content: { application/json: { schema: { type: array, items: { type: string } } } } }, { name: b, in: query, style: deepObject, schema: { type: array, items: { type: string } } }, { name: c, in: query, explode: false, schema: { oneOf: [{ type: string }, { type: array, items: { type: string } }] } }, { name: l, in: header, schema: { type: array, items: { type: string } } }, { name: t, in: query, schema: { type: string, format: date-time } }, { name: n, in: query }, { name: Accept, in: header }, { name: s, in: cookie }]')
     odd.open(@carry).go(odd.Go { a = ['1', '2']; b = ['x']; c = ['y', 'z']; l = ['p', 'q']; t = Time.read('2026-12-31T09:30:00Z'); n = API.Null })
     .test('odd parameters', last().url.after('?'), 'a=1&a=2&b%5B0%5D=x&c=y%2Cz&t=2026-12-31T09%3A30%3A00Z&n=')
@@ -124,7 +124,7 @@ Tester.new('OpenAPI corners').do {
     .test('a key that is not there', written(scheme ++ "security: [\{ z: [] }]\n" ++ call('tags: []'), 'x').text.contains?("'Bearer ' ++ key"), True)
 
     # Paths
-    paths := { lines... | written("openapi: 3.0.0\npaths:\n" ++ lines.map { l | '  ' ++ l } .join("\n"), 'https://p.example/s') }
+    paths := { ...lines | written("openapi: 3.0.0\npaths:\n" ++ lines.map { l | '  ' ++ l } .join("\n"), 'https://p.example/s') }
     text = paths('/a/{x}/{on}:', '  parameters: [{ name: x, in: path, schema: { type: integer } }, { name: q, in: query }]', '  get:', '    parameters: [{ name: x, in: path, schema: { type: boolean } }]', '/b: 5', '/c: { get: { operationId: "+1", summary: One.\u0020 }, head: { operationId: "+1" }, trace: {} }'.replace('\u0020', '')).text
     .test('parts of a path', [text.contains?('get_a_x_on += {'), text.contains?('x? : Boolean'), text.contains?('value : ') || text.contains?('on : String')], [True, True, True])
     .test('the same name twice', [text.contains?('plus_1 := {'), text.contains?('plus_12 := {')], [True, True])
@@ -135,7 +135,7 @@ Tester.new('OpenAPI corners').do {
     .test('no text', OpenAPI.sentence(Nil, 9), '')
 
     # Older ones
-    swagger := { lines... | written((['swagger: "2.0"'] ++ lines).join("\n"), 'https://s.example/spec').text }
+    swagger := { ...lines | written((['swagger: "2.0"'] ++ lines).join("\n"), 'https://s.example/spec').text }
     .test('no host', swagger('basePath: /v2', 'paths: { /a: { get: {} } }').contains?("_start('https://s.example/v2'"), True)
     .test('no https', swagger('host: h.example', 'basePath: /', 'schemes: [http]', 'paths: { /a: { get: {} } }').contains?("_start('http://h.example'"), True)
     text = swagger('host: h.example', 'consumes: [text/plain]', 'produces: [text/plain]', 'schemes: []', 'securityDefinitions: { k: { type: apiKey, in: query, name: key } }', 'parameters: { A: { name: a, in: query, type: string } }', 'paths:', '  /a:', '    parameters: [{ name: a, in: query, type: integer }]', '    post:', '      parameters: [{ name: a, in: query, type: boolean }, { name: b, in: body, schema: { type: string } }]', '      responses: { 200: { description: "", schema: { type: string } } }', '    put:', '      consumes: [application/json]', '      parameters: [{ name: f, in: formData, type: string, x-nullable: true }]')
@@ -147,7 +147,7 @@ Tester.new('OpenAPI corners').do {
 
     # Specs in several files
     Directory.temporary { folder |
-        write := { name, lines... | File.write(Path.join(folder.path, name), lines.join("\n")) }
+        write := { name, ...lines | File.write(Path.join(folder.path, name), lines.join("\n")) }
         Directory.new(Path.join(folder.path, 'parts')).create!
         write('spec.yaml', 'openapi: 3.0.0', 'paths: { /a: { $ref: "./parts/a.yaml" }, /b: { get: { operationId: b, responses: { 200: { description: "", content: { application/json: { schema: { $ref: "common.yaml#/Tea" } } } } } } } }')
         write('parts/a.yaml', 'get: { operationId: a, responses: { 200: { $ref: "../common.yaml#/responses/Tea" } } }')

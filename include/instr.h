@@ -126,6 +126,8 @@ madi_instr_t *madi_instr_new_char(madi_parser_t *parser, uint32_t c);
 madi_instr_t *madi_instr_new_message(madi_parser_t *parser, madi_str_t *name);
 madi_instr_t *madi_instr_new_scope_message(madi_parser_t *parser, madi_str_t *name);
 
+bool madi_instr_is_rest(madi_obj_t *name);
+madi_str_t *madi_instr_get_rest_name(madi_obj_t *name);
 madi_instr_t *madi_instr_copy(madi_instr_t *first, madi_instr_t *end);
 
 // info

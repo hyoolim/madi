@@ -2,7 +2,7 @@
 Tester := use('tester').Tester
 fake := use('../fake_server')
 error := { block | catch { e | e.message.to_string }; block(); 'no error' }
-bytes := { list... | String.from_bytes(list) }
+bytes := { ...list | String.from_bytes(list) }
 frame := { kind, data | Bytes.writer.number!(kind, 1).number!(1, 2).number!(Bytes.size(data), 4).add!(data).number!(206, 1).to_string }
 method := { kind, number, data | frame(1, Bytes.writer.number!(kind, 2).number!(number, 2).add!(data).to_string) }
 short := { text | Bytes.writer.number!(Bytes.size(text), 1).add!(text).to_string }
@@ -37,7 +37,7 @@ with_shop := { changes, block |
         result
     }
 }
-send := { changes... | error { with_shop(Map.new(changes)) { shop | shop.send('a', 'tea') } } }
+send := { ...changes | error { with_shop(Map.new(changes)) { shop | shop.send('a', 'tea') } } }
 
 # A message with headers of every kind
 message := { table |

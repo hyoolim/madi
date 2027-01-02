@@ -169,7 +169,7 @@ on(Pay) { p |
     .test('the same', changes([1, [2]], [1, [2]]), [])
     .test('in a list', changes([1, 2, 3], [1, 5]), [['x.1', 'x[]', '2', '5', 3], ['x.2', 'x[]', '3', Nil, Nil]])
     .test('a longer list', changes([1], [1, 2]), [['x.1', 'x[]', Nil, '2', Nil]])
-    of := { pairs... | Map.new(pairs) }
+    of := { ...pairs | Map.new(pairs) }
     .test('in a map', changes(of(['a', 1], ['b', 2]), of(['a', 2], ['c', 3])), [['x.a', 'x[]', '1', '2', 1], ['x.b', 'x[]', '2', Nil, Nil], ['x.c', 'x[]', Nil, '3', Nil]])
     .test('in a record', changes(Cup { size = 1; tags = ['a'] }, Cup { size = 1; tags = ['b'] }), [['x.tags.0', 'x.tags[]', "'a'", "'b'", Nil]])
     .test('something else', changes([1], 'a'), [['x', 'x', '[1]', "'a'", Nil]])
@@ -229,7 +229,7 @@ on('help') \{ 'a b c'.words.each \{ w | print(w) } }
     visited := { code, name | file(name, Replay.header('v.madi', code, 1) ++ "start 1\nvisit 2 1 GET /teas/12?a=b\nsent 1 200\n    content-type: text/plain; charset=utf-8\n    \n    ok\nend 3\n") }
     .test('visits', Runs.compare([visited(pages, 'visits.gibo')], file('new.madi', pages.replace("'ok'", "'fine'"))).to_string.replace(top ++ '/', ''), "1 recording with 1 step\n      1 gives something else, in 1 way\n\n1. GET /teas/#, in 1 recording (1 of 1 times)\n   For example visits.gibo, step 1: 1 GET /teas/12?a=b\n           ok  →      fine")
     plain := "on('a') \{ 1 }\n"
-    .test('a recording that is broken', Runs.compare([file('broken.gibo', 'gibo 22')], file('new.madi', plain)).to_string.replace(top ++ '/', ''), "1 recording with 0 steps\n      1 cannot be used\n\nNot used:\n    broken.gibo: This is not a recording that this version of Madi can read")
+    .test('a recording that is broken', Runs.compare([file('broken.gibo', 'gibo 23')], file('new.madi', plain)).to_string.replace(top ++ '/', ''), "1 recording with 0 steps\n      1 cannot be used\n\nNot used:\n    broken.gibo: This is not a recording that this version of Madi can read")
 
     # Values in values
     Mug := type { name : String; count : Integer; tags : List = [] }

@@ -1013,6 +1013,20 @@ OldCode.extend {
         text
     }
 
+    # An error can show arguments, as in f(x, others...)
+    .rest_in_error := { text : String -> String |
+        if(!text.contains?('must be a List with') && !text.contains?('It looks like')) { return(text) }
+        [')', ']'].each { end |
+            parts := text.split('...' ++ end)
+            0.to(parts.size - 2).each { i |
+                name := parts.at(i).split(' ').last.split('[').last.split('(').last
+                parts.set!(i, parts.at(i).drop_last(name.size) ++ '...' ++ name)
+            }
+            text = parts.join(end)
+        }
+        text
+    }
+
     # Gives each name and sign in the code to the block, whether it's after a
     # dot, and where it ends. What that gives takes its place, unless it's Nil.
     # Names in quotes only count after a dot
@@ -1187,6 +1201,52 @@ OldCode.extend {
                 }
                 before = last
                 last = text
+            }
+        }
+        replace(code, changes)
+    }
+
+    # Up to a gibo 22 an argument like others... got what's left, and f(*others)
+    # gave all of a list. Now it's ...others for both, and a field needs the
+    # name of its object, since ....names is hard to read
+    .renew_rest := { code : String -> String |
+        catch { | code }
+        if(!code.contains?('*') && !code.contains?('...')) { return(code) }
+        reader := .reader(code, True)
+        changes := []
+
+        # The brackets around this place, and the last part before it
+        outside := []
+        last := ''
+        last_start := 0
+        needs_value? := True
+        loop {
+            if(reader.at >= code.size) { break }
+            from := reader.at
+            kind := reader.next
+            if(kind.nil?) { break }
+            text := code.slice(from, reader.at - from)
+            if(kind == 'space') {
+                if(reader.line_over?) { needs_value? = True }
+            } else {
+                if(kind == 'value' && first_letter.contains?(text.at(0)) && text.ends_with?('...')) {
+                    field? := last == '.'
+                    changes.push!([field? ? last_start ! from, reader.at, (field? ? '...self.' ! '...') ++ text.take(text.size - 3)])
+                }
+
+                # Where a value of a call or a list starts
+                if(kind == 'sign' && text == '*' && needs_value? && outside.size > 0 && ['(', '['].contains?(outside.last)) {
+                    next := code.index_of(not_space, reader.at) ?? reader.at
+                    changes.push!([from, next, code.at(next) == '.' ? '...self' ! '...'])
+                }
+                if(kind == 'open' || kind == 'text') { outside.push!(kind == 'text' ? '"' ! text) }
+                if(kind == 'close') {
+                    if(outside.size == 0) { break }
+                    if(outside.last == '"' && reader.go_to_value!) { kind = 'text' } else { outside.pop! }
+                }
+                needs_value? = ['open', 'text', 'next'].contains?(kind)
+                last = text
+                last_start = from
             }
         }
         replace(code, changes)

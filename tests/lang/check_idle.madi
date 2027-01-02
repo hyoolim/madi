@@ -61,8 +61,8 @@ Tester.new('Check what does nothing').do {
     cases := { text | check(text ++ "\nf(1)") }
     same := ['2: f has a case for the same arguments already. To replace the function, write = and not +=']
     .test('the same again', cases("f := \{ a | 1 }\nf += \{ b | 2 }"), same)
-    .test('with types', cases("f := \{ a : Integer | 1 }; f += \{ [a, b...] | 1 }\nf += \{ [x, y...] | 2 }"), same)
-    .test('others', cases("f := \{ a | 1 }; f += \{ a : Integer | 2 }; f += \{ a, b | 3 }; f += \{ a : 5 | 4 }; f += \{ a, c... | 5 }; f += \{ [a] | 6 }; f += \{ [] | 7 }"), [])
+    .test('with types', cases("f := \{ a : Integer | 1 }; f += \{ [a, ...b] | 1 }\nf += \{ [x, ...y] | 2 }"), same)
+    .test('others', cases("f := \{ a | 1 }; f += \{ a : Integer | 2 }; f += \{ a, b | 3 }; f += \{ a : 5 | 4 }; f += \{ a, ...c | 5 }; f += \{ [a] | 6 }; f += \{ [] | 7 }"), [])
     .test('after something else', [cases("f := \{ a | 1 }; f = \{ a : Integer | 1 }\nf += \{ a | 2 }"), cases("f := \{ a | 1 }\nif(f(1) > 1) \{ f += \{ a | 2 } }")], [[], []])
     .finish
 }

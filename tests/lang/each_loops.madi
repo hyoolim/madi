@@ -53,7 +53,7 @@ Tester.new('Loops of each').do {
     numbers.each { i, v | pairs.push!(i * v) }
     .test('with where it is', pairs, [0, 2, 6, 12, 20, 30])
     rest := []
-    numbers.each { some... | rest.push!(some.size) }
+    numbers.each { ...some | rest.push!(some.size) }
     .test('any number', rest, [1, 1, 1, 1, 1, 1])
     squares := []
     numbers.each(squares@push!)

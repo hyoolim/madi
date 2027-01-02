@@ -119,6 +119,20 @@ Tester.new('Old code').do {
     .test('once is enough', idle(idle("1\n2")), " #*idle*# 1\n2")
     .test('only where it has to be', ["a()\nf := \{ 5 }\n-a", '} 1; 2', '5'].map { code | idle(code) == code }, [True, True, True])
 
+    # ...others was others... and *others
+    many := { code | OldCode.renew_rest(code) }
+    .test('the rest', many('f := { a, b... | b }; { [a, b...], c... : List --- c }; [a, b?...] := x'), 'f := { a, ...b | b }; { [a, ...b], ...c : List --- c }; [a, ...b?] := x')
+    .test('a field with the rest', many('{ a, .b... | f(*.b) }'), '{ a, ...self.b | f(...self.b) }')
+    .test('all items', many('f(*a, 1, * b.c(2)); [*a, *[1, *b]]; f(*(a ++ b), x * y)'), 'f(...a, 1, ...b.c(2)); [...a, ...[1, ...b]]; f(...(a ++ b), x * y)')
+    .test('over lines', many("f(\n  *a\n  *b  # *c\n  2 *\n  d)"), "f(\n  ...a\n  ...b  # *c\n  2 *\n  d)")
+    .test('in a text', many('"{f(*a)} *b c... {{ d... | d }}" ++ \'*a\''), '"{f(...a)} *b c... {{ ...d | d }}" ++ \'*a\'')
+    .test('newer code stays', ['f(...a, 2 * b)', '{ a, ...b | [0, ...b] }', "Num.'*' := \{ a * b }", '"*a'].map { c | many(c) == c }, [True] ** 4)
+    .test('errors with them', ['No case of f takes nothing. It looks like f(x, y...)', '[a, [b...]] in f must be a List with 2 items, not 1 item', 'Wait...)'].map { e | OldCode.rest_in_error(e) }, [
+        'No case of f takes nothing. It looks like f(x, ...y)'
+        '[a, [...b]] in f must be a List with 2 items, not 1 item'
+        'Wait...)'
+    ])
+
     # Characters, which are texts with one letter now
     letters := "a = 0ca; if(0c' == x.at(0c\\\\)) \{ 0c\n }; y : Character = 0c\"; \"x\{0c}}\"; z.Character; 0c\\\{ 0c  0c\t # 0ca"
     .test('characters', OldCode.renew_characters(letters, False), "a = 'a'; if('\\'' == x.at('\\\\')) \{ '\n' }; y : Character = '\"'; \"x\{'}'}\"; z.Character; '\{' ' ' '\t' # 0ca")

@@ -53,18 +53,25 @@ Tester.new('Calls').do {
     .test('order of set!', order, ['where', 1, 2])
 
     # Arguments
-    all := { a... | a }
+    all := { ...a | a }
+    given_or := { list | list }
     .test('no arguments', all(), [])
     .test('many arguments', all(1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12), 1.to(12).to_list)
     .test('a list is one', all([1, 2]), [[1, 2]])
     .test('an empty list is one', all([]), [[]])
-    .test('spread', all(*[1, 2, 3]), [1, 2, 3])
-    .test('spread between others', all(1, *[2, 3], 4), [1, 2, 3, 4])
-    .test('spread twice', all(*[1, 2], *[3]), [1, 2, 3])
-    .test('spread nothing', all(*[]), [])
-    .test('spread nothing between others', all(1, *[], 2), [1, 2])
-    .test('spread in a list', [1, *[2, 3], 4], [1, 2, 3, 4])
-    .test('spread a list inside', all(*[[1, 2], 3]), [[1, 2], 3])
+    .test('spread', all(...[1, 2, 3]), [1, 2, 3])
+    .test('spread between others', all(1, ...[2, 3], 4), [1, 2, 3, 4])
+    .test('spread twice', all(...[1, 2], ...[3]), [1, 2, 3])
+    .test('spread nothing', all(...[]), [])
+    .test('spread nothing between others', all(1, ...[], 2), [1, 2])
+    .test('spread in a list', [1, ...[2, 3], 4], [1, 2, 3, 4])
+    .test('spread a list inside', all(...[[1, 2], 3]), [[1, 2], 3])
+    .test('spread all of a value', [all(...[1] ++ [2]), all(...given_or(Nil) ?? [3]), all(...[2, 1].sort), [...[1, 2].map { n | n * 2 }, 9]], [[1, 2], [3], [1, 2], [2, 4, 9]])
+    .test('spread over lines', [
+        0
+        ...[1, 2]
+        ...[3]
+    ], [0, 1, 2, 3])
     .test('Nil is an argument', all(Nil, Nil), [Nil, Nil])
     .test('a block is the last argument', all(1) { | 2 } .size, 2)
     .test('a block is the only argument', all { | 2 } .size, 1)
@@ -76,10 +83,10 @@ Tester.new('Calls').do {
     kept.push!(3)
     .test('the list of the rest is another one each time', all(1, 2), [1, 2])
     given := [1, 2]
-    spread := all(*given)
+    spread := all(...given)
     spread.push!(3)
     .test('spreading leaves the list alone', given, [1, 2])
-    rest := { first, others... | others }
+    rest := { first, ...others | others }
     .test('no rest', rest(1), [])
     .test('rest', rest(1, 2, 3), [2, 3])
     .test('too few', caught { rest() }, 'No case of rest takes these arguments')
@@ -255,7 +262,7 @@ Tester.new('Calls').do {
     .test('no such word', caught { colour }, 'Unknown word colour')
     .test('no such word with arguments', caught { colour(1) }, 'Unknown word colour')
     .test('after an error calls still work', [cup.twice, fib(5)], [6, 5])
-    Any := type { _forward := { a... | a } }
+    Any := type { _forward := { ...a | a } }
     any := Any { }
     .test('_forward gets the arguments', any.anything(1, 2), [1, 2])
     .test('_forward without arguments', any.anything, [])

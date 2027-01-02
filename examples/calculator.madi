@@ -60,7 +60,7 @@ parse := { tokens |
             return({ given |
                 names.contains?(t) ? Nil ! { throw('There is no function ' ++ t) }
                 f := names.at(t)
-                f(*(list.map { a | a(given) }))
+                f(...list.map { a | a(given) })
             })
         }
         { given | given.contains?(t) ? { given.at(t) } ! { names.contains?(t) ? { names.at(t) } ! { throw('There is no ' ++ t) } } }
@@ -95,7 +95,7 @@ define := { text |
     } ! {
         inputs := name.after('(').before(')').split(',').map { n | n.trim }
         name = name.before('(').trim
-        names.set!(name, { values... |
+        names.set!(name, { ...values |
             values.size != inputs.size ? { throw("{name} needs {inputs.size}") }
             f := body.at(0)
             f(Map.new(inputs.zip(values)))

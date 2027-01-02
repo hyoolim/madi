@@ -14,7 +14,7 @@
 # once it stops at the end instead of starting over. What has ghost is
 # also shown the way it was before a change.
 Draw := { host |
-    show := { word, args... |
+    show := { word, ...args |
         line := word
         args.each { a | line ++= '\t' ++ a.to_string }
         line ++= Newline
@@ -64,11 +64,11 @@ Draw := { host |
 
     type {
         clean := { words | clean(words) }
-        open := { line, tag, name, attributes... | show('open', line, tag, name, *attributes) }
+        open := { line, tag, name, ...attributes | show('open', line, tag, name, ...attributes) }
         text := { words | Drawing.write!(host, 'text\t' ++ clean(words) ++ Newline) }
         close := { | Drawing.write!(host, "close\n") }
-        leaf := { line, tag, name, words, attributes... |
-            .open(line, tag, name, *attributes)
+        leaf := { line, tag, name, words, ...attributes |
+            .open(line, tag, name, ...attributes)
             .text(words)
             .close()
         }

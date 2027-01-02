@@ -63,7 +63,7 @@ Tester.new('HTML').do {
 
     # What comes after what
     row := HTML.new
-    row.shortcut('row') { cells... | tr { cells.each { c | td(c) } } }
+    row.shortcut('row') { ...cells | tr { cells.each { c | td(c) } } }
     .test('table', row.part { table { caption('a'); thead { row('b') }; tbody { row('c') } } },
         '<table><caption>a</caption><thead><tr><td>b</td></tr></thead><tbody><tr><td>c</td></tr></tbody></table>')
     .test('order', attempt { row.part { table { tbody { row('b') }; thead { row('a') } } } }, 'Cannot put thead after tbody in table')
@@ -115,7 +115,7 @@ Tester.new('HTML').do {
     own.shortcut('card') { heading, body |
         section { class = 'card'; h2(heading); body() }
     }
-    own.shortcut('cards') { names... | names.each { n | card(n) { p('in ' ++ n) } } }
+    own.shortcut('cards') { ...names | names.each { n | card(n) { p('in ' ++ n) } } }
     .test('shortcut', own.part { card('a') { p('b') } }, '<section class="card"><h2>a</h2><p>b</p></section>')
     .test('attributes from the block', own.part { card('a') { id = 'b' } }, '<section class="card" id="b"><h2>a</h2></section>')
     .test('shortcut in a shortcut', own.part { cards('a') }, '<section class="card"><h2>a</h2><p>in a</p></section>')

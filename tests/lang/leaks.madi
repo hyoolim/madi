@@ -97,7 +97,7 @@ Tester.new('Leaks').do {
     check('counter') { c := { | n := 0; { | n += 1 } }; k := c(); k(); k() }
     check('overload') { f := { n : 0 | 1 }; f += { n : Integer | n }; f(3); f(0) }
     check('recursion') { f := { n | n == 0 ? 0 ! { f(n - 1) } }; f(20) }
-    check('rest args') { f := { a... | a.size }; f(1, 2, 3); f(*[1, 2]) }
+    check('rest args') { f := { ...a | a.size }; f(1, 2, 3); f(...[1, 2]) }
     check('scope') { f := { | x := 1; SCOPE }; f().x }
     check('scope kept') { f := { | x := 1; { | x } }; kept_here = [f()]; g := kept_here.at(0); g() }
 

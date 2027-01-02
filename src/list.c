@@ -312,5 +312,5 @@ void madi_list_lib_init(madi_vm_t *vm) {
     madi_obj_set_cfunc_madi(list, "_join", join_list_obj, obj, NULL);
     madi_obj_set_cfunc_madi(list, "_quick_has", has_list_obj, obj, NULL);
     madi_obj_set_cfunc_madi(list, "_sort_by_keys!", sort_by_keysB_list_list, list, NULL);
-    madi_obj_set_cfunc_madi(list, "*", madi_list_flatten, NULL);
+    madi_obj_set_cfunc_madi(list, "...", madi_list_flatten, NULL);
 }

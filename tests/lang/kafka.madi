@@ -2,13 +2,13 @@
 Tester := use('tester').Tester
 fake := use('../fake_server')
 error := { block | catch { e | e.message.to_string }; block(); 'no error' }
-bytes := { list... | String.from_bytes(list) }
+bytes := { ...list | String.from_bytes(list) }
 
 # As Kafka writes them: whole numbers with so many bytes, texts, data and lists
 n := { size, number | Bytes.writer.number!(number, size).to_string }
 text := { t | n(2, Bytes.size(t)) ++ t }
 data := { t | n(4, Bytes.size(t)) ++ t }
-list := { items... | n(4, items.size) ++ items.join }
+list := { ...items | n(4, items.size) ++ items.join }
 
 # What it says to each kind of question. An answer is a text, or a list of those
 # for one after another, where the last one stays. PORT is where the server is
@@ -48,7 +48,7 @@ with_login := { login, changes, block |
 topics := { code, name | list() ++ n(4, 1) ++ list(n(2, code) ++ text(name) ++ n(1, 0) ++ list()) }
 place_of := { code, place | list(text('teas') ++ list(n(4, 0) ++ n(2, code) ++ n(8, 0) ++ n(8, place))) }
 sent := { code | list(text('teas') ++ list(n(4, 0) ++ n(2, code) ++ n(8, 0) ++ n(8, -1))) ++ n(4, 0) }
-fetched := { code, batches, canceled... | n(4, 0) ++ list(text('teas') ++ list(n(4, 0) ++ n(2, code) ++ n(8, 0) ++ n(8, 0) ++ list(*canceled) ++ data(batches))) }
+fetched := { code, batches, ...canceled | n(4, 0) ++ list(text('teas') ++ list(n(4, 0) ++ n(2, code) ++ n(8, 0) ++ n(8, 0) ++ list(...canceled) ++ data(batches))) }
 joined := { code | n(4, 0) ++ n(2, code) ++ n(4, 1) ++ text('range') ++ text('me') ++ text('me') ++ list(text('me') ++ data(n(2, 0) ++ list(text('teas')) ++ n(4, 0)), text('you') ++ data(n(2, 0) ++ list(text('teas')) ++ n(4, 0))) }
 
 # A batch with one message, as Kafka sends them. about has what kind it is
@@ -108,8 +108,8 @@ Tester.new('Kafka').do {
     .test('changed meanwhile', changed, ['The group changed after this message came, so someone gets it again'] ** 2)
 
     # Logging in, and answers that make no sense
-    log_in := { login, answers... | error { with_login(login, Map.new(answers)) { shop | shop.send('teas', 1) } } }
-    takes := { code, ways... | n(2, code) ++ list(*(ways.map { w | text(w) })) }
+    log_in := { login, ...answers | error { with_login(login, Map.new(answers)) { shop | shop.send('teas', 1) } } }
+    takes := { code, ...ways | n(2, code) ++ list(...ways.map { w | text(w) }) }
     .test('only PLAIN', log_in('ann:x@', [17, takes(33, 'PLAIN')]), "Kafka doesn't take logins with SCRAM-SHA-256, only with PLAIN. ?mechanism=PLAIN at the end of the address allows that, which sends the password as it is")
     .test('another way', log_in('ann:x@', [17, takes(33, 'GSSAPI')]), "Kafka doesn't take logins with SCRAM-SHA-256, only with GSSAPI")
     .test('wrong password', log_in('ann:x@', [17, takes(0)], [36, n(2, 58) ++ text('Authentication failed') ++ data('')]), 'Authentication failed')

@@ -97,7 +97,7 @@ proxy_of := { path, started, known, code |
     isolates := started.isolates
     result := _new_module(path.split('/').last, False, True)
     started.names.each { name |
-        call := [{ args... |
+        call := [{ ...args |
             isolate := isolates.size == 1 ? isolates.first ! { isolates.min_by { one | one.open } }
             ask(isolate, steps? ? [name, args, Isolate.limit] ! [name, args], known, steps?)
         }]
@@ -158,16 +158,16 @@ serve := { number, types, bytes |
     Isolate.set_limit(asked.at(2).is?(Integer) ? asked.at(2) ! 0)
     result := if(first?) { load(asked) } else {
         value := [Mirror.of(module).get(asked.at(0))]
-        value.at(0).is?(Function) ? { value.at(0)(*(asked.at(1))) } ! { value.at(0) }
+        value.at(0).is?(Function) ? { value.at(0)(...asked.at(1)) } ! { value.at(0) }
     }
     Isolate.set_limit(0)
-    Isolate.answer(number, True, *(pack(@result, known, Cannot_give)))
+    Isolate.answer(number, True, ...pack(@result, known, Cannot_give))
 }
 
 # An error can have anything in it, also what can't be copied
 answer_error := { number, e |
     Isolate.set_limit(0)
-    Isolate.answer(number, False, *(pack_error(e)))
+    Isolate.answer(number, False, ...pack_error(e))
 }
 pack_error := { e |
     catch { other | pack(Error.new(e.message.to_string), known, Cannot_give) }

@@ -4,11 +4,11 @@ Tester := use('tester').Tester
 error := { block | catch { e | e.message.to_string }; block(); 'no error' }
 number := { n, count | Bytes.little_writer.number!(n, count).to_string }
 packet := { text | number(Bytes.size(text), 3) ++ number(1, 1) ++ text }
-kinds := { list... | String.from_bytes(list) }
+kinds := { ...list | String.from_bytes(list) }
 
 # Returns the rows, and how many bytes they took
 read := { data, kinds, text? | rows := []; [data._mysql_rows(0, kinds, text?, rows), rows] }
-texts := { list... | packet(list.map { t | t.nil? ? { number(251, 1) } ! { number(t.size, 1) ++ t } } .join) }
+texts := { ...list | packet(list.map { t | t.nil? ? { number(251, 1) } ! { number(t.size, 1) ++ t } } .join) }
 two := texts('1', 'a') ++ texts(Nil, 'b')
 End := packet(number(254, 1) ++ number(0, 4))
 time := { kind, parts | found := read(packet(number(0, 1) ++ number(0, 1) ++ number(parts.size, 1) ++ String.from_bytes(parts)), kinds(kind, 0), False); found.at(1).at(0).at(0) }

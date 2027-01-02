@@ -423,6 +423,7 @@ Format.extend {
         code = OldCode.renew_characters(OldCode.rename_items(OldCode.renew_marks(code, True), True), False)
         code = OldCode.rename_library(code, code, False)
         code = OldCode.rename_self(code, code, False)
+        code = OldCode.renew_rest(code)
         found := parts_of(code)
         parts := split_arguments(read(found))
         if(parts.size == 0) { return('') }

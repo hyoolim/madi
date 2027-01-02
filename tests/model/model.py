@@ -106,7 +106,7 @@ class Thing:
         self.methods, self.scope, self.fields = methods, scope, fields
 
 
-# An argument that takes a list apart, like [x1, x2, l3...]
+# An argument that takes a list apart, like [x1, x2, ...l3]
 class Pattern:
     def __init__(self, names, rest):
         self.names, self.rest = names, rest
@@ -114,8 +114,8 @@ class Pattern:
     def fits(self, v):
         return isinstance(v, list) and (len(v) == len(self.names) or bool(self.rest) and len(v) > len(self.names))
 
-    def code(self):
-        return '[' + ', '.join(self.names + ([self.rest + '...'] if self.rest else [])) + ']'
+    def code(self, writer):
+        return '[' + ', '.join(self.names + ([writer.rest(self.rest)] if self.rest else [])) + ']'
 
 
 class Block:
@@ -581,7 +581,7 @@ class Machine:
         s.names[name] = value
         return value
 
-    # [a, b, more...] := list, where nothing is there if it doesn't fit
+    # [a, b, ...more] := list, where nothing is there if it doesn't fit
     def do_take(self, s, names, rest, e):
         value = self.finished(self.do(e, s))
 
@@ -831,24 +831,29 @@ class Machine:
 
 # The same as Madi code
 class Writer:
+    spread = '...'
+
+    def rest(self, name):
+        return '...' + name
+
     def block(self, b, depth):
         pad = '    ' * depth
         params = [
-            f'{p} := {self.code(b.defaults[p], depth)}' if isinstance(p, str) and p in b.defaults else p if isinstance(p, str) else p.code() if isinstance(p, Pattern) else f'v{i} : {text(p)}'
+            f'{p} := {self.code(b.defaults[p], depth)}' if isinstance(p, str) and p in b.defaults else p if isinstance(p, str) else p.code(self) if isinstance(p, Pattern) else f'v{i} : {text(p)}'
             for i, p in enumerate(b.params)
         ]
 
         if b.kind:
             params[0] += ' : ' + b.kind
         if b.rest:
-            params.append(b.rest + '...')
+            params.append(self.rest(b.rest))
 
         lines = [pad + '    ' + self.code(e, depth + 1) for e in b.body + [b.last]]
         result = f' -> {b.result}' if b.result else ''
         return '{ ' + ', '.join(params) + result + ' |\n' + '\n'.join(lines) + '\n' + pad + '}'
 
     def args(self, items, depth):
-        return ', '.join(('*' if kind == 'spread' else '') + self.code(e, depth) for kind, e in items)
+        return ', '.join((self.spread if kind == 'spread' else '') + self.code(e, depth) for kind, e in items)
 
     # Leaves out all parentheses that aren't needed
     def logic(self, e, d):
@@ -892,7 +897,7 @@ class Writer:
         if kind == 'define':
             return f'{r[0]} {self.sign(":=*" if r[2:] == [True] else ":=")} {self.code(r[1], d)}'
         if kind == 'take':
-            return f'{Pattern(r[0], r[1]).code()} := {self.code(r[2], d)}'
+            return f'{Pattern(r[0], r[1]).code(self)} := {self.code(r[2], d)}'
         if kind == 'set':
             return f'{r[0]} = {self.code(r[1], d)}'
         if kind == 'add':

@@ -34,10 +34,10 @@ language := { host |
         with_text := { tag, look, at, parts |
             blocks := parts.filter { t : Object | t.is?(Function) }
             words := parts.reject { t : Object | t.is?(Function) }
-            element(tag, string(words), *blocks) { class = look; data_line = at }
+            element(tag, string(words), ...blocks) { class = look; data_line = at }
         }
-        h1 := { text... | with_text('h3', Looks.heading, line(Mirror.of(SCOPE)), text) }
-        p := { text... | with_text('p', Looks.text, line(Mirror.of(SCOPE)), text) }
+        h1 := { ...text | with_text('h3', Looks.heading, line(Mirror.of(SCOPE)), text) }
+        p := { ...text | with_text('p', Looks.text, line(Mirror.of(SCOPE)), text) }
 
         # What it does is code of its own, or an action that the program
         # has an on for. The recording has the label of the first kind
@@ -48,7 +48,7 @@ language := { host |
         button += { label, does : Action | add_button(label, Replay.action_text(does), line(Mirror.of(SCOPE)), []) }
         button += { label, does : Action, more : Function | add_button(label, Replay.action_text(does), line(Mirror.of(SCOPE)), [more]) }
         add_button := { label, does, at, more |
-            element('button', label, *more) {
+            element('button', label, ...more) {
                 class = around().nil? ? Looks.plain_button ! Looks.box_button
                 if(around().is?(Scope)) { style = old_button(around()) }
                 data_line = at

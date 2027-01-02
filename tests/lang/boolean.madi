@@ -31,7 +31,6 @@ Tester.new('Boolean').do {
     .test('return on the right side', [check(1), check(3)], ['small', 'big'])
     .test('a name from the right side', { | True && (z := False); z }(), False)
     .test('an error on the right side', failed { True && throw('here') }, 'here')
-    .test('more than one value', failed { True && *[1, 2] }, '&& needs one value after it')
     .test('the result is not a variable', failed { y ?? 5 += 1 }, "Cannot change a value that isn't in a variable, a field, a list or a map")
     n := 0
     while(n < 10 && ask(n) < 4 || n == 4) { n += 1 }

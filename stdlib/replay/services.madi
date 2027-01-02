@@ -223,7 +223,7 @@ Replay.extend {
             # What waits for messages has a connection for itself
             listen := { name, method, from |
                 do := [library_of(kinds.at(name)).open(addresses.at(name))._retrieve(method)]
-                do.at(0)(*from)
+                do.at(0)(...from)
             }
 
             # Keeps what the last step did, or takes back all of it or what came after
@@ -317,7 +317,7 @@ add_types := { words, library : Object |
     name := library._CLASS
     all := Object._alloc.do {
         .to_string := { | name }
-        .open := { given... | throw("A program with on gets this from service, as in service('shop'), and madi record --service says where it is") }
+        .open := { ...given | throw("A program with on gets this from service, as in service('shop'), and madi record --service says where it is") }
     }
     Types.each { type | if(!library._retrieve(type).nil?) { all._set_slot(type, library._retrieve(type)) } }
     words._set_slot(name, all)

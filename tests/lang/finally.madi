@@ -8,7 +8,7 @@ Tester.new('Finally').do {
     # What a function gives, and what it said on the way
     watch := { f : Function |
         said.clear!
-        [f(), *said]
+        [f(), ...said]
     }
     message := { f : Function | try { f() } catch { e | e.message } }
 

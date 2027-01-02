@@ -161,10 +161,10 @@ CodeChange.extend {
         # Lists and maps get the types of where they are now
         forget_type := VirtualMachine._retrieve('forget type')
         holders.each { h | forget_type(h) }
-        changes.each { [value, new, fields] | fields.each { name, v | value._put_field(name, *v) } }
+        changes.each { [value, new, fields] | fields.each { name, v | value._put_field(name, ...v) } }
         pairs.each { [before, after, moved] |
             there := after.names
-            moved.each { n | if(there.contains?(n)) { after.put(n, *[before.get(n)]) } }
+            moved.each { n | if(there.contains?(n)) { after.put(n, ...[before.get(n)]) } }
         }
 
         session.starts.remember(session.handlers, session.timers, session.doers)
@@ -309,8 +309,8 @@ CodeChange.extend {
                 was := f.at(1)._keys(n).find { k | names.contains?(k) }
                 if(!was.nil?) {
                     old := [value._retrieve(was)]
-                    new := [renew(*old)]
-                    filling.set!(n, *new)
+                    new := [renew(...old)]
+                    filling.set!(n, ...new)
                     if(!old.at(0).nil? && !old.at(0).is?(Function)) { if(!new.at(0).same_object?(old.at(0))) { fields.set!(n, old) } }
                 }
             }

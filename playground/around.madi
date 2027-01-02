@@ -162,8 +162,8 @@ make_around := { steps, was, now, from, other?, moves? |
     # Since when the new code counts, and which steps are left out. The page
     # only shows the choices for the start, for the one that's picked, and for
     # the step on the screen
-    button := { change, words, attributes... |
-        draw.leaf(0, 'button', 'ui', words, 'type', 'button', 'change', change, *attributes)
+    button := { change, words, ...attributes |
+        draw.leaf(0, 'button', 'ui', words, 'type', 'button', 'change', change, ...attributes)
     }
     dials := { |
         if(!other? && out.size == 0) {

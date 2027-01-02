@@ -19,7 +19,7 @@ Inside := Set.new(['line', 'number', 'round', 'tag'])
 # What a program gets, which only keeps what it wants
 add_listening := { session, name, library : Object, service |
     (library._retrieve('listens') ?? []).each { method |
-        service._set_slot(method, { given... |
+        service._set_slot(method, { ...given |
             kind := given.last
             from := given.take(given.size - 1)
             if(!Replay.action_type?(kind)) { throw("{method} needs the type that a message is at its end, made with action, as in {method}('orders', Order)") }

@@ -150,8 +150,8 @@ bare_session := { code |
         isolate? := True
         loose : String? = loose
         all := { |
-            write := { args... | throw('An isolate of a program with on cannot print. Give back what to print instead') }
-            print := { args... | write(*args) }
+            write := { ...args | throw('An isolate of a program with on cannot print. Give back what to print instead') }
+            print := { ...args | write(...args) }
             SCOPE
         }()
         add_code := { file | Nil }
@@ -335,7 +335,7 @@ modules_for := { session, split |
         }
         run := { file |
             words := { | SCOPE }()
-            define := { word, value | Mirror.of(words).define(word, *value) }
+            define := { word, value | Mirror.of(words).define(word, ...value) }
             asked := file.needs_words!
             ['write', 'print'].each { w | define(w, [given.get(w)]) }
             asked.each { word |
@@ -350,9 +350,9 @@ modules_for := { session, split |
             }
             define('use', [Mirror.of(use_from(folder_part(file.path), key)).get('use')])
             define('isolate', [Mirror.of(use_from(folder_part(file.path), key)).get('isolate')])
-            define('needs', [{ args... | Mirror.of(SCOPE).caller.throw('needs has to be the first thing in a file') }])
+            define('needs', [{ ...args | Mirror.of(SCOPE).caller.throw('needs has to be the first thing in a file') }])
             define('_late', [{ word | late?(word, Mirror.of(SCOPE).caller) }])
-            define('_forward', [{ args... |
+            define('_forward', [{ ...args |
                 caller := Mirror.of(SCOPE).caller
                 word := caller.message
                 caller.throw('Unknown word ' ++ word ++ (given.get(word).nil? ? '' ! {

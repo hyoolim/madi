@@ -416,7 +416,7 @@ set_in := { at, name, value, place, line |
         if(at.tag == 'part') {
             problem = 'Cannot set ' ++ name ++ ' outside of an element'
         } else {
-            problem = HTML.problem(at.tag, name, *(v.nil? ? [Nil] ! v))
+            problem = HTML.problem(at.tag, name, ...(v.nil? ? [Nil] ! v))
         }
     } else {
         if(language == 'keyframes') { return(Nil) }

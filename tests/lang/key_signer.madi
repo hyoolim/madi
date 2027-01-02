@@ -18,12 +18,12 @@ der := { text |
 
 Directory.temporary { folder |
     path := { name | Path.join(folder.path, name) }
-    openssl := { args... |
+    openssl := { ...args |
         result := Command.run(['openssl'] ++ args)
         if(result.status != 0) { throw('openssl: ' ++ result.errors) }
         result.output
     }
-    make := { name, args... | openssl('genpkey', '-out', path(name), '-algorithm', *args); File.read(path(name)) }
+    make := { name, ...args | openssl('genpkey', '-out', path(name), '-algorithm', ...args); File.read(path(name)) }
     elliptic := { name, curve | make(name, 'EC', '-pkeyopt', 'ec_paramgen_curve:' ++ curve, '-pkeyopt', 'ec_param_enc:named_curve') }
     rsa := make('rsa', 'RSA', '-pkeyopt', 'rsa_keygen_bits:2048')
     ec := elliptic('ec', 'prime256v1')

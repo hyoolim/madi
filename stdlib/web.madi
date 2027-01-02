@@ -647,7 +647,7 @@ Web.extend {
             }
             ready := Mail.ready(request.body, now, Token.text(24))
             engine.send_mail(
-                number, scheme ++ host ++ (host.contains?(':') ? '' ! { ':' ++ Web.Ports.at(scheme) }), *ready, user, password
+                number, scheme ++ host ++ (host.contains?(':') ? '' ! { ':' ++ Web.Ports.at(scheme) }), ...ready, user, password
                 login.nil? || here? ? 1 ! 3, request.timeout.seconds
             )
         }

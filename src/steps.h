@@ -852,7 +852,7 @@ static bool comp_run(struct comp *c, int ctx, madi_instr_t *first, bool is_state
                     u->ops[u->op_count - 1].look = copy_look(i);
                     c->h++;
 
-                } else if (is_name(i->v, "*")) {
+                } else if (is_name(i->v, "...")) {
                     // Only as the last argument
                     if (i->next != NULL || is_statement || !u->ctxs[ctx].has_splat) {
                         comp_die(c, ctx, i);

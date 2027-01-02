@@ -123,7 +123,7 @@ CharacterSet.extend {
     size := { | 1 }
 
     # Returns an inverted copy of itself.
-    negate := { args... | .clone.negate!(*args) }
+    negate := { ...args | .clone.negate!(...args) }
 }
 
 # CFunction < Function
@@ -377,7 +377,7 @@ Enumerable.extend {
     }
 
     # Returns a sorted list of items.
-    sort := { args... -> List | .to_list.sort!(*args) }
+    sort := { ...args -> List | .to_list.sort!(...args) }
 
     # Returns a list sorted by what the block returns for each item,
     # which it's only asked for once.
@@ -489,10 +489,10 @@ File.extend {
     }
 
     # Adds text to the end of a file, or makes a new one.
-    .append := { path : String, values... |
+    .append := { path : String, ...values |
         file := File.new(path)
         file.open('a')
-        then_close(file) { file.write(*values); Nil }
+        then_close(file) { file.write(...values); Nil }
     }
 }
 
@@ -638,12 +638,12 @@ Sequence.extend {
         while(i > 0) { .swap!(i, random_below(i + 1)); i -= 1 }
         self
     }
-    take := { args... | .clone.take!(*args) }
+    take := { ...args | .clone.take!(...args) }
 
     # Replaces each item in the list with the value returned from
     # running using argument.
     map! := { using | .each { i, v | .set!(i, using(@v)) }; self }
-    drop := { args... | .clone.drop!(*args) }
+    drop := { ...args | .clone.drop!(...args) }
 
     # Removes the last item in the list and returns it.
     pop! := { | value := .at(-1); .take!((.size - 1).max(0)); @value }
@@ -657,12 +657,12 @@ Sequence.extend {
     }
 
     # Returns all but the first item in the list.
-    rest := { args... | .clone.rest!(*args) }
-    reverse := { args... | .clone.reverse!(*args) }
+    rest := { ...args | .clone.rest!(...args) }
+    reverse := { ...args | .clone.reverse!(...args) }
 
     # Removes the first item from the list and returns it.
     shift! := { | value := .at(0); .rest!; value }
-    slice := { args... | .clone.slice!(*args) }
+    slice := { ...args | .clone.slice!(...args) }
     at += { a : Range | if(_has_old_methods()) { .slice(a) } else { throw("at gives one item. For a part, write slice({a.to_code})") } }
 
     # Both ends of the range are included, and negative ones count from
@@ -760,7 +760,7 @@ List.extend {
         .each { v : Object | if(v.is?(List) && (levels > 0)) { flat ++= v.flatten(levels - 1) } else { flat.push!(v) } }
         flat
     }
-    flatten! := { args... | flat := .flatten(*args); .clear!; self ++= flat }
+    flatten! := { ...args | flat := .flatten(...args); .clear!; self ++= flat }
     join := { -> String | .join('') }
     join += { delim -> String |
         joined := ._join(delim)
@@ -911,7 +911,7 @@ Object.extend {
     # What new calls. Only types of the library have their own, since those of a program have fields
     ._init! := { | if(.parent.same_object?(Object)) { throw("There is no Object.new. To make a type, write Dog := type \{ name : String }, and Dog \{ name = 'Rex' } makes one") } }
     .'!=' := { to : Object | (self == to).not? }
-    .new := { args... | new := ._alloc; new._init!(*args); new }
+    .new := { ...args | new := ._alloc; new._init!(...args); new }
     .nil? := False
     .'||' := { other | self || other }
     .'||*' := { other | self || other }
@@ -1268,7 +1268,7 @@ String.extend {
     # Returns a copy of the String with the
     # first letter capitalized.
     capitalize := { -> String | .size == 0 ? self ! { .take(1).upper ++ .drop(1) } }
-    set! += { args... | ._refuse }
+    set! += { ...args | ._refuse }
     capitalize! := { | if(.size > 0) { .set!(0, 1, .at(0).to_string.upper) }; self }
 
     # Only for older recordings.
@@ -1304,7 +1304,7 @@ String.extend {
     after := { separator -> String | at := .index_of(separator, 0); at.nil? ? { '' } ! { .drop(at + separator.size) } }
 
     # Only for older recordings.
-    format := { args... -> String |
+    format := { ...args -> String |
         if(!_has_old_methods()) { throw('Text has no format. Put the values right into it with double quotes, as in "{name} is {age}"') }
         parts := .split('{}')
         if(parts.size - 1 != args.size) {
@@ -1391,8 +1391,8 @@ True.extend {
 # Every program can use what's in here, so nothing should reach
 # outside of the program, except to print, or return a scope.
 Core.extend {
-    .write := { args... | STDOUT.write(*args); Nil }
-    .print := { args... | STDOUT.write(*args, Newline); Nil }
+    .write := { ...args | STDOUT.write(...args); Nil }
+    .print := { ...args | STDOUT.write(...args, Newline); Nil }
 
     # Always calls the block.
     .if := { cond : True, block | block() }
@@ -1473,7 +1473,7 @@ Core.extend {
 
 # Global
 Global.extend {
-    .read := { args... | STDIN.read(*args) }
+    .read := { ...args | STDIN.read(...args) }
     .read_line := { -> String? |
         line := STDIN.read_until('\n')
         if(line.nil? || !line.ends_with?('\n')) { return(line) }
@@ -1625,7 +1625,7 @@ Global.Date := { |
             if(!(parts.size == 3 && (parts.all? { p | p.size > 0 && (p.all? { c | c.digit? }) }))) {
                 throw("'" ++ text ++ "' is not a date such as 2026-12-31")
             }
-            Date.new(*(parts.map { p | p.to_integer }))
+            Date.new(...parts.map { p | p.to_integer })
         }
         .from_json := { text : String -> Date | Date.read(text) }
         to_json := { -> String | .to_string }
@@ -1773,7 +1773,7 @@ Core.extend {
 
     # What the first call to finish gives. The others are cancelled. One
     # with an error only counts if all of them have one.
-    .race := { calls... |
+    .race := { ...calls |
         if(calls.size == 0) { throw('race needs at least one call') }
         calls.each { c | take_over(@c, 'race') }
         over := new_later()
@@ -2039,7 +2039,7 @@ Global.URL := type {
     set := { name : String, value -> URL | address_parts().set(self, name, value) }
 
     # Returns a copy with more parts at the end of the path.
-    add := { parts... -> URL | address_parts().add(self, parts) }
+    add := { ...parts -> URL | address_parts().add(self, parts) }
 
     # Returns where a link in the page at this address goes.
     follow := { link : String -> URL | address_parts().follow(self, link) }
@@ -2326,19 +2326,19 @@ Mirror.extend {
 
     # Runs the block as if it was written in the scope, so it sees
     # nothing of where it came from.
-    .in := { block : Function, scope : Scope, args... |
+    .in := { block : Function, scope : Scope, ...args |
         ._run(.move_in(block, scope), args)
     }
 
     # Runs the block with the names in the scope in front of
     # everything it can already see.
-    .with := { block : Function, words : Scope, args... |
+    .with := { block : Function, words : Scope, ...args |
         ._run(.move_with(block, words), args)
     }
 
     # Taking the block as an argument instead of assigning it lets
     # return leave the function that the block was written in.
-    ._run := { block, args | block(*args) }
+    ._run := { block, args | block(...args) }
 }
 
 # VirtualMachine
@@ -2365,9 +2365,9 @@ VirtualMachine.extend {
 # File
 File.extend {
     # Convert each of the arguments into Strings
-    # and calls write on them. File.write(path, values...) writes a whole
+    # and calls write on them. File.write(path, ...values) writes a whole
     # file, and replaces one that's there.
-    write += { args... |
+    write += { ...args |
         if(.same_object?(File)) {
             if(!args.first.is?(String) || (args.size < 2)) { throw('File.write needs a path and what to write') }
             ._replace(File._absolute(args.first), args.rest.map { v : Object | v.to_string } .join)
@@ -2379,7 +2379,7 @@ File.extend {
     }
 
     # Calls write on the arguments and nl.
-    print := { args... | .write(*args, Newline) }
+    print := { ...args | .write(...args, Newline) }
 
     # When it was last written.
     modified := { -> Time | Time.at(._modified) }

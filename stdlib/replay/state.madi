@@ -188,7 +188,7 @@ SessionState.extend {
         session.starts.timers.each { t | if(number_of(t).nil?) { timers.push!(t) } }
         asks := { list | list.map { a | [a.number, a.line, a.lines] } }
         [
-            *(.program_roots(session)), .language_root(session)
+            ...self.program_roots(session), .language_root(session)
             [
                 session.time, session.clicks, session.ticks, session.saved_steps + session.history.size, session.timers.size
                 session.starts.timers.map { t | number_of(t) }, session.random_seed, session.drawn
@@ -352,7 +352,7 @@ SessionState.extend {
         }
         session.timers = timers.slice(0, numbers.at(4))
         session.promises = roots.at(12).map { p |
-            made := Replay.promise(p.at(0), p.at(1), *(p.at(2)), p.at(3))
+            made := Replay.promise(p.at(0), p.at(1), ...p.at(2), p.at(3))
             made.test = p.at(2)
             made
         }

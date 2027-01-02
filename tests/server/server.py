@@ -295,7 +295,7 @@ def test(folder):
     s.open('one.madi', SHOP)
     listed = s.ask('textDocument/documentSymbol', {'textDocument': {'uri': s.uri('one.madi')}})['result']
     same('names', [x['name'] for x in listed], ['Price', 'Tea', 'cost', 'chai'])
-    s.open('taken.madi', "[low, [_, mid : Integer], others...] := [1, [2, 3], 4]\nf := { n := low | n }")
+    s.open('taken.madi', "[low, [_, mid : Integer], ...others] := [1, [2, 3], 4]\nf := { n := low | n }")
     taken = s.ask('textDocument/documentSymbol', {'textDocument': {'uri': s.uri('taken.madi')}})['result']
     same('names of items', [x['name'] for x in taken], ['low', 'mid', 'others', 'f'])
     same('names of fields', [x['name'] for x in listed[1]['children']], ['name', 'price'])

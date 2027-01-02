@@ -1,18 +1,18 @@
 Tester := use('tester').Tester
 
 # At the top, as most of them are
-plain := { f | { args... | f(*args) } }
+plain := { f | { ...args | f(...args) } }
 early := { f | v := f(); { | v } }
 too_early := { catch { e | e.message }; type { n : Integer; go := early { | .n } } }()
-shared := { f | count := 0; { args... | count += 1; [count, f(*args)] } }
+shared := { f | count := 0; { ...args | count += 1; [count, f(...args)] } }
 
 # A function that gets another one and gives one that does more. In a type, what it gives is a method
 Tester.new('Decorators').do {
     says := { code | catch { e | e.message }; code() }
     log := []
-    logged := { f | { args... | log.push!('call'); f(*args) } }
-    times := { n, f | { args... | 1.to(n).map { i | f(*args) } } }
-    near := { f | { args... | [self, f(*args)] } }
+    logged := { f | { ...args | log.push!('call'); f(...args) } }
+    times := { n, f | { ...args | 1.to(n).map { i | f(...args) } } }
+    near := { f | { ...args | [self, f(...args)] } }
 
     # Around a function
     add := logged { a, b | a + b }

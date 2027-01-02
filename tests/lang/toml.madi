@@ -3,8 +3,8 @@ Tester := use('tester').Tester
 # make standard also reads the many files that the TOML project has for this
 Tester.new('TOML').do {
     attempt := { block | catch { e | e.message }; block(); 'no error' }
-    read := { lines... | TOML.read(lines.join("\n")) }
-    show := { lines... | JSON.write(read(*lines)) }
+    read := { ...lines | TOML.read(lines.join("\n")) }
+    show := { ...lines | JSON.write(read(...lines)) }
 
     # Values
     .test('values', show("a = 1 # one\n", 'b = -1_000', 'c = 0xfF', 'd = 0o17', 'e = 0b101', 'f = 1.5e3', 'g = true'), '{"a":1,"b":-1000,"c":255,"d":15,"e":5,"f":1500.0,"g":true}')
@@ -26,7 +26,7 @@ Tester.new('TOML').do {
     .test('lists of tables', show('[[a]]', 'x = 1', '[a.b]', 'y = 1', '[[a]]', '[[a.c]]'), '{"a":[{"x":1,"b":{"y":1}},{"c":[{}]}]}')
 
     # Mistakes
-    wrong := { lines... | attempt { read(*lines) } .replace('Cannot read TOML at ', '') }
+    wrong := { ...lines | attempt { read(...lines) } .replace('Cannot read TOML at ', '') }
     .test('no quotes', wrong('a = 1', 'b = yes'), 'line 2, column 5: expected a value. Text needs quotes around it')
     .test('no quotes after a digit', wrong('b = 5 apples'), 'line 1, column 7: expected the end of the line')
     .test('twice', wrong('a = 1', 'a = 2'), 'line 2, column 1: this name already has a value')
@@ -49,7 +49,7 @@ Tester.new('TOML').do {
     text := ['name = "shop"', 'start-day = 2026-12-31', 'limit = 4.5', '[server]', 'port = 80', 'read-only = true', '[[others]]', 'port = 81'].join("\n")
     settings := TOML.read(text, Settings)
     .test('record', settings, Settings { name = 'shop'; start_day = Date.new(2026, 12, 31); limit = 4.5.decimal; server = Server { port = 80; read_only? = True }; others = [Server { port = 81 }] })
-    typed := { lines... | attempt { TOML.read(lines.join("\n"), Server) } }
+    typed := { ...lines | attempt { TOML.read(lines.join("\n"), Server) } }
     .test('wrong value', typed('port = "80"'), "port in the TOML must be an Integer from 1 to 65535, not '80'")
     .test('misspelled', typed('prt = 80'), "prt in the TOML isn't a field of the type Server, which has host, port, read_only?")
     .test('missing', typed('host = "a"'), 'Server needs port')

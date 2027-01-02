@@ -23,14 +23,14 @@ language := { host |
     camera := { | (0 - hero.x).to_string ++ ',0' }
     move := { | places.push!(place()); cameras.push!(camera()) }
 
-    shape := { line, tag, look, attributes... |
-        draw.open(line, tag, look, *attributes)
+    shape := { line, tag, look, ...attributes |
+        draw.open(line, tag, look, ...attributes)
         draw.close
     }
     moving := { frames | ['frames', frames.join(' '), 'seconds', 0.05] }
 
     bee := { attributes |
-        draw.open(0, 'g', '', *attributes)
+        draw.open(0, 'g', '', ...attributes)
         shape(0, 'ellipse', Looks.bee_body, 'rx', 14, 'ry', 10)
         shape(0, 'rect', Looks.stripe, 'x', -5, 'y', -9, 'width', 4, 'height', 18)
         shape(0, 'rect', Looks.stripe, 'x', 3, 'y', -9, 'width', 4, 'height', 18)
@@ -48,11 +48,11 @@ language := { host |
     draw_flight := { |
         if(places.size == 0) { move() }
         last := places.size - 1
-        draw.open(0, 'svg', Looks.sky, 'viewBox', '0 0 560 330', *(names.size == 0 ? [] ! { ['click', names.at(0)] }))
+        draw.open(0, 'svg', Looks.sky, 'viewBox', '0 0 560 330', ...(names.size == 0 ? [] ! { ['click', names.at(0)] }))
 
         # Up is a minus on a screen, so the group turns that around
         draw.open(0, 'g', '', 'transform', 'translate(130 306) scale(1 -1)')
-        draw.open(0, 'g', '', 'once', 1, *moving(cameras))
+        draw.open(0, 'g', '', 'once', 1, ...moving(cameras))
 
         # Leaves out what the flight never got close to
         walls.each { w | if(w.x < (hero.x + 440)) { hedge(w) } }

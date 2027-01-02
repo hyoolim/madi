@@ -96,7 +96,7 @@ Try.extend {
         check := test
         values := args.map { a | a.at(0) ++ ' = ' ++ Try.show(a.at(1).at(0)) }
         result := [Nil]
-        error := unfit.nil?.not? ? Nil ! { Try.attempt { inside { | result.set!(0, check(*(args.map { a | a.at(1).at(0) }))) } } }
+        error := unfit.nil?.not? ? Nil ! { Try.attempt { inside { | result.set!(0, check(...args.map { a | a.at(1).at(0) })) } } }
         if(unfit.nil? && (error.nil?) && (Past.instance?(result.at(0), Boolean).not?)) {
             error = kind ++ "('" ++ name ++ "') has to give True or False, not " ++ Past.show(result.at(0))
         }

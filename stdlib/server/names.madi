@@ -174,7 +174,7 @@ symbols_of := { file, code |
     }
     found
 }
-# The names in [a, [b, c : Integer], others...] := list, and where they are
+# The names in [a, [b, c : Integer], ...others] := list, and where they are
 taken_names := { list |
     list.args.map { c |
         if(c.kind == 'list') {
@@ -182,7 +182,7 @@ taken_names := { list |
         } else {
             at := c.args.nil? ? c ! { c.args.at(0) }
             name := c.args.nil? ? c.name ! { at.value }
-            name = name.ends_with?('...') ? { name.take(name.size - 3) } ! name
+            name = name.starts_with?('...') ? { name.drop(3) } ! name
             name == '_' || name == '' ? [] ! [[name, at.start]]
         }
     } .flatten(1)

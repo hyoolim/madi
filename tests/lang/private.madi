@@ -4,7 +4,7 @@ error := { block |
     block()
     'no error'
 }
-mistakes := { code... | Check.find_mistakes('test.madi', code.join("\n")) }
+mistakes := { ...code | Check.find_mistakes('test.madi', code.join("\n")) }
 Account := type {
     owner : String
     _balance := 0

@@ -9,7 +9,7 @@ Tester.new('Defaults').do {
     .test('of a wrong type, with all of them', error { greet(5, '?') }, 'name in greet must be a String, not 5')
     .test('Nil is not left out', error { greet(Nil) }, 'name in greet must be a String, not Nil')
     .test('too many', error { greet('Ann', '?', 1) } .contains?('greet'), True)
-    .test('a list of arguments', [greet(*[]), greet(*['Bo']), greet(*['Bo', '.'])], ['Hi you!', 'Hi Bo!', 'Hi Bo.'])
+    .test('a list of arguments', [greet(...[]), greet(...['Bo']), greet(...['Bo', '.'])], ['Hi you!', 'Hi Bo!', 'Hi Bo.'])
     .test('given to another one', ['Ann', 'Bo'].map(@greet), ['Hi Ann!', 'Hi Bo!'])
     .test('how many', [@greet.minimum_argument_size, @greet.maximum_argument_size, @greet.signature.map { s | s.name }], [0, 2, ['name', 'sign']])
 
@@ -23,7 +23,7 @@ Tester.new('Defaults').do {
         a
         b := a * 2
         c : Integer = b + 1
-        others...
+        ...others
         ---
         [a, b, c, others]
     }
@@ -123,15 +123,15 @@ Tester.new('Defaults').do {
     .test('a string has another case than a number', { g := { n : Integer = 1 | n }; g += { s : String | s }; [g, g(4), g('a')] }(), [1, 4, 'a'])
     asked := read_only { n := 5 | n * 2 }
     .test('read_only', [asked(), asked(1)], [10, 2])
-    logged := { f | { args... | [args.size] ++ f(*args) } }
+    logged := { f | { ...args | [args.size] ++ f(...args) } }
     .test('around another one', { g := logged { a := 1, b := 2 | [a, b] }; [g(), g(5), g(5, 6)] }(), [[0, 1, 2], [1, 5, 2], [2, 5, 6]])
 
     # What can't have one
     .test('= without a type', parse('{ name = 5 | 1 }'), "A default without a type needs :=, as in \{ name := 'you' | ... }. With a type it's \{ name : String = 'you' | ... }")
     .test(':= with a type', parse('{ n : Integer := 5 | 1 }').starts_with?('After a type, write = and not :='), True)
     .test('others between them', parse('{ a := 1, b, c := 2 | a }'), "Arguments with a default have to be next to each other. Otherwise it isn't clear which ones are left out")
-    .test('the rest', parse('{ a... := 1 | a }'), "An argument that takes the rest can't have a default. It's an empty list then")
-    .test('an item', parse('{ [a, b := 1] | a }'), "An item in [ ] can't have a default, since the list has to have all of them. To get the others, end with a name like others...")
+    .test('the rest', parse('{ ...a := 1 | a }'), "An argument that takes the rest can't have a default. It's an empty list then")
+    .test('an item', parse('{ [a, b := 1] | a }'), "An item in [ ] can't have a default, since the list has to have all of them. To get the others, end with one like ...others")
     .test('a field', parse('{ .x := 1 | 5 }'), "An argument like .name sets a field, and can't have a default")
     .test('a name from around a block', parse("n := 1\nf := \{ a := [1].each \{ v | n := v } | a }"), 'fine')
     .test('an argument from around a block', parse('f := { n := 1, a := [1].map { v | n := v; v } | a }').starts_with?('Cannot redefine n'), True)

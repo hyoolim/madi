@@ -44,7 +44,7 @@ with_server := { answer, block |
 }
 
 # Gives one after another, whatever arrives
-in_turn := { answers... |
+in_turn := { ...answers |
     left := answers.clone
     { request | left.size == 0 ? Nil ! { left.shift! } }
 }

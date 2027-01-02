@@ -29,7 +29,7 @@ file('broken.madi', "x := 1\nx := 2\n")
 file('word/base.madi', "size := 4\n")
 file('word/more.madi', "twice := \{ | size * 2 }\n")
 Tester.new('Check modules').do {
-    check := { lines... |
+    check := { ...lines |
         Check.find_mistakes(top ++ '/main.madi', lines.join("\n")).reject(@idle?).map { m | last := m.file.after(top ++ '/'); (last == 'main.madi' ? '' ! { last ++ ':' }) ++ m.line.to_string ++ ': ' ++ m.text.replace(top ++ '/', '') }
     }
 

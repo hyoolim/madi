@@ -408,7 +408,7 @@ serve_visit := { session, number, visit |
     count := does.at(0).maximum_argument_size
     if(count > given.size) { throw('An on for a page gets the request' ++ (given.size == 2 ? ' after what was sent' ! '') ++ ', and nothing else') }
     given = given.take(count)
-    send(Replay.reply_from(key, [action(*given)]))
+    send(Replay.reply_from(key, [action(...given)]))
 }
 
 # What the block makes of what was sent, or the reply that says what's wrong

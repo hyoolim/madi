@@ -197,14 +197,14 @@ open_place := { address, trust |
     place := parts.place
     type(Kafka.asking_type(parts@ask)) {
         # Waits for messages that are sent from now on.
-        listen := { topics... | listen(servers_of(place, trust), topics, 'last', Nil) }
+        listen := { ...topics | listen(servers_of(place, trust), topics, 'last', Nil) }
 
         # Gets all that are still there, and then waits for more.
-        listen_from_start := { topics... | listen(servers_of(place, trust), topics, 'first', Nil) }
+        listen_from_start := { ...topics | listen(servers_of(place, trust), topics, 'first', Nil) }
 
         # The same for a group of programs, where each message goes to one of
         # them. After done(message), the group never gets that one again.
-        listen_as := { group : String, topics... | listen(servers_of(place, trust), topics, 'first', group) }
+        listen_as := { group : String, ...topics | listen(servers_of(place, trust), topics, 'first', group) }
 
         # Ends the connections. Later uses of it are an error.
         close! := { | parts.servers.close!(); Nil }

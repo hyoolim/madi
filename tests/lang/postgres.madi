@@ -14,7 +14,7 @@ problem := { level, text | message('E', 'V' ++ level ++ Zero ++ (text == '' ? ''
 
 # A server that lets everyone in, and then answers with these
 with_postgres := { answers, block |
-    fake.with_server(fake.in_turn(*([welcome] ++ answers))) { port |
+    fake.with_server(fake.in_turn(welcome, ...answers)) { port |
         db := Postgres.open("postgres://me@127.0.0.1:{port}?timeout=5")
         result := block(db)
         db.close!
@@ -22,7 +22,7 @@ with_postgres := { answers, block |
     }
 }
 ask := { answer | with_postgres([answer]) { db | db.first(Map, 'select').pairs } }
-log_in := { answers... | fake.with_server(fake.in_turn(*answers)) { port | error { Postgres.open("postgres://me:pw@127.0.0.1:{port}").run('x') } } }
+log_in := { ...answers | fake.with_server(fake.in_turn(...answers)) { port | error { Postgres.open("postgres://me:pw@127.0.0.1:{port}").run('x') } } }
 types := Map.new([
     ['a', '12'], ['b', '-9223372036854775808'], ['c', '9223372036854775808'], ['d', 'x'], ['e', 't'], ['f', Nil], ['g', 'a\\134'], ['h', '-Infinity'], ['i', '{}']
 ])

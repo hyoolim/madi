@@ -149,7 +149,7 @@ Tester.new('Type').do {
     try := { test?, x | test?(x) }
     .test('function for it', try({ x | x > 1 }, 2), True)
     .test('that gives something else', attempt { | try(@twice, 2) }, 'test? must give a Boolean, not 4')
-    .test('the others as a list', attempt { | f := { on?... | 1 }; f(1) }, 'on? has to be a Boolean and not a List, since its name ends with ?')
+    .test('the others as a list', attempt { | f := { ...on? | 1 }; f(1) }, 'on? has to be a Boolean and not a List, since its name ends with ?')
     .test('names while running', JSON.read('{"on?": 5}').at('on?'), 5)
 
     # Functions

@@ -89,6 +89,21 @@ enum madi_name_kind madi_instr_read_name_kind(madi_instr_t *self) {
     return self->name_kind;
 }
 
+// Whether an argument collects what's left, as ...others does
+bool madi_instr_is_rest(madi_obj_t *name) {
+    vec_t *text = MADI_SEQ_DATA(name);
+
+    return VEC_COUNT(text) > 3 && vec_str_get(text, 0) == '.' && vec_str_get(text, 1) == '.' &&
+           vec_str_get(text, 2) == '.';
+}
+
+// Its name without the dots
+madi_str_t *madi_instr_get_rest_name(madi_obj_t *name) {
+    vec_t *text = MADI_SEQ_DATA(name);
+
+    return madi_str_new_from_data(MADI_VM_OF(name), text->first + 3, VEC_COUNT(text) - 3);
+}
+
 // Copies the code up to the end, which isn't part of it. The end is NULL for all of it
 madi_instr_t *madi_instr_copy(madi_instr_t *first, madi_instr_t *end) {
     madi_instr_t *result = NULL, *last = NULL;

@@ -236,7 +236,7 @@ Global.Pattern := type {
             if(holes.size > 0 && between.last.size == 0) {
                 throw("Something has to be between \{{holes.last.name}} and \{{name}}, or nobody knows where one ends")
             }
-            holes.push!(hole_for(name, *[type._field_type(name)], type))
+            holes.push!(hole_for(name, ...[type._field_type(name)], type))
             rest = rest.after('}')
         }
         between.push!(rest)

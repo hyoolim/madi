@@ -57,13 +57,13 @@ load_library := { name |
 Global._load_library := { name | Global._retrieve(name).nil? && name.at(0).between?('A', 'Z') ? { load_library(name) } ! False }
 
 # Loads the library with the name, or throws an error if there's none
-Global._forward := { args... |
+Global._forward := { ...args |
     caller := Mirror.of(SCOPE).caller
     lib_name := caller.message
     check_old_word(lib_name, caller)
     _check_known(lib_name, load_library(lib_name))
     library := Global._retrieve(lib_name)
-    args.size == 0 ? { library } ! { library(*args) }
+    args.size == 0 ? { library } ! { library(...args) }
 }
 
 # Modules. use('shop') gives the one in shop.madi or in the folder shop. The
@@ -179,7 +179,7 @@ names_in_list := { list |
             names_in_list(c)
         } else {
             name := c.args.nil? ? c.name ! c.args.at(0).value
-            [name.ends_with?('...') ? { name.take(name.size - 3) } ! name].reject('_').reject('')
+            [name.starts_with?('...') ? { name.drop(3) } ! name].reject('_').reject('')
         }
     } .flatten(1)
 }
@@ -308,7 +308,7 @@ basics_with := { from, changes |
     found := cores.find { c | c.from.same_object?(from) && same_things?(c.changes, changes) }
     if(!found.nil?) { return(found) }
     others := { | SCOPE }()
-    changes.each { word, value | Mirror.of(others).define(word, *value) }
+    changes.each { word, value | Mirror.of(others).define(word, ...value) }
     core := _for_file(from, others)
     Mirror.of(core).freeze
     made := Basics { from = from; changes = changes; core = core }
@@ -421,7 +421,7 @@ new_load := {
         load_from(caller, path, instead, name, key, files)
     }
     load_from := { caller, path, instead, name, key, files |
-        fail := { args... | caller.throw(args.join) }
+        fail := { ...args | caller.throw(args.join) }
 
         # Modules can't go round in a circle
         from := of
@@ -502,7 +502,7 @@ new_load := {
         # Each file only sees what it asks for itself
         run := { file |
             words := { | SCOPE }()
-            define := { word, value | Mirror.of(words).define(word, *value) }
+            define := { word, value | Mirror.of(words).define(word, ...value) }
             mine := asked.at(files.index_of(file))
             mine.each { word | if(its_given.contains?(word)) { if(its_given.at(word).size == 1) { define(word, its_given.at(word)) } } }
             define('Core', [its.core])
@@ -510,19 +510,19 @@ new_load := {
             define('use', [use_with(@its_load)])
             define('isolate', [new_isolate({ word | mine.contains?(word) ? { its_given.at(word) } })])
             define('HERE', [watched? ? { watcher.here(folder_of(file)) } ! { folder_of(file) }])
-            define('needs', [{ args... | Mirror.of(SCOPE).caller.throw('needs has to be the first thing in a file') }])
+            define('needs', [{ ...args | Mirror.of(SCOPE).caller.throw('needs has to be the first thing in a file') }])
             define('_late', [{ word |
                 _unlimit
                 caller := Mirror.of(SCOPE).caller
                 if(mine.contains?(word) && (its_given.contains?(word))) {
                     load_list(word, its_given.at(word))
-                    Mirror.of(around).define(word, *(its_given.at(word)))
+                    Mirror.of(around).define(word, ...its_given.at(word))
                     True
                 } else {
                     loader.find(word, caller)
                 }
             }])
-            define('_forward', [{ args... |
+            define('_forward', [{ ...args |
                 _unlimit
                 caller := Mirror.of(SCOPE).caller
                 word := caller.message
@@ -587,7 +587,7 @@ Global._run_as := { kind : String, path : String |
 }
 
 # A program can use everything, so this only loads what its needs asks for. Gets Nil for what's there already
-Global._load_needs := { names... |
+Global._load_needs := { ...names |
     caller := Mirror.of(SCOPE).caller
     names.each { name |
         if(!name.nil?) {
@@ -598,4 +598,4 @@ Global._load_needs := { names... |
     }
     Nil
 }
-Global.needs := { args... | Mirror.of(SCOPE).caller.throw('needs has to be the first thing in a file') }
+Global.needs := { ...args | Mirror.of(SCOPE).caller.throw('needs has to be the first thing in a file') }

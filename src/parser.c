@@ -521,26 +521,6 @@ static READTOKENFUNC(readtoken_word) {
         if (ISCURR(self, "=!?"))
             CHARNEXT(self);
 
-        // varargs suffix: consume trailing ... as part of the word
-        if (ISCURR(self, ".")) {
-            int dotpos = self->text_at;
-
-            CHARNEXT(self);
-
-            if (ISCURR(self, ".")) {
-                CHARNEXT(self);
-
-                if (ISCURR(self, ".")) {
-                    CHARNEXT(self);
-
-                } else {
-                    self->text_at = dotpos;
-                }
-
-            } else {
-                self->text_at = dotpos;
-            }
-        }
         return WORD;
     }
     self->text_at = lastpos;
@@ -552,7 +532,11 @@ static READTOKENFUNC(readtoken_op) {
     if (ISCURR(self, ".")) {
         CHARNEXT(self);
 
-        if (ISCURR(self, ">"))
+        // ...args
+        if (CHARCURR(self) == '.' && CHARAT(self, self->text_at + 1) == '.')
+            self->text_at += 2;
+
+        else if (ISCURR(self, ">"))
             CHARNEXT(self);
 
         return OP;
@@ -836,6 +820,7 @@ static READFUNC(readpad) {
 static READFUNC(readobj);
 static READFUNC(readmessage);
 static bool is_next(madi_parser_t *self, token_type_t type, const char *text);
+static madi_instr_t *new_own_message(madi_parser_t *self, const char *name);
 // Like in total := price, and then + tax on the next line. With -x the sign belongs to the x
 static void check_loose_sign(madi_parser_t *self) {
     if (self->allows_idle || VEC_COUNT(self->token_types) == 0 ||
@@ -898,6 +883,46 @@ static READFUNC(readexpr) {
     }
 }
 
+// ...args is many values. In a call or a list it takes a list apart, and as an argument it collects what's left. The
+// sign comes after the whole value, so that ...a ++ b is ...(a ++ b)
+static READFUNC(readitem) {
+    while (readpad(self)) {
+    }
+
+    if (!is_next(self, OP, "..."))
+        return readexpr(self);
+
+    // Not the comment of another message
+    madi_instr_t *sign = new_own_message(self, "...");
+
+    getnexttoken(self, OP);
+
+    if (is_next(self, OP, "."))
+        madi_vm_raise_cstr(MADI_VM, "Four dots are hard to read. Write ...self.names and not ....names");
+
+    if (!readexpr(self))
+        madi_vm_raise_cstr(MADI_VM, "... needs a list after it, as in f(...names)");
+
+    madi_instr_t *last = get_last(vec_ptr_peek(self->words));
+
+    MADI_CLEAR_OPTION(last->opts, MADI_INSTR_IS_END);
+    MADI_SET_OPTION(sign->opts, MADI_INSTR_IS_END);
+    link_next(last, sign);
+    return 1;
+}
+
+static bool is_many(madi_instr_t *self) {
+    return self->type == MADI_INSTR_TYPE_APPLY_MSG && !MADI_HAS_OPTION(self->opts, MADI_INSTR_HAS_MSG_ARGS) &&
+           is_text(MADI_SEQ_DATA(self->v), "...");
+}
+
+static noreturn void raise_many(madi_parser_t *self, int line) {
+    self->line = line;
+    madi_vm_raise_cstr(MADI_VM,
+                       "... is for arguments and lists, as in { first, ...others | }, f(...others) and "
+                       "[first, ...others]");
+}
+
 static noreturn void raise_comma(madi_parser_t *self, int line) {
     self->line = line;
     madi_vm_raise_cstr(MADI_VM,
@@ -926,7 +951,7 @@ static madi_instr_t *getexprs(madi_parser_t *self, bool is_group) {
     self->is_result = false;
     first = last = madi_instr_new_empty(self);
 
-    while (readexpr(self)) {
+    while (is_group ? readexpr(self) : readitem(self)) {
         if (is_group && last != first)
             raise_group(self);
 
@@ -1139,7 +1164,7 @@ static READFUNC(readfunc) {
         bool has_sep = false, was_result = self->is_result;
 
         // The lines with the first of each. Which one is wrong is only known at the | or the end
-        int comma = 0, semicolon = 0;
+        int comma = 0, semicolon = 0, many = 0;
 
         self->is_result = false;
 
@@ -1157,7 +1182,7 @@ static READFUNC(readfunc) {
                     raise_semicolon(self, semicolon);
 
                 has_sep = true;
-                comma = 0;
+                comma = many = 0;
                 sig_def = cut_before(first->next);
                 last = first;
                 last->next = NULL;
@@ -1165,10 +1190,13 @@ static READFUNC(readfunc) {
             } else if (result_def != NULL && !has_sep) {
                 raise_arrow(self);
 
-            } else if (readexpr(self)) {
+            } else if (has_sep ? readexpr(self) : readitem(self)) {
                 expr = vec_ptr_pop(self->words);
                 link_next(last, expr);
                 last = get_last(expr);
+
+                if (!has_sep && many == 0 && is_many(last))
+                    many = last->line;
 
                 if (!self->is_terminated) {
                     if (getnexttoken(self, TERMINATOR) != NULL) {
@@ -1192,6 +1220,10 @@ static READFUNC(readfunc) {
                 break;
             }
         } while (1);
+
+        // Without a | these weren't arguments
+        if (many > 0)
+            raise_many(self, many);
 
         self->is_result = was_result;
         first = madi_instr_new_func(self, cut_before(first->next));
@@ -1243,7 +1275,6 @@ static bool is_in_type(madi_parser_t *self) {
 }
 
 // msg chain - receiver + receiver
-static madi_instr_t *new_own_message(madi_parser_t *self, const char *name);
 static READFUNC(readop) {
     madi_str_t *tok = getnexttoken(self, OP);
 
@@ -1267,6 +1298,11 @@ static READFUNC(readop) {
         if (is_text(MADI_SEQ_DATA(tok), "~="))
             madi_vm_raise_cstr(MADI_VM,
                                "There is no ~=. To ask if both are the very same object, write a.same_object?(b). "
+                               "madi format changes that in a whole file");
+
+        if (is_text(MADI_SEQ_DATA(tok), "..."))
+            madi_vm_raise_cstr(MADI_VM,
+                               "... goes in front, as in { first, ...others | } and f(...others). "
                                "madi format changes that in a whole file");
 
         // In old code these could hide a variable around the block, see old_code.madi
@@ -1334,6 +1370,14 @@ static READFUNC(readunaryop) {
             MADI_VM,
             "There is no $ in front of a value anymore. Write x.to_string, or \"{x}\" for a text with it. "
             "madi format changes the old ones in a whole file");
+
+    if (is_text(MADI_SEQ_DATA(tok), "*"))
+        madi_vm_raise_cstr(MADI_VM,
+                           "To give all items of a list, write f(...list) and not f(*list). "
+                           "madi format changes that in a whole file");
+
+    if (is_text(MADI_SEQ_DATA(tok), "..."))
+        raise_many(self, self->line);
 
     // @hello is what's under the name, without calling it
     if (is_text(MADI_SEQ_DATA(tok), "@")) {
@@ -2050,11 +2094,8 @@ static void add_names(madi_parser_t *self, madi_instr_t *it, madi_instr_t *sign,
 
         madi_obj_t *name = is_typed ? MADI_INSTR(it->next->v)->v : it->v;
 
-        // others...
-        if (vec_str_get(MADI_SEQ_DATA(name), -1) == '.') {
-            name = madi_obj_clone(name);
-            vec_slice(MADI_SEQ_DATA(name), 0, -3);
-        }
+        if (madi_instr_is_rest(name))
+            name = MADI_OBJ(madi_instr_get_rest_name(name));
 
         // Python and Rust want it there
         if (sign == NULL && is_text(MADI_SEQ_DATA(name), "self")) {
@@ -2327,7 +2368,7 @@ static void check_item_params(madi_parser_t *self, madi_instr_t *first) {
             raise_param(self,
                         i,
                         "An item in [ ] can't have a default, since the list has to have all of them. To get the "
-                        "others, end with a name like others...");
+                        "others, end with one like ...others");
     }
 }
 
@@ -2358,8 +2399,7 @@ static struct param read_param(madi_parser_t *self, madi_instr_t *first) {
             result.value = find_value(first->next);
     }
 
-    result.is_rest = name != NULL && vec_str_get(MADI_SEQ_DATA(name), -1) == '.' &&
-                     vec_str_get(MADI_SEQ_DATA(name), -2) == '.' && vec_str_get(MADI_SEQ_DATA(name), -3) == '.';
+    result.is_rest = name != NULL && madi_instr_is_rest(MADI_OBJ(name));
 
     if (result.value != NULL && result.is_rest)
         raise_param(self, first, "An argument that takes the rest can't have a default. It's an empty list then");
@@ -2410,14 +2450,13 @@ static madi_instr_t *add_default(madi_parser_t *self, madi_instr_t *last, struct
     madi_instr_t *copy;
 
     if (param->is_rest) {
-        // others... is an empty list
+        // ...others is an empty list
         bool is_typed = is_named(param->first, ":");
         madi_instr_t *name = is_typed ? madi_instr_copy(MADI_INSTR(param->first->next->v), NULL)
                                       : madi_instr_new_str(self, MADI_STR(param->first->v));
         madi_instr_t *list = madi_instr_new_empty(self);
 
-        name->v = madi_obj_clone(name->v);
-        vec_limit(MADI_SEQ_DATA(name->v), -3);
+        name->v = MADI_OBJ(madi_instr_get_rest_name(name->v));
         list->type = MADI_INSTR_TYPE_LIST;
         append(name, list);
         copy = madi_instr_new_scope_message(self, madi_str_new_from_cstr(MADI_VM, ":="));
@@ -2466,7 +2505,7 @@ static void make_cases(madi_parser_t *self, madi_lfunc_t *whole) {
         if (params[count].value != NULL) {
             if (rest >= 0)
                 raise_param(
-                    self, params[count].first, "An argument with a default has to come before one like others...");
+                    self, params[count].first, "An argument with a default has to come before one like ...others");
 
             if (first >= 0 && last != count - 1)
                 raise_param(self,
@@ -2553,6 +2592,53 @@ static void move_pattern(madi_parser_t *self, madi_instr_t *sign) {
     sign->v = MADI_OBJ(madi_str_share_name(madi_str_new_from_cstr(MADI_VM, "[]:=")));
 }
 
+// Arguments like ...others keep the dots in their name, so that the sign after them goes away
+static void name_rest(madi_parser_t *self, madi_instr_t *it) {
+    while (it != NULL) {
+        madi_instr_t *first = it, *last = it;
+
+        if (first->type == MADI_INSTR_TYPE_LIST)
+            name_rest(self, MADI_INSTR(first->v));
+
+        while (last->next != NULL && !MADI_HAS_OPTION(last->opts, MADI_INSTR_IS_END))
+            last = last->next;
+
+        it = last->next;
+
+        if (first == last || !is_many(last))
+            continue;
+
+        // In ...self.names it's a field, as in .name
+        if (first->type == MADI_INSTR_TYPE_SCOPE_MSG && is_name(first, "self") &&
+            first->next->type == MADI_INSTR_TYPE_APPLY_MSG && first->next != last) {
+            first->v = first->next->v;
+            first->opts = first->next->opts;
+            first->start = first->next->start;
+            first->type = MADI_INSTR_TYPE_SELF_MSG;
+            link_next(first, first->next->next);
+        }
+
+        bool is_typed = is_named(first, ":") && has_args(first->next) && first->next->next == last;
+
+        if (is_named(first, ":=") || is_named(first, "="))
+            raise_param(self, first, "An argument that takes the rest can't have a default. It's an empty list then");
+
+        if (!is_typed && (first->next != last || MADI_HAS_OPTION(first->opts, MADI_INSTR_IS_GET) ||
+                          (first->type != MADI_INSTR_TYPE_SCOPE_MSG && first->type != MADI_INSTR_TYPE_SELF_MSG)))
+            raise_param(self, first, "In front of a | ... needs a name after it, as in { first, ...others | }");
+
+        madi_instr_t *name = is_typed ? MADI_INSTR(first->next->v) : first, *end = last->prev;
+        madi_str_t *text = madi_str_new_from_cstr(MADI_VM, "...");
+
+        vec_concat(MADI_SEQ_DATA(text), MADI_SEQ_DATA(name->v));
+        name->v = MADI_OBJ(text);
+        MADI_GC_NOTE_CODE(name);
+        end->next = NULL;
+        link_next(end, it);
+        MADI_SET_OPTION(end->opts, MADI_INSTR_IS_END);
+    }
+}
+
 static madi_instr_t *applymacros(madi_parser_t *self, madi_instr_t *it) {
     madi_instr_t *first = it;
 
@@ -2561,6 +2647,7 @@ static madi_instr_t *applymacros(madi_parser_t *self, madi_instr_t *it) {
     for (; it != NULL; it = it->next) {
         if (it->type == MADI_INSTR_TYPE_FUNC) {
             MADI_LFUNC(it->v)->cf.sig_def = applymacros(self, MADI_LFUNC(it->v)->cf.sig_def);
+            name_rest(self, MADI_LFUNC(it->v)->cf.sig_def);
             MADI_LFUNC(it->v)->first = applymacros(self, MADI_LFUNC(it->v)->first);
             make_cases(self, MADI_LFUNC(it->v));
 

@@ -561,7 +561,7 @@ cause_of_def := { d, c, place, steps |
         called := code._retrieve('called')
         if(!d.type.nil?) { return(there("The type of {d.name}{called.nil? ? '' ! { ' in ' ++ called }} doesn't say what it is")) }
         if(!d.from.nil? && d.from.at(2) == 'then') {
-            [on, home, _...] := d.from
+            [on, home, ..._] := d.from
             if(type_of(on, home).nil?) { return(cause(on, home, steps + 1)) }
         } else if(!d.from.nil? && d.from.at(2) != 'on') {
             why := cause_of_holder(d.from.at(0), d.from.at(1), steps + 1)

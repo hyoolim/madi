@@ -2,8 +2,8 @@
 # of its examples, but those aren't in the tests.
 Tester := use('tester').Tester
 Tester.new('Markdown rules').do {
-    html := { lines... | Markdown.to_html(lines.join("\n")).replace("\n", '') }
-    trusted := { lines... | Markdown.trusted.to_html(lines.join("\n")).replace("\n", '/') }
+    html := { ...lines | Markdown.to_html(lines.join("\n")).replace("\n", '') }
+    trusted := { ...lines | Markdown.trusted.to_html(lines.join("\n")).replace("\n", '/') }
 
     # Names of links
     link := { definition | html('[a]', '', definition) }

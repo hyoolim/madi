@@ -21,7 +21,7 @@ Said := type {
 }
 
 # Services say these in different ways
-object := { pairs... | Map.new(pairs) }
+object := { ...pairs | Map.new(pairs) }
 in_map := { map, name, kind |
     found := map.is?(Map) ? { map.at(name) } ! Nil
     found.is?(kind) ? found ! Nil

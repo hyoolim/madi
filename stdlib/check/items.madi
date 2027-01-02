@@ -588,7 +588,7 @@ note_reply := { c, place |
 }
 type_from_items := { d |
     from := d.from
-    from.at(2) == 'then' ? { type_of_there(d) } ! { type_from(*from) }
+    from.at(2) == 'then' ? { type_of_there(d) } ! { type_from(...from) }
 }
 
 # The v in value.then { v | ... }, which is never Nil. If it puts something into a list,

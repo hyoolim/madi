@@ -91,7 +91,7 @@ last                # => Nil
 A name gives a value, and it doesn't matter whether that's there already or a function works it out each time. So these are all the same for the code that uses `price`:
 
 ```madi
-logged := { f : Function | { args... | f(*args) } }
+logged := { f : Function | { ...args | f(...args) } }
 price := 5
 price_again := { 5 }
 price_logged := logged { 5 }

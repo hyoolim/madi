@@ -78,9 +78,16 @@ Tester.new('Check calls').do {
     # Calls that fit none of the cases
     .test('too few in a list', one('f := { [a, b] | a }; f([1])'), '[a, b] in f must be a List with 2 items, not 1 item')
     .test('no list', one('f := { [a, b] | a }; f(5)'), '[a, b] in f must be a List, not 5')
-    .test('at least', one('f := { [a, b...] | a }; f([])'), '[a, b...] in f must be a List with at least 1 item, not 0 items')
+    .test('at least', one('f := { [a, ...b] | a }; f([])'), '[a, ...b] in f must be a List with at least 1 item, not 0 items')
     .test('a type in a list', one('f := { [a : Integer, b] | a }; f(["x", 1])'), "a in f must be an Integer, not 'x'")
-    .test('nothing for the first', one('f := { x, y... | x }; f()'), 'No case of f takes nothing. It looks like f(x, y...)')
+    .test('many of what is no list', check("Tea := type \{ n : Integer }\nprint(...5)\nprint(...'ab')\nprint(...Nil)\nprint(...Tea \{ n = 1 })\nx : List? = Nil\nprint(...x)"), [
+        '2: ... needs a List after it, not an Integer'
+        '3: ... needs a List after it, not a String'
+        '4: ... needs a List after it, not Nil'
+        '5: ... needs a List after it, not a Tea'
+        '7: x can be Nil, and ... needs a List after it'
+    ])
+    .test('nothing for the first', one('f := { x, ...y | x }; f()'), 'No case of f takes nothing. It looks like f(x, ...y)')
     cases := 'f := { n : Number | n * 2 }; f += { s : String | s ++ s }; '
     .test('no case for it', one(cases ++ 'f(Nil)'), 'No case of f takes Nil. It looks like f(n) or f(s)')
     .test('no case for so many', one(cases ++ 'f(1, 2, 3)'), 'No case of f takes 3 arguments. It looks like f(n) or f(s)')

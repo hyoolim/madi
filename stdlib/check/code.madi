@@ -279,7 +279,7 @@ count_of := { args |
     args.size == 0 ? 0 ! { args.any? { v | spread?(v) } ? Nil ! { args.size } }
 }
 has_spread? := { args | args.size > 0 && count_of(args).nil? }
-spread? := { code | code.kind == 'dot' && (code.name == '*') && code.args.nil? }
+spread? := { code | code.kind == 'dot' && (code.name == '...') && code.args.nil? }
 name? := { name | first := name.at(0); first.letter? || (first == '_') }
 
 # One like += or ++=
@@ -303,13 +303,13 @@ read_param := { p |
     named? := (p.name == ':' || p.name == ':=') && count > 0
     typed? := named? && (p.name == ':' || count == 3)
     name := named? ? { p.args.at(0).value } ! { p.name }
-    rest? := name.nil? ? False ! { name.ends_with?('...') }
+    rest? := name.nil? ? False ! { name.starts_with?('...') }
     type := typed? ? { p.args.at(1) } ! { question?(name) ? { Answer { line = p.line; result? = False } } ! Nil }
     if(name.nil?) {
         what := p.kind == 'number' || p.kind == 'text' ? { ', not ' ++ p.value.to_code } ! ''
         report(p.line, "An argument needs a name{what}. A case for one value looks like \{ x : 1 | ... }")
     }
-    param := Param { name = rest? ? { name.take(name.size - 3) } ! { name }; type = type; self? = p.kind == 'self'; rest? = rest? }
+    param := Param { name = rest? ? { name.drop(3) } ! { name }; type = type; self? = p.kind == 'self'; rest? = rest? }
     if(named? && p.name == ':=') { param.first = p.args.last }
     param.start = named? ? { p.args.at(0).start } ! { p.start }
     param
@@ -333,7 +333,7 @@ show_params := { params | params.map { p | show_param(p) } .join(', ') }
 show_param := { p |
     if(!p.parts.nil?) { return('[' ++ show_params(p.parts) ++ ']') }
     if(p.name.nil?) { return('...') }
-    p.name ++ (p.rest? ? '...' ! '')
+    (p.rest? ? '...' ! '') ++ p.name
 }
 
 # A value that's written out, in a list, or Nil if it has to be worked out

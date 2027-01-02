@@ -36,7 +36,7 @@ _names_taken := { solid |
             while(at >= 0) {
                 if(solid.at(at) == ']') { depth += 1 }
                 if(solid.at(at) == '[') { depth -= 1 }
-                if(['[', ','].contains?(solid.at((at - 1).max(0)))) { found.add!(at) }
+                if(['[', ',', '...'].contains?(solid.at((at - 1).max(0)))) { found.add!(at) }
                 if(depth == 0) { break }
                 at -= 1
             }

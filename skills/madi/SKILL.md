@@ -137,12 +137,14 @@ greet                                       # => 'Hi you!'
 greet('Ann')                                # => 'Hi Ann!'
 ['Ann', 'Bo'].map(@greet)                   # => ['Hi Ann!', 'Hi Bo!']
 
-# -> is the type of what it gives, and others... collects the rest
-sum_of := { first : Number, others... -> Number | first + others.sum }
+# -> is the type of what it gives. ...others collects the rest, and in a call or a list it gives all items
+sum_of := { first : Number, ...others -> Number | first + others.sum }
 sum_of(1, 2, 3)                             # => 6
+sum_of(1, ...[2, 3])                        # => 6
+[0, ...[1, 2], 9]                           # => [0, 1, 2, 9]
 
 # An argument can take a list apart, and so can :=, which needs new names and as many as there are items
-[low, others...] := [1, 2, 3]
+[low, ...others] := [1, 2, 3]
 label := { [name, price] | "{name}: {price}" }
 [['Tea', 4], ['Pie', 5]].map(@label)        # => ['Tea: 4', 'Pie: 5']
 
@@ -153,7 +155,7 @@ twice(3) { n | n * 2 }                      # => 12
 
 - **Everything that's always `True` or `False` has a name that ends with `?`**: functions, as in `prime? := { n | ... }` and not `is_prime`, and variables, as in `open? := True`. `madi check` reports the ones without it. Nothing else can have a `?`, and such a function can't change anything that was there before.
 - **A `!` at the end means that it changes the thing before the dot**, such as `list.sort!`. Without it, `list.sort` gives a new list. So a method that sets a field or fills a list of its object needs one, as in `sell! := { tea | .sold.push!(tea) }`. Functions without a dot don't.
-- **There are no decorators.** A function that takes the last block does that, as in `add := logged { a, b | a + b }` for `logged := { f : Function | { args... | print('call'); f(*args) } }`. It works for methods in a `type` too, where `.x` in the block is still the object's.
+- **There are no decorators.** A function that takes the last block does that, as in `add := logged { a, b | a + b }` for `logged := { f : Function | { ...args | print('call'); f(...args) } }`. It works for methods in a `type` too, where `.x` in the block is still the object's.
 - **`read_only` keeps your data safe** from code that should only calculate something: `price := read_only(plugin@price)` or `total := read_only { items | ... }` can't change anything that was there before.
 
 ## Data

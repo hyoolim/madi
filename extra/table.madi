@@ -8,7 +8,7 @@ Column := type {
 Table := type {
     columns : List(String)
     data := Map.new
-    .new := { columns... |
+    .new := { ...columns |
         table := self { columns = columns }
         columns.each { name | table.data.set!(name, Column { }) }
         table
@@ -19,7 +19,7 @@ Table := type {
         name := Mirror.of(SCOPE).caller.message
         .data.at(name) ?? { throw('No column named ' ++ name) }
     }
-    insert := { params... |
+    insert := { ...params |
         if(.columns.size != params.size) { throw('wrong number of params') }
         .columns.each { i, name | .data.at(name).values.push!(params(i)) }
     }

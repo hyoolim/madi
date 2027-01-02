@@ -46,7 +46,7 @@ Tester.new('Arguments').do {
     copy := Arguments.parse(['a', 'b', 'c'], Copy)
     .test('a list before another', [copy.from, copy.to], [['a', 'b'], 'c'])
     Run := type { recording : String; program : String?; others : List(String) = ['x']; out : String }
-    run := { words... |
+    run := { ...words |
         r := Arguments.parse(words, Run) {
             program = Arguments.plain('Changed code')
             others = Arguments.plain('More')

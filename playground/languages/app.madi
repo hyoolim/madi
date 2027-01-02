@@ -168,7 +168,7 @@ language := { host |
             }
         }
         choice := { box, name, options |
-            same(['choice', box.name, box.text, name, *options]) {
+            same(['choice', box.name, box.text, name, ...options]) {
                 label(name.to_string) {
                     class = Looks.field
                     select {

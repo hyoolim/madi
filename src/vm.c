@@ -30,6 +30,7 @@
 #include "str.h"
 #include "task.h"
 #include "toml.h"
+#include <assert.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdarg.h>
@@ -1098,6 +1099,9 @@ static noreturn void raise_not_found(madi_vm_t *vm, madi_obj_t *recv, madi_str_t
     if (!is_bare && vec_str_cmp_cstr(MADI_SEQ_DATA(name), "also") == 0)
         madi_vm_raise_cstr(vm, "There is no also. Parents go in front, as in Dog := type(Animal, Comparable) { ... }");
 
+    if (vec_str_cmp_cstr(MADI_SEQ_DATA(name), "...") == 0)
+        madi_vm_raise_cstr(vm, "... needs a List after it, not %s", madi_check_describe(recv));
+
     if (!is_bare)
         check_meant(vm, recv, name, false);
 
@@ -1271,7 +1275,7 @@ static bool is_needed(madi_func_t *func, madi_str_t *name, madi_obj_t *recv, mad
         return true;
 
     // Code that never asks for the call itself would wait in the middle, where others could change things. A name like
-    // args... has a list
+    // ...args has a list
     if (!MADI_OBJ_IS_CFUNC(MADI_OBJ(func)))
         return sig != NULL && sig->name != NULL && !gets_name(MADI_LFUNC(func)->first, sig->name);
 
@@ -3834,12 +3838,11 @@ static madi_scope_t *end_scope(madi_vm_t *vm, madi_scope_t *ended) {
 
         return send(vm, self, ended);
 
-    // Can have more if there's a list with a * after the sign
+    // Has one value, since ... can't come after a sign
     case MADI_SCOPE_TYPE_RIGHT: {
         madi_instr_t *msg = self->current->prev;
 
-        if (!VEC_IS_INIT(&ended->stack) || VEC_COUNT(&ended->stack) != 1)
-            madi_vm_raise_cstr(vm, "%s needs one value after it", msg->v);
+        assert(VEC_IS_INIT(&ended->stack) && VEC_COUNT(&ended->stack) == 1);
 
         madi_obj_t *right = madi_scope_stack_peek(ended);
 

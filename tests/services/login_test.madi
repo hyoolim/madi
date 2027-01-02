@@ -10,11 +10,11 @@ once := { what, block |
 }
 
 in_folder { path |
-    openssl := { args... | Command.read(['openssl'] ++ args) }
+    openssl := { ...args | Command.read(['openssl'] ++ args) }
 
     # A client that proves who it is with a signature, and the public half of its key that Keycloak gets
-    client := { id, algorithm, args... |
-        openssl('req', '-x509', '-nodes', '-days', '2', '-subj', '/CN=teas', '-keyout', path(id), '-out', path(id ++ '.pem'), '-newkey', *args)
+    client := { id, algorithm, ...args |
+        openssl('req', '-x509', '-nodes', '-days', '2', '-subj', '/CN=teas', '-keyout', path(id), '-out', path(id ++ '.pem'), '-newkey', ...args)
         certificate := File.read(path(id ++ '.pem')).lines.reject { line | line.starts_with?('-----') } .join
         Map.new([
             ['clientId', id], ['protocol', 'openid-connect'], ['publicClient', False], ['serviceAccountsEnabled', True]
@@ -91,7 +91,7 @@ in_folder { path |
     always_stop {
         once('the website') { said().contains?('http://localhost:') }
         website := 'http://localhost:' ++ said().after('http://localhost:').split('.').first
-        curl := { jar, args... |
+        curl := { jar, ...args |
             Command.read(['curl', '--silent', '--show-error', '--fail-with-body', '--noproxy', '*', '--location', '--cookie', path(jar), '--cookie-jar', path(jar)] ++ args)
         }
         log_in := { name, password |

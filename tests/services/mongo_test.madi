@@ -65,7 +65,7 @@ expect(shop.update_or_add('n', '{_id: "a"}', '{$set: {x: 2}}').id, Nil)
 expect(shop.delete('n', '{n: {$gt: ?}}', 1000), 3)
 
 # Queries
-q := { text, values... | shop.all(Map, 'n', text, *values) }
+q := { text, ...values | shop.all(Map, 'n', text, ...values) }
 expect(q("\{n : 5 , 'text': \{\"$ne\": 'it\\'s\\n\\t'}, $and: [\{}, \{n: \{$in: [5, 6.5, -1e3,],},},], z: null, }").size, 1)
 expect_error('it needs a } at its end') { q('{n: 1') }
 expect_error("it needs a : at '1}'") { q('{n 1}') }

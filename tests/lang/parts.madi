@@ -5,14 +5,14 @@ Tester.new('Lists taken apart').do {
     show := { [name, sum] | name ++ ' ' ++ sum.to_string }
     .test('two items', show(['Tea', 4]), 'Tea 4')
     .test('in a block', [['a', 1], ['b', 2]].map { [k, v] | k ** v }, ['a', 'bb'])
-    mixed := { a, [b, c], d... | [a, b, c, d] }
+    mixed := { a, [b, c], ...d | [a, b, c, d] }
     .test('next to others', mixed(1, [2, 3], 4), [1, 2, 3, [4]])
     inner := { [a, [b, [c]]] | [a, b, c] }
     .test('further in', inner([1, [2, [3]]]), [1, 2, 3])
-    split := { [a, more...] | [a, more] }
+    split := { [a, ...more] | [a, more] }
     .test('the rest', [split([1]), split([1, 2, 3])], [[1, []], [1, [2, 3]]])
     list := [1, 2, 3]
-    take_rest := { [all...] | all.push!(4); all }
+    take_rest := { [...all] | all.push!(4); all }
     .test('the rest is a new list', [take_rest(list), list], [[1, 2, 3, 4], [1, 2, 3]])
     other := { [a, b] --- a + b }
     .test('with ---', other([1, 2]), 3)
@@ -28,8 +28,8 @@ Tester.new('Lists taken apart').do {
     .test('too few', error { show(['Tea']) }, '[name, sum] in show must be a List with 2 items, not 1 item')
     .test('too many', error { show(['Tea', 1, 2]) }, '[name, sum] in show must be a List with 2 items, not 3 items')
     .test('no list', [error { show('ab') }, error { show(Nil) }], ["[name, sum] in show must be a List, not 'ab'", '[name, sum] in show must be a List, not Nil'])
-    first := { [a, more...] | a }
-    .test('not enough for the rest', error { first([]) }, '[a, more...] in first must be a List with at least 1 item, not 0 items')
+    first := { [a, ...more] | a }
+    .test('not enough for the rest', error { first([]) }, '[a, ...more] in first must be a List with at least 1 item, not 0 items')
     deep := { [a, [b, c]] | c }
     .test('wrong further in', error { deep([1, [2]]) }, '[b, c] in deep must be a List with 2 items, not 1 item')
     .test('no such call', error { show(['a', 1], 2) }, 'No case of show takes these arguments')
@@ -43,11 +43,11 @@ Tester.new('Lists taken apart').do {
 
     # Picking a case
     total := { [] | 0 }
-    total += { [n, more...] | n + total(more) }
+    total += { [n, ...more] | n + total(more) }
     .test('until it is empty', total([1, 2, 3]), 6)
     kind := { [a, b] | 'two' }
     kind += { l : List | 'list' }
-    kind += { [a, more...] | 'some' }
+    kind += { [a, ...more] | 'some' }
     kind += { [a : 0, b] | 'zero and one' }
     kind += { x | 'other' }
     kind += { [a] | 'one' }
@@ -60,8 +60,22 @@ Tester.new('Lists taken apart').do {
 
     # Mistakes
     parsed := { code | error { Madi.parse(code).in(SCOPE) } }
-    .test('something after the rest', [parsed('{ [a..., b] | 1 }'), parsed('{ a..., b | 1 }')], ['Cannot have the argument b after one that takes the rest', 'Cannot have the argument b after one that takes the rest'])
-    .test('one name twice', [parsed('{ [a, a] | 1 }'), parsed('{ a, [b, a...] | 1 }'), parsed('{ [_, _], _ | 1 }')], ['Cannot have two arguments named a', 'Cannot have two arguments named a', 'no error'])
+    .test('something after the rest', [parsed('{ [...a, b] | 1 }'), parsed('{ ...a, b | 1 }')], ['Cannot have the argument b after one that takes the rest', 'Cannot have the argument b after one that takes the rest'])
+    .test('one name twice', [parsed('{ [a, a] | 1 }'), parsed('{ a, [b, ...a] | 1 }'), parsed('{ [_, _], _ | 1 }')], ['Cannot have two arguments named a', 'Cannot have two arguments named a', 'no error'])
+    wrong_place := '... is for arguments and lists, as in { first, ...others | }, f(...others) and [first, ...others]'
+    .test('... where nothing takes many', ['x := ...[1]', '(...[1])', '1 + ...[1]', '{ ...[1] }', '{ | ...[1] }', '...[1]'].map(@parsed), [wrong_place] ** 6)
+    in_front := '... goes in front, as in { first, ...others | } and f(...others). madi format changes that in a whole file'
+    .test('... behind', ['{ a... | a }', '[a, b...] := [1]', 'f(a...)', '{ .a... | 1 }'].map(@parsed), [in_front] ** 4)
+    star := 'To give all items of a list, write f(...list) and not f(*list). madi format changes that in a whole file'
+    .test('* in front', ['f(*a)', '[1, *a]', 'f(*.a)'].map(@parsed), [star] ** 3)
+    .test('four dots', ['f(....a)', '{ ....a | 1 }', '[....a]'].map(@parsed), ['Four dots are hard to read. Write ...self.names and not ....names'] ** 3)
+    .test('... before something without a name', ['{ ...5 | 1 }', '{ ...a.b | 1 }', '{ ...[a, b] | 1 }', '{ [...a.b] | 1 }'].map(@parsed), ['In front of a | ... needs a name after it, as in { first, ...others | }'] ** 4)
+    .test('... before nothing', ['f(...)', '[1, ...]'].map(@parsed), ['... needs a list after it, as in f(...names)'] ** 2)
+    .test('not a list', [error { [...5] }, error { kind(...'ab') }, error { kind(...Nil) }], ['5', "'ab'", 'Nil'].map { v | '... needs a List after it, not ' ++ v })
+    Crate := type { teas := []; fill! := { ...self.teas | Nil }; fill_all! := { n, ...self.teas : List | n } }
+    crate := Crate { }
+    crate.fill!(1, 2)
+    .test('the rest as a field', [crate.teas, crate.fill_all!(5, 6), crate.teas], [[1, 2], 5, [6]])
     .test('no name', parsed('{ [1, a] | 1 }'), 'An argument needs a name. A case for one value looks like { x : 1 | ... }')
     .test('two types', parsed('{ a : A : B | 1 }'), 'An argument needs a type or a value after :')
     .test('unknown type', parsed('{ [a : Zork] | 1 }'), 'Cannot find Zork to check argument a')

@@ -79,7 +79,7 @@ type_in := { type |
 part_type := { c, place, what |
     if((c.kind == 'self' || c.kind == 'dot') && c.args.nil?) {
         field := field_in(c, place, what)
-        if(!field.nil?) { return(declared(*field)) }
+        if(!field.nil?) { return(declared(...field)) }
     }
     if(c.kind == 'dot' && has(picking, c.name)) {
         on := part_type(c.on, place, what)

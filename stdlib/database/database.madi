@@ -118,17 +118,17 @@ Database.extend {
             # Runs SQL that changes something, and returns how many rows it did
             # that to, and the id of the last new one. Each ? stands for one of the
             # values. Without values it can be several statements with ; between.
-            run := { sql : String, values... | changed(ask_all(sql, values, False)) }
+            run := { sql : String, ...values | changed(ask_all(sql, values, False)) }
 
             # Returns a list with what the SQL finds. The type is a record with
             # fields named like the columns, or Map, or such as String for one column.
-            all := { type, sql : String, values... -> List |
+            all := { type, sql : String, ...values -> List |
                 result := ask_all(sql, values, False)
                 result.at(1).map { found | row(type, result.at(0), found) }
             }
 
             # Returns only the first, or Nil if there's none.
-            first := { type, sql : String, values... |
+            first := { type, sql : String, ...values |
                 result := ask_all(sql, values, False)
                 result.at(1).size == 0 ? Nil ! { row(type, result.at(0), result.at(1).at(0)) }
             }

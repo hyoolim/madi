@@ -2,17 +2,17 @@
 Tester := use('tester').Tester
 fake := use('../fake_server')
 error := { block | catch { e | e.message.to_string }; block(); 'no error' }
-bytes := { list... | String.from_bytes(list) }
+bytes := { ...list | String.from_bytes(list) }
 connected := bytes(32, 2, 0, 0)
 with_home := { answers, block |
-    fake.with_server(fake.in_turn(*answers)) { port |
+    fake.with_server(fake.in_turn(...answers)) { port |
         home := MQTT.open("mqtt://127.0.0.1:{port}")
         result := block(home)
         home.close!
         result
     }
 }
-publish := { answers... | error { with_home(answers) { home | home.publish('a', 1) } } }
+publish := { ...answers | error { with_home(answers) { home | home.publish('a', 1) } } }
 Tester.new('MQTT').do {
     .test('fine', publish(connected, bytes(64, 2, 0, 1)), 'no error')
     .test('another message', publish(connected, bytes(64, 2, 0, 2)), 'The server confirmed another message')

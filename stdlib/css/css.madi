@@ -44,7 +44,7 @@ Sheet := type {
     }
 
     # Every function can be used outside of a style too
-    _forward := { args... |
+    _forward := { ...args |
         name := hyphenate(Mirror.of(SCOPE).caller.message)
         if(has(kind_of_function, name)) {
             call(name, args)
@@ -268,7 +268,7 @@ make_sheet := { start |
     word? := { word | mirror.get(word).nil?.not? }
     kind_of_function.keys.each { name |
         word := word_for(name)
-        mirror.define(word, { args... |
+        mirror.define(word, { ...args |
             at := Mirror.of(SCOPE).caller
             args.size == 0 && (name != 'blur') ? { variable(at, word) { | call(name, args) } } ! { call(name, args) }
         })
@@ -277,7 +277,7 @@ make_sheet := { start |
     states.keys.each { name |
         word := word_for(name)
         mark := '&' ++ states.at(name) ++ name
-        mirror.define(word, { args... | go_or_read(Mirror.of(SCOPE).caller, word, mark, Nil, args) })
+        mirror.define(word, { ...args | go_or_read(Mirror.of(SCOPE).caller, word, mark, Nil, args) })
     }
     words_in(counted).each { name |
         word := word_for(name)
@@ -292,7 +292,7 @@ make_sheet := { start |
     screen_rules.keys.each { name |
         word := word_for(name)
         wrap := '@media ' ++ screen_rules.at(name)
-        mirror.define(word, { args... | go_or_read(Mirror.of(SCOPE).caller, word, Nil, wrap, args) })
+        mirror.define(word, { ...args | go_or_read(Mirror.of(SCOPE).caller, word, Nil, wrap, args) })
     }
 
     # These are only here to be assigned, instead of a variable with
@@ -343,7 +343,7 @@ make_sheet := { start |
         style := { body : Function | make(body) }
 
         # A style for every element with one of the names. * is for all.
-        element := { args... |
+        element := { ...args |
             if(args.size < 2 || (args.last.is?(Function).not?)) {
                 fail("element needs names and a block, such as CSS.element('body') \{ ... }")
             }

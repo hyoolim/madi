@@ -9,11 +9,11 @@ int := { name, n | String.from_bytes([16]) ++ name ++ zero ++ Bytes.little_write
 text := { name, t | String.from_bytes([2]) ++ name ++ zero ++ Bytes.little_writer.number!(Bytes.size(t) + 1, 4).add!(t).to_string ++ zero }
 inside := { name, d | String.from_bytes([3]) ++ name ++ zero ++ d }
 yes := { name | String.from_bytes([8]) ++ name ++ String.from_bytes([0, 1]) }
-doc := { parts... | all := parts.join ++ zero; Bytes.little_writer.number!(Bytes.size(all) + 4, 4).add!(all).to_string }
+doc := { ...parts | all := parts.join ++ zero; Bytes.little_writer.number!(Bytes.size(all) + 4, 4).add!(all).to_string }
 reply_with := { kind, flags, section, d | Bytes.little_writer.number!(Bytes.size(d) + 21, 4).number!(1, 4).number!(1, 4).number!(kind, 4).number!(flags, 4).number!(section, 1).add!(d).to_string }
-reply := { parts... | reply_with(2013, 0, 0, doc(*parts)) }
+reply := { ...parts | reply_with(2013, 0, 0, doc(...parts)) }
 hello := reply(int('ok', 1), yes('isWritablePrimary'))
-with_mongo := { answers, block | fake.with_server(fake.in_turn(*answers)) { port | block(Mongo.open("mongodb://127.0.0.1:{port}")) } }
+with_mongo := { answers, block | fake.with_server(fake.in_turn(...answers)) { port | block(Mongo.open("mongodb://127.0.0.1:{port}")) } }
 run_with := { answer | error { with_mongo([hello, answer]) { m | m.run('{ping: 1}') } } }
 Tester.new('Mongo').do {
     .test('fine', run_with(reply(int('ok', 1))), 'no error')

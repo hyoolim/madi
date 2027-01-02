@@ -41,7 +41,7 @@ on('buy') \{ total += price; print(total) }
     .test('changed code', same(shop, ['buy', [shop.replace('5', '9')], 'buy']), '5 14')
     .test('and back', same(shop, ['buy', [shop.replace('5', '9')], 'buy', [shop], 'buy']), '5 14 19')
     box := "count := 0
-counted := \{ f | \{ args... | count += 1; f(*args) } }
+counted := \{ f | \{ ...args | count += 1; f(...args) } }
 Box := type \{ n : Number; twice := counted \{ | .n * 2 }; safe := read_only \{ | .n + 1 } }
 boxes := []
 kept := Nil

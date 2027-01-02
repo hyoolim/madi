@@ -159,7 +159,7 @@ Kept := type {
     as_of := { time : Number | ._other(Past.plan_as_of(._source, ._plan, time)) }
 
     get := { name : String | ._read(name, []) }
-    _forward := { args... | ._read(Mirror.of(SCOPE).caller.message, args) }
+    _forward := { ...args | ._read(Mirror.of(SCOPE).caller.message, args) }
     names := { | done := ._outcome(); done.names.clone }
     size := { | ._plan.stop }
     printed := { | done := ._outcome(); Past.check_readable(._source, ._plan, done, 'printed'); done.printed.clone }

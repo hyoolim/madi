@@ -2,14 +2,14 @@
 Tester := use('tester').Tester
 fake := use('../fake_server')
 error := { block | catch { e | e.message.to_string }; block(); 'no error' }
-bytes := { list... | String.from_bytes(list) }
+bytes := { ...list | String.from_bytes(list) }
 packet := { kind, data | Bytes.writer.number!(kind, 1).number!(1, 1).number!(Bytes.size(data) + 8, 2).number!(0, 4).add!(data).to_string }
 done := bytes(253, 0, 0, 0, 0) ++ bytes(0) ** 8
 
 # What it says about encryption: 0 and 2 are for no, 1 for yes and 3 for always
 hello := { what | packet(4, bytes(1, 0, 6, 0, 1, 255, what)) }
-ask := { scheme, answers... |
-    error { fake.with_server(fake.in_turn(*answers)) { port | SqlServer.open("{scheme}://ann:x@127.0.0.1:{port}").run('select 1') } }
+ask := { scheme, ...answers |
+    error { fake.with_server(fake.in_turn(...answers)) { port | SqlServer.open("{scheme}://ann:x@127.0.0.1:{port}").run('select 1') } }
 }
 Tester.new('SqlServer').do {
     .test('fine', ask('sqlserver', hello(2), packet(4, done), packet(4, done)), 'no error')
@@ -20,7 +20,7 @@ Tester.new('SqlServer').do {
     .test('an odd answer', ask('sqlserver', hello(2), packet(4, done), packet(4, bytes(1))), "SQL Server sent something that Madi doesn't know: 1")
     .test('hangs up', ask('sqlserver', hello(2), packet(4, done)).ends_with?('hung up'), True)
     .test('another scheme', error { SqlServer.open('mssql://a') }, 'Cannot read the address of the service: it has to start with sqlserver:// or sqlservers://')
-    run := { sql, values... | error { fake.with_server(fake.in_turn(hello(2), packet(4, done))) { port | SqlServer.open("sqlserver://ann:x@127.0.0.1:{port}").run(sql, *values) } } }
+    run := { sql, ...values | error { fake.with_server(fake.in_turn(hello(2), packet(4, done))) { port | SqlServer.open("sqlserver://ann:x@127.0.0.1:{port}").run(sql, ...values) } } }
     .test('comments', run('select 1 -- ?', 1), 'This SQL needs as many values as it has ?, which is 0, and got 1')
 
     # Recordings and tests use it without a server

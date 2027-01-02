@@ -19,7 +19,7 @@ MongoRefused := type(Error) { code : Integer? }
 # What a change did: how many documents it found, and how many are different now
 MongoChanged := type { found : Integer; changed : Integer; id : MongoId? }
 
-map_of_pairs := { pairs... | Map.new(pairs) }
+map_of_pairs := { ...pairs | Map.new(pairs) }
 Message := 2013
 Most := 48_000_000
 Ways := Map.new([['SCRAM-SHA-256', 'sha256'], ['SCRAM-SHA-1', 'sha1']])
@@ -245,7 +245,7 @@ Mongo.extend {
                 kind
                 where : String
                 query : String
-                values...
+                ...values
                 -> List
                 ---
                 find_all(where, read_queries([query], values).at(0), 0).map { found | read_as(kind, found) }
@@ -256,7 +256,7 @@ Mongo.extend {
                 kind
                 where : String
                 query : String
-                values...
+                ...values
                 ---
                 found := find_all(where, read_queries([query], values).at(0), 1)
                 found.size == 0 ? Nil ! { read_as(kind, found.at(0)) }
@@ -267,7 +267,7 @@ Mongo.extend {
             count += {
                 where : String
                 query : String
-                values...
+                ...values
                 -> Integer
                 ---
                 ask(map_of_pairs(['count', where], ['query', read_queries([query], values).at(0)])).at('n')
@@ -279,7 +279,7 @@ Mongo.extend {
                 where : String
                 query : String
                 change : String
-                values...
+                ...values
                 ---
                 update(where, query, change, values, False)
             }
@@ -289,7 +289,7 @@ Mongo.extend {
                 where : String
                 query : String
                 change : String
-                values...
+                ...values
                 ---
                 update(where, query, change, values, True)
             }
@@ -298,7 +298,7 @@ Mongo.extend {
             delete := {
                 where : String
                 query : String
-                values...
+                ...values
                 -> Integer
                 ---
                 ask(map_of_pairs(['delete', where], ['deletes', [map_of_pairs(['q', read_queries([query], values).at(0)], ['limit', 0])]])).at('n')
@@ -306,7 +306,7 @@ Mongo.extend {
 
             # Runs any command, as in '{listCollections: 1}', and returns the
             # answer.
-            run := { command : String, values... -> Map | from_bson(ask(read_queries([command], values).at(0))) }
+            run := { command : String, ...values -> Map | from_bson(ask(read_queries([command], values).at(0))) }
             to_string := { -> String | 'Mongo' }
         }
     }

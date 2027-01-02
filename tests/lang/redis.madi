@@ -5,7 +5,7 @@ error := { block | catch { e | e.message.to_string }; block(); 'no error' }
 
 # A server that knows HELLO, and then answers with these
 with_redis := { answers, block |
-    fake.with_server(fake.in_turn(*(["%0\r\n"] ++ answers))) { port |
+    fake.with_server(fake.in_turn("%0\r\n", ...answers)) { port |
         r := Redis.open("redis://127.0.0.1:{port}")
         result := block(r)
         r.close!
@@ -30,9 +30,9 @@ Tester.new('Redis').do {
     .test('goes on after that', with_redis(["?\r\n", "%0\r\n", "+b\r\n"]) { r | error { r.run('a') }; r.run('b') }, 'b')
 
     # Logging in to one from before version 6, which has no HELLO
-    log_in := { address, answers... |
+    log_in := { address, ...answers |
         said := []
-        next := fake.in_turn(*answers)
+        next := fake.in_turn(...answers)
         result := fake.with_server({ request | said.push!(request.replace("\r\n", ' ')); next(request) }) { port |
             error { Redis.open("redis://{address}127.0.0.1:{port}").run('ping') }
         }

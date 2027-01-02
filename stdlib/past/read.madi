@@ -17,7 +17,7 @@ Past.extend {
             value := [Mirror.of(own.session.program).get(name)]
             if(value.at(0).is?(Function) || (args.size > 0)) {
                 f := value.at(0)
-                f(*args)
+                f(...args)
             } else {
                 value.at(0)
             }
@@ -25,7 +25,7 @@ Past.extend {
             Past.copy(kept.at(0))
         } else {
             f := kept.at(0)
-            f(*args)
+            f(...args)
         }
     }
 

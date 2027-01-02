@@ -89,14 +89,14 @@ checked := { answer |
 # been in Redis since version 6, and others go on with what came before
 open_line := { place, trust |
     ServiceTools.connect(place.hosts.at(0), place.scheme == 'rediss', trust) { line |
-        say := { command... | line.write(write_command(command)); read_answer(line) }
+        say := { ...command | line.write(write_command(command)); read_answer(line) }
         login := place.password.nil? ? [] ! { [place.user ?? 'default', place.password] }
-        hello := say(*(['HELLO', '3'] ++ (login.size == 0 ? [] ! { ['AUTH'] ++ login })))
+        hello := login.size == 0 ? { say('HELLO', '3') } ! { say('HELLO', '3', 'AUTH', ...login) }
         if(hello.is?(RedisRefused)) {
             message := hello.message.to_string
             if(message.starts_with?('NOAUTH')) { throw(RedisRefused.new('This Redis needs a password, as in redis://user:password@host')) }
             if(!message.starts_with?('NOPROTO') && !message.starts_with?('ERR unknown command')) { throw(hello) }
-            if(login.size > 0) { checked(say(*(['AUTH'] ++ (place.user.nil? ? { [place.password] } ! login)))) }
+            if(login.size > 0) { checked(place.user.nil? ? { say('AUTH', place.password) } ! { say('AUTH', ...login) }) }
         }
         if(place.path != '') { checked(say('SELECT', place.path)) }
         line
@@ -161,7 +161,7 @@ open_place := { address, trust |
     type(Redis.asking_type(parts@ask)) {
         # Waits for messages to channels, such as 'orders', or 'orders.*' for
         # all that begin like that. Messages from before are gone.
-        listen := { channels... | listen(parts@open, channels) }
+        listen := { ...channels | listen(parts@open, channels) }
 
         # Ends the connection. Later uses of it are an error.
         close! := { | parts.turns.close!; Nil }
@@ -207,11 +207,11 @@ Redis.extend {
                 ServiceTools.to_text(p)
             }
         }
-        run := { parts... | ask([command_of(parts)]).at(0) }
+        run := { ...parts | ask([command_of(parts)]).at(0) }
         type {
             # Runs any command, and returns the answer: a String, a number, True,
             # Nil, or a List or Map of those.
-            run := { command : String, values... | run(*([command] ++ values)) }
+            run := { command : String, ...values | run(command, ...values) }
 
             # Runs a list of them, such as [['incr', 'a'], ['get', 'b']], without
             # waiting for each answer, and returns those.
@@ -248,7 +248,7 @@ Redis.extend {
             }
 
             # Deletes them, and returns how many there were.
-            delete := { keys... -> Integer | keys.size == 0 ? 0 ! { run(*(['DEL'] ++ keys)) } }
+            delete := { ...keys -> Integer | keys.size == 0 ? 0 ! { run('DEL', ...keys) } }
 
             # Returns the keys that are like this, such as 'tea:*'. Others can
             # use the server meanwhile, which isn't so with its own command.

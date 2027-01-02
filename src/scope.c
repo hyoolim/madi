@@ -379,7 +379,7 @@ void madi_scope_enter(madi_scope_t *self, madi_scope_t *home, madi_func_t *func)
         if (!MADI_HAS_OPTION(func->cf.opts, MADI_FUNC_IS_READ_ONLY))
             madi_scope_ask(self, MADI_REASON_NAME);
 
-        // The list for an argument like args... was made for this call
+        // The list for an argument like ...args was made for this call
         if (func->cf.rest != NULL) {
             struct madi_slot *rest = madi_obj_get_slot(MADI_OBJ(self), MADI_OBJ(func->cf.rest->name));
 

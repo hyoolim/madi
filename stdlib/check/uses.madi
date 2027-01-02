@@ -786,6 +786,8 @@ check_member_of_nil! := { c, name, place |
     sign := step?(name) ? { name.take(name.size - 1) } ! name
     if(has(numbers_only, sign) && !c.args.nil?) {
         report_nil(c.on, c.line, name_of_value(c.on) ++ ' can be Nil, and ' ++ sign ++ ' is for numbers')
+    } else if(name == '...') {
+        report_nil(c.on, c.line, name_of_value(c.on) ++ ' can be Nil, and ... needs a List after it')
     } else if(!has_slot?(Nil, name)) {
         report_nil(c.on, c.line, name_of_value(c.on) ++ ' can be Nil, which has no ' ++ name)
     } else {
@@ -837,6 +839,8 @@ check_member := { c, on, name, place |
             if(strict_now?() && name != 'message') { hole(program.file, c.line, "Not every Error has {name}", c.line, name) }
         } else if(on.of.same_object?(Function) && [GenericFunction, MadiFunction].any? { t | slots_of(t).contains?(name) }) {
             # It's one of those, which the program may have asked
+        } else if(name == '...') {
+            report(c.line, '... needs a List after it, not ' ++ (on.of.nil? ? 'Nil' ! with_a(on.of._CLASS)))
         } else if(on.of.same_object?(Nil)) {
             report(c.line, 'Nil has no ' ++ name)
         } else {
@@ -845,6 +849,7 @@ check_member := { c, on, name, place |
         return(Nil)
     }
     if(kind == 'record') {
+        if(name == '...') { report(c.line, '... needs a List after it, not ' ++ with_a(name_of(on.of))); return(Nil) }
         if(!(on.of.fields.contains?(name) || has_slot?(Record, name) && name != 'at' || on.of.methods.contains?(name))) { report(c.line, no_field(on.of, name)) }
         field := on.of.fields.at(name)
         if(strict_now?() && !field.nil? && !c.args.nil? ? { function_type?(field.type, field._retrieve('place') ?? on.of.place) } ! False) {
@@ -957,7 +962,7 @@ check_rules := { c, shape, given |
     shape.fields.each { n, f |
         code := given.at(n) ?? f.first
         v := code.nil? ? { f.maybe? ? [Nil] ! Nil } ! { literal(code) }
-        if(!v.nil?) { values.set!(n, *v) }
+        if(!v.nil?) { values.set!(n, ...v) }
     }
     shape.rules.each { s |
         if(surely_false?(s.args.at(1), values, [])) {

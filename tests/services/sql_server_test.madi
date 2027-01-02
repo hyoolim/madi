@@ -26,7 +26,7 @@ certificates.with_certificate { trust, key, certificate |
     expect(shop.first(Integer, 'select count(*) from teas'), 3)
 
     # All kinds of values
-    one := { sql, values... | shop.first(Map, 'select ' ++ sql ++ ' as v', *values).at('v') }
+    one := { sql, ...values | shop.first(Map, 'select ' ++ sql ++ ' as v', ...values).at('v') }
     [
         ["cast(12345678901234567890123.4567 as decimal(38,4))", '12345678901234567890123.4567'], ["cast(-0.05 as decimal(9,2))", '-0.05'], ["cast(0 as decimal(5,2))", '0.00']
         ["cast('2026-12-31' as date)", '2026-12-31'], ["cast('2026-12-31T09:30:00.1234567' as datetime2)", '2026-12-31T09:30:00.1234567'], ["cast('2026-12-31T09:30:00.123' as datetime)", '2026-12-31T09:30:00.123']

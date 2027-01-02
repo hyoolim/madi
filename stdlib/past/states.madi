@@ -29,7 +29,7 @@ shortest := { | (Environment.at('MADI_STATES') ?? '').to_number ?? 1 }
 version := { |
     newest := File.new(DynamicLibrary._program_path)._modified
     DynamicLibrary.paths.each { p | Directory.new(p).all_files.each { f | newest = newest.max(f._modified) } }
-    [VirtualMachine._retrieve('madi version'), VirtualMachine._retrieve('machine kind'), newest, *(DynamicLibrary.paths)].map { v | v.to_string } .join(' ')
+    [VirtualMachine._retrieve('madi version'), VirtualMachine._retrieve('machine kind'), newest, ...DynamicLibrary.paths].map { v | v.to_string } .join(' ')
 }
 root_folder := { |
     home := Environment.at('HOME') ?? ''

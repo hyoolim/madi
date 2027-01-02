@@ -307,7 +307,7 @@ result_from := { code, c, place |
     nothing?(found) ? Nil ! found
 }
 
-# What a function gives if that comes from one of the given ones, as in { args... | f(*args) }
+# What a function gives if that comes from one of the given ones, as in { ...args | f(...args) }
 result_through := { made, given, steps |
     found := nothing_yet
     exits := []
@@ -1002,7 +1002,7 @@ type_of_range := { type, args |
     if(limits.any? { v | v.nil? } || (args.size > 2)) { return(Nil) }
     limits = limits.map { v | v.at(0) }
     if(limits.all? { v | v.is?(type) } && (args.size == 1 || (limits.last.nil? ? False ! { limits.at(0) <= limits.last }))) {
-        Known { kind = 'limit'; of = type.from(*limits) }
+        Known { kind = 'limit'; of = type.from(...limits) }
     }
 }
 type_of_text := { args |
@@ -1012,7 +1012,7 @@ type_of_text := { args |
     sizes := given.drop(1)
     text? := given.at(0).is?(String) && given.at(0).size > 0
     if(text? && sizes.all? { n | n.is?(Integer) && n > 0 } && (sizes.size == 0 || sizes.at(0) <= sizes.last)) {
-        Known { kind = 'limit'; of = text_of(*given) }
+        Known { kind = 'limit'; of = text_of(...given) }
     }
 }
 
@@ -1180,7 +1180,7 @@ words_for := { block, given |
         if(!same? || program.changes.any? { ch | ch.at(1) == name }) { return(False) }
         v := literal(d.values.at(0).at(0))
         if(v.nil?) { return(False) }
-        words.set!(name, *v)
+        words.set!(name, ...v)
         True
     }
     if(fine?(block, block.place.parent)) { words }

@@ -58,7 +58,7 @@ Tester.new('If').do {
     .test('arguments of the blocks', both { x | x * 10 } b { x | x * 100 }, 210)
     later := { a, b | b() }
     .test('a call after a word', later { 1 } b later { 5 } b { 6 }, 6)
-    forwards := { args... | both(*args) }
+    forwards := { ...args | both(...args) }
     .test('passed on without words', forwards({ x | x }, { x | x }), 3)
 
     # A word is a name like any other

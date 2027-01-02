@@ -78,8 +78,8 @@ global_names := set_of(globals)
 Name := type {
     names : List
 
-    needs := { others... | add_condition(.names, False, others); Nil }
-    not_with := { others... | add_condition(.names, True, others); Nil }
+    needs := { ...others | add_condition(.names, False, others); Nil }
+    not_with := { ...others | add_condition(.names, True, others); Nil }
     to_string := { | .names.join(' ') }
 }
 rule_names := ['is', 'takes', 'directly', 'never', 'maybe', 'in_order', 'has', 'with_type', 'needs', 'are', 'all']
@@ -152,7 +152,7 @@ make_rules := { |
     loop := Name { names = ['loop'] }
     permissions := Name { names = ['permissions'] }
     type := Name { names = ['type'] }
-    is := { values... |
+    is := { ...values |
         in_element('is')
         values.each { v |
             name := text_of_name(v)
@@ -160,30 +160,30 @@ make_rules := { |
             if(name == 'void') { current.void? = True } else { current.categories.push!(name); current.names.push!(name); current.name_set.set!(name, True) }
         }
     }
-    takes := { values... | in_element('takes').content = read_content(values.flatten).join(' ') }
-    directly := { values... | values.map { v | Name { names = ['^' ++ text_of_name(v)] } } }
-    never := { values... | in_element('never').without = read_content(values) }
+    takes := { ...values | in_element('takes').content = read_content(values.flatten).join(' ') }
+    directly := { ...values | values.map { v | Name { names = ['^' ++ text_of_name(v)] } } }
+    never := { ...values | in_element('never').without = read_content(values) }
     maybe := { value | [value, True] }
-    in_order := { values... |
+    in_order := { ...values |
         in_element('in_order').order = values.map { v |
             v.is?(List) ? {
                 v.last == True ? { [step_set([v.at(0)]), True] } ! { [step_set(v), False] }
             } ! { [step_set([v]), False] }
         }
     }
-    has := { values... |
+    has := { ...values |
         in_element('has')
         values.each { v |
             if(v.is?(List)) { add_attribute(v.at(0), v.at(1)) } else { add_attribute(text_of_name(v), Nil) }
         }
     }
-    with_type := { types, values... |
+    with_type := { types, ...values |
         in_element('with_type')
         types = set_of(types)
         values.each { v | add_attribute(text_of_name(v), Nil); types_of.set!(text_of_name(v), types) }
     }
-    needs := { others... | in_element('needs'); add_condition([], False, others) }
-    are := { kind, values... |
+    needs := { ...others | in_element('needs'); add_condition([], False, others) }
+    are := { kind, ...values |
         kind = read_kind(kind)
         values.each { v |
             name := text_of_name(v)
@@ -191,7 +191,7 @@ make_rules := { |
             kind_of.set!(name, kind)
         }
     }
-    all := { values... |
+    all := { ...values |
         if(values.last.is?(Function)) {
             values.take(values.size - 1).each { v | add_element(text_of_name(v), values.last) }
         } else {
@@ -203,7 +203,7 @@ make_rules := { |
     # The names of elements aren't in another file of this module, so there's
     # no need to look for each of them
     _late := { name | Nil }
-    _forward := { args... |
+    _forward := { ...args |
         name := Mirror.of(SCOPE).caller.message
         if(args.size == 0) { return(name_called(name)) }
         if(!args.at(0).is?(Function)) { fail('There is no rule ' ++ name ++ or_similar(name, rule_names)) }

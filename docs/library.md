@@ -22,7 +22,7 @@ Everything has these.
 
 | Method | What it does |
 | --- | --- |
-| `new(args...)` | Makes one of a type in the library, as in `File.new('a.txt')`. Your own types are made with their fields, or have [a `new` of their own](language.md#other-ways-to-make-one) |
+| `new(...args)` | Makes one of a type in the library, as in `File.new('a.txt')`. Your own types are made with their fields, or have [a `new` of their own](language.md#other-ways-to-make-one) |
 | `do { ... }` | Runs the block with this object as `self`, and returns the object |
 | `extend { ... }` | Adds methods to a type, see [Methods for types that are there already](language.md#methods-for-types-that-are-there-already) |
 | `clone` | A copy. For strings, lists and maps it has the same contents |
@@ -1094,7 +1094,7 @@ URL.read('https://example.com@bad.com')             # Error: Cannot read the add
 | `query`, `at(name)` | A list of lists with a name and a value, and the first value with that name, or `Nil` |
 | `fragment` | What's behind the `#`, or `Nil` |
 | `site` | Such as `'https://example.com'` |
-| `add(parts...)` | A copy with more at the end of the path. What's in a part can't lead anywhere else |
+| `add(...parts)` | A copy with more at the end of the path. What's in a part can't lead anywhere else |
 | `set(name, value)` | A copy with that value in the query, or without it for `Nil` |
 | `follow(link)` | Where a link in that page goes |
 | `URL.read_query(text)`, `URL.write_query(pairs)` | Only the part behind the `?`, which is also what forms send |
@@ -1106,8 +1106,8 @@ Addresses that programs read in different ways are an error, such as those with 
 
 | Function | What it does |
 | --- | --- |
-| `write(values...)` | Prints the values one after the other |
-| `print(values...)` | The same with a new line at the end |
+| `write(...values)` | Prints the values one after the other |
+| `print(...values)` | The same with a new line at the end |
 | `read_line` | One line that's typed, without its new line. `Nil` at the end, so `while(!(line = read_line).nil?) { ... }` reads all of them |
 | `read(size)` | That many characters |
 
@@ -1212,8 +1212,8 @@ File.new('/tmp/madi-copy.txt').delete!
 | Method | What it does |
 | --- | --- |
 | `File.read(path)` | All of the text in a file |
-| `File.write(path, values...)` | Writes a whole file, and replaces one that's there. Whoever reads it meanwhile gets all of the old text or all of the new one, never a half |
-| `File.append(path, values...)` | Adds to the end of a file, or makes a new one |
+| `File.write(path, ...values)` | Writes a whole file, and replaces one that's there. Whoever reads it meanwhile gets all of the old text or all of the new one, never a half |
+| `File.append(path, ...values)` | Adds to the end of a file, or makes a new one |
 | `copy!(path)`, `move!(path)`, `delete!` | `copy!` keeps the permissions, and both replace a file that's there |
 | `path`, `name`, `size`, `modified` | The size is in bytes, and `modified` is the [`Time`](#time) when it was last written |
 | `exists?`, `directory?`, `link?`, `readable?`, `writable?`, `executable?` | `link?` is about the link itself, and the others about where it leads |
@@ -1233,7 +1233,7 @@ file.delete!
 | Method | What it does |
 | --- | --- |
 | `open(mode)` | `'r'` to read, `'w'` to write a new file, `'a'` to add to one |
-| `write(values...)`, `print(values...)` | |
+| `write(...values)`, `print(...values)` | |
 | `read_all` | The whole file, no matter how much was read before |
 | `read(size)` | At most that many characters |
 | `read_bytes(size)` | At most that many bytes, which can end in the middle of a character |
@@ -1283,7 +1283,7 @@ Path.inside?('notes/../secret.txt', 'notes')    # => False
 
 | Method | What it does |
 | --- | --- |
-| `join(parts...)`, `join(list)` | Puts one `/` between them. A part that starts with `/` goes inside too |
+| `join(...parts)`, `join(list)` | Puts one `/` between them. A part that starts with `/` goes inside too |
 | `name(path)`, `folder(path)` | The last part, and what's before it, or `'.'` |
 | `stem(path)`, `extension(path)` | The name without its extension, and the extension with its dot, or `''` |
 | `with_extension(path, extension)` | |
@@ -1423,7 +1423,7 @@ It has `open('r')` or `open('w')`, `read`, `read_bytes`, `read_until`, `read_all
 | Method | What it does |
 | --- | --- |
 | `exit([status])` | Ends the program |
-| `system(command, args...)`, `system2(command)` | Older ways to run a [`Command`](#command). `system2` runs a shell command and returns only the first line it prints |
+| `system(command, ...args)`, `system2(command)` | Older ways to run a [`Command`](#command). `system2` runs a shell command and returns only the first line it prints |
 | `time_zone` | The name of the [time zone](#time-zones) of this computer |
 | `sleep(time)` | Waits for a [length of time](#duration) or a number of seconds, and lets [others go on](language.md#doing-more-than-one-thing-at-once) |
 | `fork { ... }` | Runs the block in a new process, and returns the id of that process |
@@ -1886,9 +1886,9 @@ shop.run('update orders set count = count + 1').rows                # => 2
 
 | Method | What it does |
 | --- | --- |
-| `run(sql, values...)` | Changes something. Gives the number of `rows` that it changed, and the `id` of the last new one |
-| `all(Type, sql, values...)` | A list with what it finds |
-| `first(Type, sql, values...)` | Only the first, or `Nil` if there's none |
+| `run(sql, ...values)` | Changes something. Gives the number of `rows` that it changed, and the `id` of the last new one |
+| `all(Type, sql, ...values)` | A list with what it finds |
+| `first(Type, sql, ...values)` | Only the first, or `Nil` if there's none |
 | `add(table, record)` | Adds a record or [Map](#map), and gives its id. Fields that are `Nil` get what the table has for them |
 | `change { ... }` | Everything in the block happens or nothing does, see below |
 | `close!` | Closes the file |

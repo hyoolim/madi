@@ -1131,8 +1131,8 @@ static void add_sig(vec_t *text, madi_sig_t *sig) {
         if (VEC_COUNT(MADI_SEQ_DATA(sig->parts)) > 0)
             add_cstr(text, ", ");
 
-        add_sig(text, sig->rest);
         add_cstr(text, "...");
+        add_sig(text, sig->rest);
     }
 
     add_cstr(text, "]");
@@ -1426,7 +1426,7 @@ static madi_instr_t *read_sig(madi_obj_t *self, madi_instr_t *argdef, madi_sig_t
     return argdef;
 }
 
-// Adds all of them to the list, except for one like others..., which it returns
+// Adds all of them to the list, except for one like ...others, which it returns
 static madi_sig_t *read_sigs(madi_obj_t *self, madi_instr_t *argdef, vec_t *sigs) {
     madi_sig_t *rest = NULL;
 
@@ -1446,10 +1446,8 @@ static madi_sig_t *read_sigs(madi_obj_t *self, madi_instr_t *argdef, vec_t *sigs
 
         madi_str_t *name = sig->name;
 
-        if (name != NULL && VEC_COUNT(MADI_SEQ_DATA(name)) > 3 && vec_str_get(MADI_SEQ_DATA(name), -1) == '.' &&
-            vec_str_get(MADI_SEQ_DATA(name), -2) == '.' && vec_str_get(MADI_SEQ_DATA(name), -3) == '.') {
-            sig->name = name = MADI_STR(madi_obj_clone(MADI_OBJ(name)));
-            vec_limit(MADI_SEQ_DATA(name), -3);
+        if (name != NULL && madi_instr_is_rest(MADI_OBJ(name))) {
+            sig->name = name = madi_instr_get_rest_name(MADI_OBJ(name));
             madi_check_for_name(MADI_VM->current_scope, name, MADI_VM->t_list);
             rest = sig;
 

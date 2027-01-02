@@ -254,7 +254,7 @@ Tester.new('Check').do {
     .test('a date and a text', check("Date.today + 'a'").size, 1)
     .test('a wrapper', check("'abc'.take('x')").size, 1)
     .test('a value in a block', check("x := 0\nf := \{ |\n    n : Integer = 1\n    x = \{ n : String | n.upper }('a')\n}\nf()"), [])
-    .test('return with any arguments', check("f := \{ list : List -> Integer | return(*list) }\nf([1])"), [])
+    .test('return with any arguments', check("f := \{ list : List -> Integer | return(...list) }\nf([1])"), [])
     .test('what a function gives can be Nil', one("f := \{ -> String? | Nil }\nf().upper").take(12), 'f can be Nil')
     .test('two that are for other errors', check("N := type(Error) \{ }\nf := \{ |\n    catch \{ e : N | 1 }\n    catch \{ e | 2 }\n    throw(N.new('x'))\n}\nf"), [])
     .test('fine without ?', check("a := Nil\na = True\nf := \{ x | if (x) \{ return(True) } }\ng! := \{ | True }\nT := type \{ done : Boolean }\nLoud := True\nh := \{ | a = False }\nk := \{ | catch \{ | Nil }; True }\no := type \{ .x := False }\no.x = 5\nn := []\nset := \{ | a = True }\ngo := \{ | set() }\nagain := \{ n | n == 0 ? \{ again(1) } ! \{ go() } }"), [])
@@ -280,15 +280,15 @@ Tester.new('Check').do {
     .test('nothing in the braces', one('"a {}"'), 'Text in double quotes needs a value between { and }. Write \\{ for a plain {')
 
     # Lists taken apart
-    show := 'show := { [name, sum : Number], more... | "{name} {sum} {more.size}" }\n'
+    show := 'show := { [name, sum : Number], ...more | "{name} {sum} {more.size}" }\n'
     .test('a type that a call makes', one('f := { a : List(Integr)? | a }'), 'Unknown word Integr. Did you mean Integer?')
-    .test('two items', check(show ++ "show(['a', 1])\nshow(['a', 2], 3)\nx := ['a']\nshow(x)\nshow([*x, 1])"), [])
+    .test('two items', check(show ++ "show(['a', 1])\nshow(['a', 2], 3)\nx := ['a']\nshow(x)\nshow([...x, 1])"), [])
     .test('too few items', one(show ++ "show(['a'])"), '[name, sum] in show must be a List with 2 items, not 1 item')
     .test('type of an item', one(show ++ "show(['a', 'b'])"), "sum in show must be a Number, not 'b'")
     .test('not a list', one(show ++ 'show(5)'), '[name, sum] in show must be a List, not 5')
-    .test('at least', one('f := { [a, b...] | b }\nf([])'), '[a, b...] in f must be a List with at least 1 item, not 0 items')
+    .test('at least', one('f := { [a, ...b] | b }\nf([])'), '[a, ...b] in f must be a List with at least 1 item, not 0 items')
     .test('no case', one('f := { [a] | a }\nf += { [] | 0 }\nf([1, 2])').starts_with?('No case of f takes'), True)
-    .test('names in a block', check('[[1, 2]].each { [a, [b, c...]] | print(a, b, c) }'), [])
+    .test('names in a block', check('[[1, 2]].each { [a, [b, ...c]] | print(a, b, c) }'), [])
     .test('misspelled in a block', one('[[1, 2]].each { [left, right] | print(left, rigth) }'), 'Unknown word rigth. Did you mean right?')
     .test('unknown type of an item', one('f := { [a : Zork] | a }'), 'Unknown word Zork')
 
@@ -322,7 +322,7 @@ Tester.new('Check').do {
     .test('only looks', dog('same? := { o | .age == o.age && (.name >= o.name) && (.toys.same_object?(o.toys)) }'), [])
 
     # Methods from a function such as logged, which has to be there before the type
-    plain := { code | check('plain := { f | { args... | f(*args) } }\nBox := type { n : Integer; ' ++ code) }
+    plain := { code | check('plain := { f | { ...args | f(...args) } }\nBox := type { n : Integer; ' ++ code) }
     .test('a method from a function', plain('twice := plain { | .n * 2 } }\nprint(Box { n = 1 }.twice)'), [])
     .test('misspelled in it', plain('twice := plain { | .nn * 2 } }\nprint(Box { n = 1 }.twice)').size, 1)
     .test('it is no field', plain('twice := plain { | .n * 2 } }\nBox { n = 1; twice = 2 }'), ['3: Box has no twice. It has n'])

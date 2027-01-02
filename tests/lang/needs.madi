@@ -95,12 +95,12 @@ read := \{ block : Function | Menu.tree(block) }
 
     # Something else instead
     printed := []
-    log := { args... | printed.push!(args.join); Nil }
+    log := { ...args | printed.push!(args.join); Nil }
     other := use(shop) { print = @log; now = 7 }
     .test('one word of Core', [other.add(3), printed], [3, ['total 3']])
     .test('what it asks for', other.time, 7)
     .test('each has its own variables', s.total, 0)
-    quiet := Core.with { .print := { args... | printed.push!('quiet'); Nil } }
+    quiet := Core.with { .print := { ...args | printed.push!('quiet'); Nil } }
     use(shop) { Core = quiet } .add(1)
     .test('all of Core', printed, ['total 3', 'quiet'])
     .test('Core itself is the same', Core._retrieve('print').same_object?(quiet._retrieve('print')), False)

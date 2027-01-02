@@ -92,6 +92,7 @@ Except for arguments, it never joins or splits lines, also not very long ones. W
 - **After a type:** `x : Integer := 1` becomes `x : Integer = 1`.
 - **Signs that aren't in Madi anymore:** `1 + 2 .>to_string` becomes `(1 + 2).to_string`, `a || b .>not?` becomes `!(a || b)`, `$x` becomes `x.to_string` and `a ~= b` becomes `a.same_object?(b)`.
 - **Characters:** `0ca` becomes `'a'`, which is a text with one letter.
+- **Many values:** `{ first, others... | f(*others) }` becomes `{ first, ...others | f(...others) }`, and `*.names` becomes `...self.names`.
 - **Names of the library:** They had other names up to January 2027, see [below](#names-of-the-library). Names after a dot also change if your own type has them, so format all files of a program together. Names such as `keep` and `limit` can be your own, so they only change in a file that has other old names too. If a file makes a `print` or a `has?` itself, that name stays, and you have to choose another one. The same goes for a `self` of its own.
 
 So a program means the same after it. `madi format` checks that each time: it reads the result again, and if that has other words and signs, or lines that end somewhere else (except around arguments), it stops with an error and leaves the file alone. Only the line numbers in error messages can change, if arguments were split or empty lines went away.

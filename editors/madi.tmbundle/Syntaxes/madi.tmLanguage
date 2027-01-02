@@ -404,25 +404,25 @@
 			<array>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;![A-Za-z0-9_@.~])(?:if|else|while|loop|break|continue|return|throw|try|catch|finally|redo|retry)(?![A-Za-z0-9_])(?![!?]?\s*[-+*/%]*:?=(?!=))(?![!?])</string>
+					<string>(?:(?&lt;![A-Za-z0-9_@.~])|(?&lt;=\.\.\.))(?:if|else|while|loop|break|continue|return|throw|try|catch|finally|redo|retry)(?![A-Za-z0-9_])(?![!?]?\s*[-+*/%]*:?=(?!=))(?![!?])</string>
 					<key>name</key>
 					<string>keyword.control.madi</string>
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;![A-Za-z0-9_@.~])(?:use|needs)(?=\()</string>
+					<string>(?:(?&lt;![A-Za-z0-9_@.~])|(?&lt;=\.\.\.))(?:use|needs)(?=\()</string>
 					<key>name</key>
 					<string>keyword.control.import.madi</string>
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;![A-Za-z0-9_@.~])(?:type|action)(?=\s*\{)</string>
+					<string>(?:(?&lt;![A-Za-z0-9_@.~])|(?&lt;=\.\.\.))(?:type|action)(?=\s*\{)</string>
 					<key>name</key>
 					<string>storage.type.madi</string>
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;![A-Za-z0-9_@.~])(?:on|every|always|never|eventually|formerly)(?=\()</string>
+					<string>(?:(?&lt;![A-Za-z0-9_@.~])|(?&lt;=\.\.\.))(?:on|every|always|never|eventually|formerly)(?=\()</string>
 					<key>name</key>
 					<string>keyword.other.madi</string>
 				</dict>
@@ -434,13 +434,13 @@
 			<array>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;![A-Za-z0-9_@.~])(?:True|False|Nil)(?![A-Za-z0-9_])</string>
+					<string>(?:(?&lt;![A-Za-z0-9_@.~])|(?&lt;=\.\.\.))(?:True|False|Nil)(?![A-Za-z0-9_])</string>
 					<key>name</key>
 					<string>constant.language.madi</string>
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;![A-Za-z0-9_@.~])(?:SCOPE|self|HERE)(?![A-Za-z0-9_?!])</string>
+					<string>(?:(?&lt;![A-Za-z0-9_@.~])|(?&lt;=\.\.\.))(?:SCOPE|self|HERE)(?![A-Za-z0-9_?!])</string>
 					<key>name</key>
 					<string>variable.language.madi</string>
 				</dict>
@@ -459,7 +459,7 @@
 			<array>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;![A-Za-z0-9_@.~])(?:write|print|read_line|one_of|text_of|random|sleep|race|within|expect|expect_error|fetch)(?![A-Za-z0-9_])</string>
+					<string>(?:(?&lt;![A-Za-z0-9_@.~])|(?&lt;=\.\.\.))(?:write|print|read_line|one_of|text_of|random|sleep|race|within|expect|expect_error|fetch)(?![A-Za-z0-9_])</string>
 					<key>name</key>
 					<string>support.function.madi</string>
 				</dict>
@@ -477,13 +477,13 @@
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;=[.~])[a-z_][A-Za-z0-9_]*(?=\s*\{)</string>
+					<string>(?&lt;=[.~])(?&lt;!\.\.\.)[a-z_][A-Za-z0-9_]*(?=\s*\{)</string>
 					<key>name</key>
 					<string>entity.name.function.call.madi</string>
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;=[.~])[a-z_][A-Za-z0-9_]*</string>
+					<string>(?&lt;=[.~])(?&lt;!\.\.\.)[a-z_][A-Za-z0-9_]*</string>
 					<key>name</key>
 					<string>variable.other.property.madi</string>
 				</dict>
@@ -492,7 +492,7 @@
 		<key>name</key>
 		<dict>
 			<key>match</key>
-			<string>(?&lt;![A-Za-z0-9_])[a-z_][A-Za-z0-9_]*(?:\.\.\.)?</string>
+			<string>(?&lt;![A-Za-z0-9_])[a-z_][A-Za-z0-9_]*</string>
 			<key>name</key>
 			<string>variable.other.madi</string>
 		</dict>

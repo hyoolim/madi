@@ -25,7 +25,7 @@ Path.extend {
         }
         result
     }
-    .join += { first : String, others... -> String | .join([first] ++ others) }
+    .join += { first : String, ...others -> String | .join([first, ...others]) }
 
     # Everything before the last part, or . if there's only one.
     .folder := { path : String -> String |

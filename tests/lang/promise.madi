@@ -56,7 +56,7 @@ Tester.new('Promise').do {
     .test('a list that it made', made?(), True)
     counted? := { n := 0; while(n < 3) { n += 1 }; items.each { v | n += v }; n == 6 }
     .test('its own variables', counted?(), True)
-    rest? := { args... | args.shift!; args.size == 1 }
+    rest? := { ...args | args.shift!; args.size == 1 }
     .test('a list of its arguments', rest?(1, 2), True)
     sorted? := { list | list.sort == list }
     .test('a sorted copy', [sorted?([1, 2]), sorted?([2, 1])], [True, False])

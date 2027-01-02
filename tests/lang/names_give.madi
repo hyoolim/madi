@@ -1,6 +1,6 @@
 # What the name of a variable gives: its value, what its function gives, or the function. The type says which
 Tester := use('tester').Tester
-logged := { f : Function | { args... | f(*args) } }
+logged := { f : Function | { ...args | f(...args) } }
 
 # What goes wrong in a block
 error := { f : Function | catch { e | e.message }; f(); "no error" }
@@ -35,7 +35,7 @@ Tester.new('Names give').do {
     .test('with one of its own', { | g : Integer = { -> Integer | 7 }; g }(), 7)
     .test('only after the arrow', { | g := { -> Integer | 7 }; g }(), 7)
     .test('with arguments', error { g : Integer = { n | n } } .starts_with?('g has to give an Integer by its name alone, and this function needs arguments'), True)
-    .test('with one that it can do without', { | g : Integer = { n... | n.size }; [g, g(1, 2)] }(), [0, 2])
+    .test('with one that it can do without', { | g : Integer = { ...n | n.size }; [g, g(1, 2)] }(), [0, 2])
 
     # The function itself
     h : Function = { 5 }

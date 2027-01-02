@@ -10,9 +10,9 @@ catch { e |
     }
 }
 
-a := { args... | throw('raising error in a'); print('after a') }
-b := { args... | a('calling a', 'to die'); print('after b') }
-c := { args... | b('calling b'); print('after c') }
-d := { args... | c('calling c', 'with', 'some', 'args'); print('after d') }
+a := { ...args | throw('raising error in a'); print('after a') }
+b := { ...args | a('calling a', 'to die'); print('after b') }
+c := { ...args | b('calling b'); print('after c') }
+d := { ...args | c('calling c', 'with', 'some', 'args'); print('after d') }
 d('calling d', 'to start')
 print('end')

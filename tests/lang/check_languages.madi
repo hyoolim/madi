@@ -41,7 +41,7 @@ Menu := Language.new {
     .test('with it', tree('dish("Soup") { price = 1 }; drink("Tea", 2)'), [])
     .test('with Nil for it', tree('dish("Soup") { price = 1 }; drink("Tea", Nil)'), [])
     .test('with something else', tree('dish("Soup") { price = 1 }; drink("Tea", "x")'), "liters of drink must be a Number or Nil, not 'x'")
-    .test('from a list', tree('dish(*["Soup"]) { price = 1 }'), [])
+    .test('from a list', tree('dish(...["Soup"]) { price = 1 }'), [])
 
     # Settings and words
     .test('no such setting', dish('zzz = 1'), 'dish has no zzz. It has name, price, size, hot, cold, sauce and plate')

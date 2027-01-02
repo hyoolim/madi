@@ -1,16 +1,16 @@
 Tester := use('tester').Tester
 Tester.new('Function').do {
-    func1 := { x, args... --- args }
+    func1 := { x, ...args --- args }
 
-    .test('{ x, rest... --- } syntax #1', func1(1), [])
-    .test('{ x, rest... --- } syntax #2', func1(1, 2, 3), [2, 3])
+    .test('{ x, ...rest --- } syntax #1', func1(1), [])
+    .test('{ x, ...rest --- } syntax #2', func1(1, 2, 3), [2, 3])
     empty := { a, b | }
     .test('function without any code', empty(1, 2), Nil)
 
     # What a function takes
     error := { block | catch { e | e.message }; block(); 'no error' }
     parsed := { code | error { Madi.parse(code).in(SCOPE) } }
-    some := { a, b : Number, c : 5, d... | 1 }
+    some := { a, b : Number, c : 5, ...d | 1 }
     .test('how many arguments', [@some.minimum_argument_size, @some.maximum_argument_size > 1000], [3, True])
     .test('their names', @some.signature.map { i | i.name }, ['a', 'b', 'c'])
     .test('their checks', [@some.signature.at(1).check == Number, @some.signature.at(2).check], [True, 5])
@@ -35,12 +35,12 @@ Tester.new('Function').do {
     .test('the same again', [error { newer += { b | 3 } }, newer(0)], [same, 1])
     newer = { b | 3 }
     .test('replaced', newer(0), 3)
-    newer += { a, b... | 4 }
+    newer += { a, ...b | 4 }
     newer += { a : List(Integer) | 5 }
     newer += { [a, b] | 6 }
-    newer += { [a, b...] | 7 }
+    newer += { [a, ...b] | 7 }
     newer += { a : 5 | 8 }
-    .test('the same with types', [error { newer += { a, c... | 1 } }, error { newer += { b : List(Integer) | 1 } }, error { newer += { [c, d] | 1 } }, error { newer += { [c, d...] | 1 } }, error { newer += { a : 5 | 1 } }], [same] ** 5)
+    .test('the same with types', [error { newer += { a, ...c | 1 } }, error { newer += { b : List(Integer) | 1 } }, error { newer += { [c, d] | 1 } }, error { newer += { [c, ...d] | 1 } }, error { newer += { a : 5 | 1 } }], [same] ** 5)
     .test('others', { newer += { a : 6 | 1 }; newer += { a : List(String) | 1 }; newer += { [a, b, c] | 1 }; newer += { [] | 1 }; newer += { a : Integer | 1 }; @newer.functions.size }(), 11)
     words := { block, catch | 1 }
     words += { block, finally | 2 }

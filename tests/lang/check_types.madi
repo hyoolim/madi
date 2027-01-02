@@ -37,14 +37,14 @@ Tester.new('Check types').do {
     .test('a list', set('List(Integer)', '["a"]'), "a List where each is an Integer, not 'a'")
     .test('a list of ranges', set('List(Integer.from(1))', '[1, 0]'), 'a List where each is an Integer from 1, not 0')
     .test('a list of records', set('List(T)', '[T { n = 1 }, 5]'), 'a List where each is a T, not 5')
-    .test('a list with more in it', set('List(Integer)', '[1, *[2]]'), [])
+    .test('a list with more in it', set('List(Integer)', '[1, ...[2]]'), [])
     .test('no Map', set('Map(String, Integer)', '5'), 'a Map, not 5')
     .test('a Map', set('Map(String, String)', 'Map.new'), [])
     .test('no record', set('T', '5'), 'a T, not 5')
     .test('another record', set('T', 'U { n = 1 }'), 'a T, not a U')
     .test('a record', set('Integer', 'T { n = 1 }'), 'an Integer, not a T')
     # Functions behind a name
-    given := "logged := \{ f : Function | \{ args... | f(*args) } }\nprice := logged \{ 5 }\n"
+    given := "logged := \{ f : Function | \{ ...args | f(...args) } }\nprice := logged \{ 5 }\n"
     takes := 'this function needs arguments. Write its type with ->, as in x := { a -> Integer | ... }, or x : Function to keep it'
     .test('what it gives', [check('x : String = { 1 }'), check('x : Integer = { 1 }; x + 1')], [['1: x must give a String, not 1'], []])
     .test('one of its sides', check('x : String = { now > 1 ? "a" ! 2 }'), ['1: x must give a String, not 2'])
@@ -65,7 +65,7 @@ Tester.new('Check types').do {
     unclear := { n | "{n}: f is a function here, since line 2 gives one. To call it, write f(). To keep it, give it a type, as in f : Function" }
     .test('an argument without a type', check("hold := \{ f | [f] }\nhold \{ 5 }"), [unclear(1)])
     .test('that is given on', check("hold := \{ f | \{ | print(f) } }\nhold \{ 5 }"), [unclear(1)])
-    .test('fine with brackets', check("run := \{ f | f() ++ f(*[]) }\nrun \{ 'a' }"), [])
+    .test('fine with brackets', check("run := \{ f | f() ++ f(...[]) }\nrun \{ 'a' }"), [])
     .test('fine with @', check("hold := \{ f | [@f] }\nhold \{ 5 }"), [])
     .test('fine with other values', check("hold := \{ f | [f] }\nhold(5)"), [])
 
@@ -193,7 +193,7 @@ Tester.new('Check types').do {
     teas := 'Tea := type { n : Integer; m : String?; size : one_of("small", "large") = "small" }
 t := Tea { n = 1 }
 '
-    fine := { lines... | found := check(teas ++ lines.join("\n")); found.map { m | lines.join(' ') ++ ' -- ' ++ m } }
+    fine := { ...lines | found := check(teas ++ lines.join("\n")); found.map { m | lines.join(' ') ++ ' -- ' ++ m } }
     .test('values that change', [
         fine('x := 1', 'x = Nil', 'x = 2', 'print(x + 1)')
         fine('x := Nil', 'x = "a"', 'print(x ++ "b")')
@@ -207,7 +207,7 @@ t := Tea { n = 1 }
     .test('functions', [
         fine('f := { a : Integer | a }', 'print([1, 2].map(@f))')
         fine('f := { [a, b] | a ++ b }', 'print(f(["a", "b"]), f([[1], [2]]))')
-        fine('f := { a, b... | b.size + a }', 'print(f(1), f(1, 2, "x"))')
+        fine('f := { a, ...b | b.size + a }', 'print(f(1), f(1, 2, "x"))')
         fine('f := { a -> Integer | a.size }', 'f += { a, b -> String | b }', 'print(f("a") + 1, f(1, "b") ++ "c")')
         fine('f := { a | { | a + 1 } }', 'print(f(1)())')
         fine('print({ x | x * 2 }(4) + 1)')
@@ -291,12 +291,12 @@ t := Tea { n = 1 }
         fine("use := \{ name | name ++ 'a' }", 'f := { | use("x") }', 'f()')
         fine('f := { n | n > 3 ? n ! { redo(n + 1) } }', 'print(f(1))')
         fine("options := Arguments.read(args, Object) \{ limit = 'How many' }")
-        fine('f := { a... | a.size }', 'f += { a : String | a }', 'print(f(1, 2))')
+        fine('f := { ...a | a.size }', 'f += { a : String | a }', 'print(f(1, 2))')
     ].reduce([]) { a, b | a ++ b }, [])
 
     # Calls
     .test('calls', [
-        wrong('f := { a : Integer, b... | a }; f("x")', "a in f must be an Integer, not 'x'")
+        wrong('f := { a : Integer, ...b | a }; f("x")', "a in f must be an Integer, not 'x'")
         wrong('f := { a | a + 1 }; f("x")', 'f')
         wrong('f := { a | b : Integer = a; b }; f("x")', 'f')
         wrong('f := { a : Integer | a = "x"; a }; f(1)', 'a must be an Integer')
@@ -308,7 +308,7 @@ t := Tea { n = 1 }
         wrong('f? := { a | a.nil?.not? && a + 1 > 2 }; f?("x")', 'f')
         wrong('f := { a | a ?? 5 }; g := { a | f(a) + 1; a + 1 }; g("x")', 'g')
         wrong('f := { [a, b] | a }; f([1])', '[a, b] in f must be a List with 2 items, not 1 item')
-        wrong('f := { [a, b...] | a }; f([])', '[a, b...] in f must be a List with at least 1 item, not 0 items')
+        wrong('f := { [a, ...b] | a }; f([])', '[a, ...b] in f must be a List with at least 1 item, not 0 items')
         wrong('f := { [a, b] | a }; f(Tea { n = 1 })', '[a, b] in f must be a List, not a Tea')
         wrong('f := { [a : Integer, b] | a }; f(["x", 1])', "a in f must be an Integer, not 'x'")
         wrong('f := { a : Integer | a }; f += { a : Tea | a }; f("x")', 'No case of f takes')
@@ -317,7 +317,7 @@ t := Tea { n = 1 }
         fine('f := { a | g := { a := 5; a }; g(); a }', 'f("x")')
         fine('f? := { a | a.is?(Number) && a > 5 }', 'f?("x")')
         fine('f := { a | a.is?(List) ? { a.size } ! { a + 1 } }', 'f(1)')
-        fine('f := { [a, b] | a }', 'f(read_line)', 'f([*[1, 2]])')
+        fine('f := { [a, b] | a }', 'f(read_line)', 'f([...[1, 2]])')
     ].reduce([]) { a, b | a ++ b }, [])
 
     # Lists, maps and numbers that change
@@ -329,13 +329,13 @@ t := Tea { n = 1 }
         fine('m := Map.new', 'm.set!("a", 1)', 'print(m.at("a", 5) + 1)', 'print(m.filter { k, v | v > 0 }.size)')
         fine('l := [1]', 'l.map! { x | x.to_string }', 'print(l.first ++ "a")')
         fine('l := [1]', 'l ++= ["a"]', 'print(l.last ++ "a")')
-        fine('l := [*[1, 2], 3]', 'print(l.first + 1)')
+        fine('l := [...[1, 2], 3]', 'print(l.first + 1)')
         fine('f := { a, b | a.push!(b) }', 'l := [1]', 'f(l, "x")', 'print(l.last ++ "a")')
         fine('f := { a | g(a) }', 'g := { a | a.size > 5 ? { f(a) } ! { a.push!("x") } }', 'l := [1]', 'f(l)', 'print(l.last ++ "a")')
         fine('l := [].map { x | x + 1 }', 'print(l.size)')
         wrong('m := Map.new; m.set!("a", 1); print(m.at("a", 5) ++ "b")', joined)
         wrong('m := Map.new; m.set!("a", 1); m("a") += 1; print(m.at("a") ++ "b")', joined)
-        wrong('l := [*[1, 2], 3]; print(l.first ++ "b")', joined)
+        wrong('l := [...[1, 2], 3]; print(l.first ++ "b")', joined)
         wrong('print([1, 2].map { x | x.to_string }.first + 1)', added)
     ].reduce([]) { a, b | a ++ b }, [])
 
@@ -429,7 +429,7 @@ t := Tea { n = 1 }
     .test('a function kept in one', check('wait := { n := 3, block | [n, block] }; wait { x | x }').size, 1)
 
     # What a function behind a name gives, if other functions made it
-    wrap := "logged := \{ f : Function | \{ args... | r := f(*args); r } }\n"
+    wrap := "logged := \{ f : Function | \{ ...args | r := f(...args); r } }\n"
     .test('with @', check("five := \{ 5 }\nb : Integer = @five\nc : String = @five"), ['3: c must give a String, not an Integer'])
     .test('with @ and no function', check("x := read_line\nc : String = @x"), [])
     .test('kept in a variable first', check(wrap ++ "p := logged \{ 5 }\np.upper\nq : String = logged \{ 5 }"), ['3: Integer has no upper', '4: q must give a String, not an Integer'])

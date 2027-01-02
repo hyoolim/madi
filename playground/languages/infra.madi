@@ -250,8 +250,8 @@ language := { host |
         y := { n | (134 - ((n > top ? top ! n) * 92 / top)).round }
         x := { i | (i * 560 / 120).round }
         line := { list | points := []; list.each { i, n | points.push!(x(i).to_string ++ ',' ++ y(n).to_string) }; points.join(' ') }
-        shape := { at, tag, look, attributes... |
-            draw.open(at, tag, look, *attributes)
+        shape := { at, tag, look, ...attributes |
+            draw.open(at, tag, look, ...attributes)
             draw.close
         }
 
@@ -389,7 +389,7 @@ language := { host |
 
         # Starts the day, with how many visitors there are from midnight to
         # midnight
-        visitors := { numbers... |
+        visitors := { ...numbers |
             if(numbers.size < 2) { throw('visitors needs at least two numbers') }
             day = Day { visitors = numbers; line = Mirror.of(SCOPE).caller.line }
             host.every(0.1) { if(moment == 0) { pass() }; pass() }

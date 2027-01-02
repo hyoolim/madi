@@ -42,8 +42,8 @@ Tester.new('Then').do {
 
     # What madi check knows about it
     texts := { list | list.map { m | m.line.to_string ++ ': ' ++ m.text } }
-    found := { lines... | texts(Check.find_mistakes('main.madi', lines.join("\n"))) }
-    strict := { lines... |
+    found := { ...lines | texts(Check.find_mistakes('main.madi', lines.join("\n"))) }
+    strict := { ...lines |
         both := Check.strictly { Check.find_mistakes('main.madi', lines.join("\n")) }
         texts(both.at(0)) ++ texts(both.at(1).holes.values).map { t | t.replace(". Say what to do then, as in ?? throw('...')", '') }
     }
@@ -66,7 +66,7 @@ Tester.new('Then').do {
     .test('a type that may not fit', strict("f := \{ n : Number | n.then \{ i : Integer | print(i) } }", "f(1)"), ["1: n is a Number, which may not be the kind that's needed here"])
     .test('a function that does not fit', found("half := \{ n : Integer | n // 2 }", "'a'.then(@half)"), ["2: n in half must be an Integer, not 'a'"])
     .test('what a function gives', strict("half := \{ n : Integer | n // 2 }", "l := [4].filter \{ n | n > 1 }", "print((l.first.then(@half) ?? 0) + 1)", "print(l.first.then(@half) + 1)"), ['4: l.first.then(...) could be Nil'])
-    .test('a list taken apart in there', strict("p : List(Integer) = [1, 2]", "print(p.then \{ [a, b] | a + b })", "print(p.then \{ [a, b...] | a + b.sum })"), [])
+    .test('a list taken apart in there', strict("p : List(Integer) = [1, 2]", "print(p.then \{ [a, b] | a + b })", "print(p.then \{ [a, ...b] | a + b.sum })"), [])
     .test('a line that does nothing', found("5.then \{ n | n.to_string }", "print(1)"), ['1: Nothing uses what to_string gives, and it changes nothing'])
     .test('what is not clear', strict("f := \{ x : Object | x.then \{ v | v + 1 } }", "f(1)"), ["1: The type of x in f doesn't say what it is"])
     .test('a result that is not clear', strict("print((5.then \{ n | JSON.read('1') }) + 1)"), ["1: read of JSON doesn't say what it gives. Put that into a variable with a type, as in x : Integer = ..."])

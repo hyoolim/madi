@@ -60,9 +60,9 @@ with_size := { n, act |
     n == 3 ? { return({ a, b, c | act([a, b, c]) }) }
     n == 4 ? { return({ a, b, c, d | act([a, b, c, d]) }) }
     n == 5 ? { return({ a, b, c, d, e | act([a, b, c, d, e]) }) }
-    { args... | act(args) }
+    { ...args | act(args) }
 }
-any_size := { act | { args... | act(args) } }
+any_size := { act | { ...args | act(args) } }
 sizes_of := { f : Function |
     cases := f._retrieve('functions').nil? ? { [f] } ! { f.functions }
     cases.map { c : Object | c.last_argument.nil? && c.signature.size < 6 ? { c.signature.size } ! -1 } .unique
@@ -153,13 +153,13 @@ ModuleRecording.extend {
                 result := Object._alloc
                 result.extend {
                     .'=' := { name : String, v | crossed(self, '=', [name, v]) }
-                    ._forward := { args... | crossed(self, Mirror.of(SCOPE).caller.message, args) }
-                    .new := { args... | crossed(self, 'new', args) }
+                    ._forward := { ...args | crossed(self, Mirror.of(SCOPE).caller.message, args) }
+                    .new := { ...args | crossed(self, 'new', args) }
                 }
                 result
             }
             add_names := { result, names |
-                names.each { n | if(n != 'new') { method_of(result, ':=')(n, { args... | crossed(self, n, args) }) } }
+                names.each { n | if(n != 'new') { method_of(result, ':=')(n, { ...args | crossed(self, n, args) }) } }
                 result
             }
 
@@ -193,7 +193,7 @@ ModuleRecording.extend {
                 result := { | SCOPE }()
                 m := Mirror.of(result)
                 of := Mirror.of(scope)
-                of.names.each { n | .open_type?([of.get(n)]) ? { m.define(n, of.get(n)) } ! { m.define(n, { args... | cross(thing, n, args) }) } }
+                of.names.each { n | .open_type?([of.get(n)]) ? { m.define(n, of.get(n)) } ! { m.define(n, { ...args | cross(thing, n, args) }) } }
                 m.define('=', { name : String, v | cross(thing, '=', [name, v]) })
                 result
             }
@@ -304,19 +304,19 @@ ModuleRecording.extend {
 
             # What the thing really does. A variable gives its value
             run := { thing, name, args |
-                if(name == '()') { return(thing.real.at(0)(*args)) }
+                if(name == '()') { return(thing.real.at(0)(...args)) }
                 of := thing.real.at(0)
                 there := [scope?(of) ? { Mirror.of(of).get(name) } ! { method_of(of, name) }]
                 if(name == '=') {
-                    scope?(of) ? { Mirror.of(of).set(args.at(0), args.at(1)) } ! { method_of(of, '=')(*args) }
+                    scope?(of) ? { Mirror.of(of).set(args.at(0), args.at(1)) } ! { method_of(of, '=')(...args) }
                     return(args.at(1))
                 }
                 if(there.at(0).nil?) {
                     there? := scope?(of) ? { Mirror.of(of).names.contains?(name) } ! { of._slots.contains?(name) || !method_of(of, '_forward').nil? }
                     if(!there?) { throw((thing.id == 'module' ? 'The module' ! thing.kind) ++ ' has no ' ++ name) }
                 }
-                if(function?(there.at(0))) { return(there.at(0)(*args)) }
-                args.size == 0 ? there.at(0) ! { there.at(0)(*args) }
+                if(function?(there.at(0))) { return(there.at(0)(...args)) }
+                args.size == 0 ? there.at(0) ! { there.at(0)(...args) }
             }
         } { }
     }
@@ -532,7 +532,7 @@ ModuleRecording.extend {
                 fields.each { k, v | values.set!(k, v.at(0)) }
                 (find(name) ?? new_type(name, values.keys))._fill(values)
             }
-            _forward := { args... |
+            _forward := { ...args |
                 name := Mirror.of(SCOPE).caller.message
                 make_record(name, args.size == 0 ? { Map.new } ! { Madi._settings(args.at(0)) }, @find_type)
             }

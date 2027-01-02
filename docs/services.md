@@ -98,13 +98,13 @@ shop.run('incr', 'visits')          # => 1
 | `get(Type, key)` | The value, or `Nil` if there's none |
 | `set(key, value[, time])` | Keeps a value, or only for so long |
 | `add?(key, value[, time])` | Keeps it only if there's none yet, and says whether it did. With a time, that's a lock that opens by itself |
-| `delete(keys...)` | Says how many there were |
+| `delete(...keys)` | Says how many there were |
 | `keys(pattern)` | The names of those like `'tea:*'`. It doesn't hold up others, but looks at all of them |
-| `run(command, values...)` | Any [command](https://redis.io/docs/latest/commands/), and gives its answer |
+| `run(command, ...values)` | Any [command](https://redis.io/docs/latest/commands/), and gives its answer |
 | `run_all(commands)` | Sends a list such as `[['incr', 'a'], ['get', 'b']]` at once, which is much faster than one after another |
 | `run_together(commands)` | The same, but nothing of others comes in between |
 | `publish(channel, value)` | Sends a message to those who listen now, and says how many that are |
-| `listen(channels...)` | Waits for messages. `'orders.*'` is for all that begin like that. They have a `channel` |
+| `listen(...channels)` | Waits for messages. `'orders.*'` is for all that begin like that. They have a `channel` |
 
 ## MongoDB
 
@@ -121,13 +121,13 @@ shop.update('teas', '{name: ?}', '{$inc: {price: ?}}', 'Sencha', 1).changed     
 | --- | --- |
 | `add(collection, record)` | Adds a record or `Map`, and gives its id |
 | `add_all(collection, records)` | Adds a list at once, and gives their ids |
-| `all(Type, collection[, query, values...])` | A list with what it finds |
-| `first(Type, collection, query, values...)` | Only the first, or `Nil` if there's none |
-| `count(collection[, query, values...])` | How many there are |
-| `update(collection, query, change, values...)` | Changes all that it finds. Gives how many it `found`, and how many are `changed` |
-| `update_or_add(collection, query, change, values...)` | The same, but adds one if there's none, and gives its `id` |
-| `delete(collection, query, values...)` | Deletes all that it finds, and says how many |
-| `run(command, values...)` | Any [command](https://www.mongodb.com/docs/manual/reference/command/), such as `'{listCollections: 1}'`, and gives the answer as a `Map` |
+| `all(Type, collection[, query, ...values])` | A list with what it finds |
+| `first(Type, collection, query, ...values)` | Only the first, or `Nil` if there's none |
+| `count(collection[, query, ...values])` | How many there are |
+| `update(collection, query, change, ...values)` | Changes all that it finds. Gives how many it `found`, and how many are `changed` |
+| `update_or_add(collection, query, change, ...values)` | The same, but adds one if there's none, and gives its `id` |
+| `delete(collection, query, ...values)` | Deletes all that it finds, and says how many |
+| `run(command, ...values)` | Any [command](https://www.mongodb.com/docs/manual/reference/command/), such as `'{listCollections: 1}'`, and gives the answer as a `Map` |
 
 - **Values go in through `?`**, and never in the text. With `{` in double quotes you'd have to write `\{` anyway, so use single ones.
 - A query in brackets is a list of steps: `shop.all(Map, 'teas', '[{$match: {price: {$lt: ?}}}, {$sort: {name: 1}}]', 10)`.
@@ -196,8 +196,8 @@ news.next(5.s).read(Number)
 | --- | --- |
 | `publish(topic, value)` | Sends a message to those who listen. After this, the server has it |
 | `keep(topic, value)` | The same, and those who listen later get the last one too. An empty text removes it |
-| `listen(topics...)` | Waits for messages. In a topic, `+` stands for any one part, and `#` at the end for all that's left |
-| `listen_as(name, topics...)` | The same, but the server keeps what comes while this program isn't there, and what it wasn't `done` with. Each program needs another name |
+| `listen(...topics)` | Waits for messages. In a topic, `+` stands for any one part, and `#` at the end for all that's left |
+| `listen_as(name, ...topics)` | The same, but the server keeps what comes while this program isn't there, and what it wasn't `done` with. Each program needs another name |
 
 A message has a `topic`, `kept?` and `again?`.
 
@@ -220,9 +220,9 @@ orders.each { message |
 | `send(topic[, key], value)` | Sends a message. After this, Kafka has it. Messages with the same key stay in order |
 | `send(topic, key, value, headers)` | The same with a `Map` of headers. The key can be `Nil` |
 | `send_all(topic, values)` | Sends a list at once, or a `Map` with keys, which is much faster than one after another |
-| `listen(topics...)` | Waits for messages that are sent from now on |
-| `listen_from_start(topics...)` | Gets all that are still there, and then waits for more |
-| `listen_as(group, topics...)` | The same for a group of programs, where each message goes to one of them. The group goes on where it was `done`, which also counts for all before that one in the same part |
+| `listen(...topics)` | Waits for messages that are sent from now on |
+| `listen_from_start(...topics)` | Gets all that are still there, and then waits for more |
+| `listen_as(group, ...topics)` | The same for a group of programs, where each message goes to one of them. The group goes on where it was `done`, which also counts for all before that one in the same part |
 | `make_topic(topic[, parts[, settings]])` | Makes a topic. As many programs of a group as it has `parts` can work at once. `settings` is a `Map`, as for `'retention.ms'` |
 | `delete_topic(topic)` | |
 

@@ -134,7 +134,7 @@ live_case := { f : Function |
     made
 }
 usage_of := { name, k |
-    names := k.names.map { n | n ++ (k.max.nil? && (n == k.names.last) ? '...' ! '') }
+    names := k.names.map { n | (k.max.nil? && n == k.names.last ? '...' ! '') ++ n }
     name ++ (names.size == 0 ? '' ! { '(' ++ names.join(', ') ++ ')' })
 }
 add_live_cases := { value : Object, cases |
@@ -803,7 +803,7 @@ live_cases_of := { object, name, itself? |
         }
     }
 
-    # Those like limit := { args... | .clone.take!(*args) } take what the other one does
+    # Those like limit := { ...args | .clone.take!(...args) } take what the other one does
     other := name ++ '!'
     passes_on? := { k | !itself? && k.max.nil? && k.min == 0 && k.checks.size == 0 }
     if(!has_slot?(object, other) || !cases.any? { k | passes_on?(k) }) { return(cases) }

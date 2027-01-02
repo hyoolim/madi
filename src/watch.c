@@ -103,11 +103,9 @@ static void add_name(madi_scope_t *scope, madi_list_t *to, madi_instr_t *at, mad
             return;
     }
 
-    // The rest in [a, others...] := list
-    if (!is_self && vec_str_get(MADI_SEQ_DATA(name), -1) == '.') {
-        name = madi_obj_clone(name);
-        vec_limit(MADI_SEQ_DATA(name), -3);
-    }
+    // The rest in [a, ...others] := list
+    if (!is_self && madi_instr_is_rest(name))
+        name = MADI_OBJ(madi_instr_get_rest_name(name));
 
     // Nil is for one that isn't there yet
     vec_ptr_push(all, name);

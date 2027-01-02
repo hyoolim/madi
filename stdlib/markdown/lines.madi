@@ -40,7 +40,7 @@ Run := type {
         self { character = character; size = size; opens? = opens?; closes? = closes?; all = size }
     }
 }
-attributes := { pairs... | Map.new(pairs) }
+attributes := { ...pairs | Map.new(pairs) }
 Special := "\\`*_~[]!<&\n".to_character_set
 Not_backquote := '`'.to_character_set.negate
 

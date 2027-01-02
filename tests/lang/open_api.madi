@@ -18,7 +18,7 @@ Tester.new('OpenAPI').do {
             use(path.before('.madi'))
         }
     }
-    spec := { lines... | OpenAPI.parse_spec(lines.join("\n"), 'https://docs.example/spec.json') }
+    spec := { ...lines | OpenAPI.parse_spec(lines.join("\n"), 'https://docs.example/spec.json') }
     last := { | asked.at(-1) }
     path := Path.join(HERE, '../api/tea.yaml')
     written := write(OpenAPI.read_spec(path), [], Map.new, False)
@@ -118,7 +118,7 @@ Tester.new('OpenAPI').do {
     wrong := { only, changes | attempt { write(OpenAPI.read_spec(path), only, changes, False) } }
     .test('no such call', wrong(['teas_lst'], Map.new), 'The spec has no call that fits teas_lst. Did you mean teas_list?')
     .test('no such field', wrong([], Map.new([['Tea.prize', 'Integer']])), 'There is no Tea.prize, which --field says')
-    names := { patterns... | OpenAPI.operations_of(OpenAPI.read_spec(path)).filter { o | patterns.any? { p | OpenAPI.matches?(p, o) } } .map { o | o.name } }
+    names := { ...patterns | OpenAPI.operations_of(OpenAPI.read_spec(path)).filter { o | patterns.any? { p | OpenAPI.matches?(p, o) } } .map { o | o.name } }
     .test('patterns', [names('teas/get'), names('*_create'), names('teas/*e'), names('*s_*d'), names('nope*')], [['teas_get'], ['teas_create', 'orders_create'], ['teas_create', 'teas_update', 'teas_delete'], ['teas_sold'], []])
 
     # Names

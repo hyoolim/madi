@@ -41,7 +41,7 @@ Tester.new('Mirror').do {
     call := { | secret := 42; peek() }
     .test('caller', call(), 42)
 
-    seen := { args... | Mirror.of(SCOPE).args }
+    seen := { ...args | Mirror.of(SCOPE).args }
     .test('args', seen(1, 2), [1, 2])
 
     where := { | Mirror.of(SCOPE).caller.line }

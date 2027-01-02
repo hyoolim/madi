@@ -207,8 +207,8 @@ Setting := type {
     needed? : Boolean
     default : Object?
 
-    needs := { others... | .word._add_condition([self], False, others) }
-    not_with := { others... | .word._add_condition([self], True, others) }
+    needs := { ...others | .word._add_condition([self], False, others) }
+    not_with := { ...others | .word._add_condition([self], True, others) }
     to_string := { | 'the setting ' ++ .name }
 }
 
@@ -290,7 +290,7 @@ check_tag := { word, tag |
         throw(word.tag ++ ' cannot have ' ++ tag ++ ' in it' ++ or_similar(tag, word.takes.keys))
     }
 }
-call_with := { args, block : Function | block(*args) }
+call_with := { args, block : Function | block(...args) }
 
 # What the program made with a word. A setting is there by its name,
 # with its default if it has one, and Nil if it was left out.
@@ -317,7 +317,7 @@ Part := type {
     all := { tag | check_tag(._word, tag); .parts.filter { p | p.tag == tag } }
     one := { tag | check_tag(._word, tag); .parts.find { p | p.tag == tag } }
     to_string := { | .tag ++ (._word.args.size == 0 ? '' ! { '(' ++ show(.get(._word.args.at(0))) ++ ')' }) }
-    _forward := { args... |
+    _forward := { ...args |
         name := Mirror.of(SCOPE).caller.message
         if(!has(._word.settings, name)) {
             fail(._word.tag ++ ' has no ' ++ name ++ or_similar(name, ._word.settings.keys))
@@ -370,10 +370,10 @@ read_definition := { block : Function, base |
         word += { base : Word, block : Function | add_word(base, [block], Mirror.of(SCOPE).caller) }
 
         # How many
-        maybe := { words... | Group { words = words; min = 0; max = 1 } }
-        some := { words... | Group { words = words; min = 1 } }
-        many := { words... | Group { words = words; min = 0 } }
-        either := { words... | Group { words = words; min = 1; max = 1 } }
+        maybe := { ...words | Group { words = words; min = 0; max = 1 } }
+        some := { ...words | Group { words = words; min = 1 } }
+        many := { ...words | Group { words = words; min = 0 } }
+        either := { ...words | Group { words = words; min = 1; max = 1 } }
 
         # A type for the first argument of another word
         name_of := { word |
@@ -384,11 +384,11 @@ read_definition := { block : Function, base |
         }
 
         # Rules
-        has := { words... | add_content(in_word('has'), words) }
-        has_in_order := { words... | in_word('has_in_order').ordered? = True; add_content(current, words) }
-        never := { words... | in_word('never').banned = current.banned ++ tags_of(words, 'never'); Nil }
-        needs := { settings... | in_word('needs')._add_condition([], False, settings) }
-        unique := { settings... |
+        has := { ...words | add_content(in_word('has'), words) }
+        has_in_order := { ...words | in_word('has_in_order').ordered? = True; add_content(current, words) }
+        never := { ...words | in_word('never').banned = current.banned ++ tags_of(words, 'never'); Nil }
+        needs := { ...settings | in_word('needs')._add_condition([], False, settings) }
+        unique := { ...settings |
             in_word('unique')
             settings.each { s | check_setting(current, s); current.unique.push!(s.name) }
             Nil
@@ -696,7 +696,7 @@ make_language := { block : Function, base |
     words.values.each { word |
         needs_argument? := word.args.size > 0 ? { word.settings.at(word.args.at(0)).needed? } ! False
         if(!(word.same_object?(top))) {
-            mirror.define(word.tag, { args... |
+            mirror.define(word.tag, { ...args |
                 at := Mirror.of(SCOPE).caller
                 if(args.size == 0 && needs_argument?) {
                     variable(at, word.tag, { | put(word, args, at.line) })
@@ -708,7 +708,7 @@ make_language := { block : Function, base |
         scope := make_words()
         inner := Mirror.of(scope)
         word.settings.keys.each { name |
-            inner.define(name, { args... |
+            inner.define(name, { ...args |
                 at := Mirror.of(SCOPE).caller
 
                 # The same name can be a word too, as in disk = 'big'
@@ -762,7 +762,7 @@ make_language := { block : Function, base |
             outputs.set!(name, make)
             Nil
         }
-        _forward := { args... |
+        _forward := { ...args |
             at := Mirror.of(SCOPE).caller
             name := at.message
             make := outputs.at(name)

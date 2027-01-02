@@ -60,7 +60,7 @@ def output_text(printed, error):
 def recording_text(case, with_output=True, is_old=False, was_old=False):
     web = 'web https://x.com\n' if case.has_web else ''
     code = case.program.old_text if is_old else hide_breaks(case.program.text) if was_old else case.program.text
-    text = f'gibo {1 if is_old else 22}\nprogram {FILE}\nseed {case.seed}\n{web}code\n' + indent(code)
+    text = f'gibo {1 if is_old else 23}\nprogram {FILE}\nseed {case.seed}\n{web}code\n' + indent(code)
 
     for step, output in zip(case.steps, case.outputs):
         text += step_text(step, is_old, was_old) + (output_text(*output) if with_output else '')
@@ -241,14 +241,14 @@ answers := { past, names |
     }
     look := { |
         0.to(past.size).each { i | ask { | past.inside(i) } }
-        [*names, 'nothing_like_it'].each { n | ask { | past.follow(n).map { m | [m.step, m.timers?, m.value, m.amount, m.changed?].join(' ') } .join(Newline) } }
+        [...names, 'nothing_like_it'].each { n | ask { | past.follow(n).map { m | [m.step, m.timers?, m.value, m.amount, m.changed?].join(' ') } .join(Newline) } }
     }
     ask { | past.broken.map { b | b.to_string } .join(Newline) }
     ask { | past.problem }
     ask { | past.printed }
     ask { | past.names.join(' ') ++ ' ' ++ past.missed.join(' ') }
     names.each { n | ask { | Past.show(past.get(n)) } }
-    [*names, 'nothing_like_it'].each { n | ask { | past.last_value(n) } }
+    [...names, 'nothing_like_it'].each { n | ask { | past.last_value(n) } }
     1.to(past.size).each { i | if(!Past.parts_of(past).at(0).steps.at(i).refused.nil?) { ask { | Past.refuses?(past, i) } } }
     look()
     found

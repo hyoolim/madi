@@ -266,11 +266,13 @@ trip(200, 6, 2)     # => 24.0
 
 - The value of the last expression is returned. `return(value)` returns early, also from inside a block such as the one given to `each`. To return several values, return a list.
 - A function without arguments can be written as `{ | ... }` or `{ ... }`.
-- `name...` as the last argument collects the rest in a list.
+- `...name` as the last argument collects the rest in a list. In front of a list in a call, `...` does the opposite, and gives each item as an argument of its own. That also works [in a list](library.md#list).
 
 ```madi
-rest := { first, others... | others }
+rest := { first, ...others | others }
 rest(1, 2, 3)       # => [2, 3]
+rest(0, ...[1, 2])  # => [1, 2]
+[0, ...[1, 2], 9]   # => [0, 1, 2, 9]
 
 find_big := { list | list.each { v | v > 1 ? return(v) }; Nil }
 find_big([1, 2, 3]) # => 2
@@ -297,11 +299,11 @@ An argument in `[` and `]` takes a list apart, and gives each item a name:
 line := { [name, sum] | "{name}: {sum}" }
 line(['Tea', 4])                                # => 'Tea: 4'
 [['Tea', 4], ['Pie', 5]].map { [name, sum] | sum }   # => [4, 5]
-first := { [one, others...] | one }
+first := { [one, ...others] | one }
 first([1, 2, 3])                                # => 1
 ```
 
-The list has to have as many items as there are names, or at least as many if the last one is like `others...`. A missing item is never `Nil`, and one too many is never dropped:
+The list has to have as many items as there are names, or at least as many if the last one is like `...others`. A missing item is never `Nil`, and one too many is never dropped:
 
 ```madi
 line(['Tea'])       # Error: [name, sum] in line must be a List with 2 items, not 1 item
@@ -317,7 +319,7 @@ line(['Tea', 4, 5]) # Error: [name, sum] in line must be a List with 2 items, no
 ```madi
 [tea, price : Integer] := ['Chai', 5]
 price               # => 5
-[low, others...] := [3, 1, 2].sort
+[low, ...others] := [3, 1, 2].sort
 others              # => [2, 3]
 [one, two] := [1]   # Error: [one, two] must be a List with 2 items, not 1 item
 ```
@@ -386,9 +388,9 @@ Other languages have decorators, which add something to a function. Here that's 
 
 ```madi
 logged := { f : Function |
-    { args... |
+    { ...args |
         print('called with ', args.size)
-        f(*args)
+        f(...args)
     }
 }
 add := logged { a, b | a + b }
@@ -400,7 +402,7 @@ add(1, 2)                         # => 3
 It works in the same way for the methods of a [type](#objects):
 
 ```madi
-plain := { f : Function | { args... | f(*args) } }
+plain := { f : Function | { ...args | f(...args) } }
 Tea := type {
     price : Integer
     double := plain { | .price * 2 }
@@ -469,11 +471,11 @@ How many items a list has can pick the case too, since `[...]` only fits a list 
 
 ```madi
 total := { [] | 0 }
-total += { [n, others...] | n + total(others) }
+total += { [n, ...others] | n + total(others) }
 total([1, 2, 3])    # => 6
 ```
 
-The most specific case that fits is used: a value before its type, and a type before what it's made from. `[a, b]` comes before `[a, others...]`, and that before `List`. All arguments count, not just the first. When two are equally specific, the one added last wins.
+The most specific case that fits is used: a value before its type, and a type before what it's made from. `[a, b]` comes before `[a, ...others]`, and that before `List`. All arguments count, not just the first. When two are equally specific, the one added last wins.
 
 What follows `:` is a type such as `Integer` or `List(Integer)`, one with `?` that also allows `Nil`, or a number or string. [Types](types.md) has more about it.
 
@@ -773,7 +775,7 @@ within(10.ms, ~cook('stew', 1.h))                   # Error: Took longer than 10
 
 - The `~` is needed. Without it the call is over before `within` even starts, so that's an error.
 - An error doesn't win a `race` as long as another call can still give something. If all of them fail, it's the error of the first one that did.
-- For calls in a list, write `race(*calls)`.
+- For calls in a list, write `race(...calls)`.
 - The error of `within` is a `TooLate`, so `catch { e : TooLate | ... }` only gets that one. If the call has an error of its own in time, it's that.
 - Times such as `10.ms` are described in the [library](library.md#duration).
 
@@ -1011,7 +1013,7 @@ An object can answer for names it doesn't have with `_forward`:
 
 ```madi
 Echo := type {
-    _forward := { args... | Mirror.of(SCOPE).caller.message ++ ' ' ++ args.size.to_string }
+    _forward := { ...args | Mirror.of(SCOPE).caller.message ++ ' ' ++ args.size.to_string }
 }
 Echo { } .anything(1, 2)    # => 'anything 2'
 ```
@@ -1215,7 +1217,7 @@ Something else makes another module, with variables of its own. Giving it the sa
 `{ Core = ... }` replaces all of `Core`. To change only a part of it for many files, make one with `Core.with`:
 
 ```madi
-quiet := Core.with { .print := { args... | Nil } }
+quiet := Core.with { .print := { ...args | Nil } }
 ```
 
 - **A file can only pass on what it has.** If `shop.madi` uses `net.madi`, and that needs `Web`, then `shop.madi` has to ask for `Web` too. `net.madi` gets the same `Web` as `shop.madi`, also a pretend one.

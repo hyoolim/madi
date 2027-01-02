@@ -30,7 +30,7 @@ Span := type(Comparable) {
         self
     }
     normalize := { | .clone.normalize! }
-    clone := { | Span.new(*(.to_list)) }
+    clone := { | Span.new(...self.to_list) }
 
     # to something else
     to_list := { | [.year, .month, .day, .hour, .minute, .second] }

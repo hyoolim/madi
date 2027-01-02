@@ -151,7 +151,7 @@ Follow := { name, runs, why |
                 m.broke? ? 'part broke' ! 'part'
                 'type'
                 'button'
-                *where
+                ...where
                 'style'
                 place(m.time, to)
                 'title'

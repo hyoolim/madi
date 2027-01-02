@@ -663,6 +663,10 @@ def state(session, v, seen=()):
 class Writer2(Writer):
     def __init__(self, is_old=False):
         self.is_old = is_old
+        self.spread = '*' if is_old else '...'
+
+    def rest(self, name):
+        return name + '...' if self.is_old else super().rest(name)
 
     def sign(self, sign):
         return sign.rstrip('*') if self.is_old else sign

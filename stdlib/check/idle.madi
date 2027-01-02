@@ -117,7 +117,7 @@ check_assigned := { c |
 # changes, and only cases that surely all run. For those with defaults, see check_same_case
 same_cases := { program |
     found := []
-    program.changes.each { [place, name, value, sign, _...] |
+    program.changes.each { [place, name, value, sign, ..._] |
         d := place.defs.at(name)
         if(sign == '+=' && !value.nil? && value.kind == 'function' && !d.nil? && !d.dirty?) {
             replaced? := program.changes.any? { ch | ch.at(1) == name && ch.at(3) == '=' && find(ch.at(0), name).def.same_object?(d) }

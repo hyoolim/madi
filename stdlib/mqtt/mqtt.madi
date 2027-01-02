@@ -167,11 +167,11 @@ open_place := { address, trust |
         # Waits for messages to topics, such as 'kitchen/heat'. A + stands for
         # any one part, and a # at the end for all that's left. Messages from
         # before are gone, apart from those that the server keeps.
-        listen := { topics... | listen({ | open_line(place, trust, Nil) }, topics, False) }
+        listen := { ...topics | listen({ | open_line(place, trust, Nil) }, topics, False) }
 
         # The same for a program with a name. What came while it wasn't there
         # comes when it's back, until it says done(message).
-        listen_as := { name : String, topics... |
+        listen_as := { name : String, ...topics |
             if(name == '') { throw('listen_as needs a name for the program') }
             listen({ | open_line(place, trust, name) }, topics, True)
         }

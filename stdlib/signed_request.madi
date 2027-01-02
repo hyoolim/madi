@@ -83,7 +83,7 @@ SignedRequest.extend {
         text := header.at(1).slice(0, header.at(1).size - 1).after(':')
         rest := request.with { headers = request.headers.reject { h | h.same_object?(header) } }
         if(header.at(1).starts_with?('{aws:')) { return(sign_for_aws(rest, text.split('/'), time)) }
-        made := basic(*(text.split(':').map { p | URL.decode(p) }))
+        made := basic(...text.split(':').map { p | URL.decode(p) })
         [with_header(rest, 'authorization', made), made.after(' ')]
     }
 }

@@ -55,7 +55,7 @@ Compose.shortcut('website') { name, image_name |
 }
 
 Compose.output('json') { project |
-    map := { pairs... | Map.new(pairs.reject { p | p.at(1).nil? }) }
+    map := { ...pairs | Map.new(pairs.reject { p | p.at(1).nil? }) }
     write_service := { s |
         port_text := { p | p.outside.to_string ++ ':' ++ p.inside.to_string ++ '/' ++ p.protocol }
         mount_text := { m | m.volume ++ ':' ++ m.path ++ (m.read_only ? ':ro' ! '') }

@@ -49,7 +49,7 @@ open_place := { address, trust |
         notify := { channel : String, value | .run('select pg_notify(?, ?)', channel, ServiceTools.to_text(value)); Nil }
 
         # Waits for messages to channels. Messages from before are gone.
-        listen := { channels... | listen(@open, channels) }
+        listen := { ...channels | listen(@open, channels) }
     } { }
 }
 

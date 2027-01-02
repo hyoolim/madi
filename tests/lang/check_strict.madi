@@ -3,16 +3,16 @@
 Tester := use('tester').Tester
 Tester.new('Check strict').do {
     texts := { list | list.map { m | m.line.to_string ++ ': ' ++ m.text } }
-    unclear := { lines... | texts(Check.find_unclear('main.madi', lines.join("\n"))) }
-    said := { lines... |
+    unclear := { ...lines | texts(Check.find_unclear('main.madi', lines.join("\n"))) }
+    said := { ...lines |
         both := Check.strictly { Check.find_mistakes('main.madi', lines.join("\n")) }
         texts(both.at(0)) ++ texts(both.at(1).holes.values)
     }
-    clear? := { lines... |
+    clear? := { ...lines |
         both := Check.strictly { Check.find_mistakes('main.madi', lines.join("\n")) }
         both.at(0).size == 0 && both.at(1).holes.size == 0
     }
-    could_be_nil := { lines... |
+    could_be_nil := { ...lines |
         said := texts(Check.strictly { Check.find_mistakes('main.madi', lines.join("\n")) } .at(1).holes.values)
         said.map { t | t.replace(". Say what to do then, as in ?? throw('...')", '') }
     }
@@ -28,8 +28,8 @@ Tester.new('Check strict').do {
     .test('the field of a type below', clear?("Animal := type \{ name : String }", "Dog := type(Animal) \{ speak := \{ | .name + 1 } }", "Dog \{ name = 'a' } .speak"), False)
     .test('a method of a number', clear?("Integer.extend \{ foo := \{ n | self + n } }", "print(5.foo('x'))"), False)
     .test('a function that is given', clear?("g := \{ | \{ n | n + 1 } }", "h := g()", "print(h('a'))"), False)
-    .test('any number of arguments', clear?("f := \{ a... | a.at(0) + 1 }", "print(f('x'))"), False)
-    .test('a list as arguments', clear?("f := \{ n : Integer | n }", "l := ['a']", "print(f(*l))"), False)
+    .test('any number of arguments', clear?("f := \{ ...a | a.at(0) + 1 }", "print(f('x'))"), False)
+    .test('a list as arguments', clear?("f := \{ n : Integer | n }", "l := ['a']", "print(f(...l))"), False)
     .test('an argument without a type', clear?("T := type \{ x : Integer; add := \{ n | .x + n } }", "print(T \{ x = 1 } .add('a'))"), False)
     .test('a block with one', clear?("twice := \{ b : Function | b('a') }", "twice \{ n | print(n + 1) }"), False)
     .test('a function with another type', clear?("twice := \{ b : Function | b('a') }", "f := \{ n : Integer | print(n) }", "twice(@f)"), False)
@@ -201,7 +201,7 @@ Tester.new('Check strict').do {
     .test('a type above', said("T := type \{ a := 1 }", "U := type(T) \{ b := 2 }", "f := \{ u : U | u.b }", "t := T \{ }", "f(t)"), ["5: t is a T, which may not be the kind that's needed here"])
     .test('a function for Function', said("f := \{ g : Function | g }", "h := \{ n : Integer | n }", "f(@h)"), [])
     .test('a type that is none', said("f := \{ t : Integer(3) | t }", "f(1)"), ["1: It isn't clear what the type here is"])
-    .test('any arguments', said("f := \{ a : Integer, n : Integer | a + n }", "f('a'.size, *[1])"), ["2: It isn't clear how many arguments f gets here, and which"])
+    .test('any arguments', said("f := \{ a : Integer, n : Integer | a + n }", "f('a'.size, ...[1])"), ["2: It isn't clear how many arguments f gets here, and which"])
     .test('a number for a text', said("x := 1", "print('abc'.replace('a', x))"), ["2: x is an Integer, which may not be the kind that's needed here"])
     .test('the size of pad_end', said("print('a'.pad_end(JSON.read('5')))"), ["1: read of JSON doesn't say what it gives. Put that into a variable with a type, as in x : Integer = ..."])
     .test("what's put in a list", said("l : List(Integer) = []", "l.push!(JSON.read('1'))"), ["2: read of JSON doesn't say what it gives. Put that into a variable with a type, as in x : Integer = ..."])
