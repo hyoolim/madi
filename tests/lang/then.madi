@@ -1,0 +1,87 @@
+# value.then { v | ... }, which leaves the block out if the value is Nil
+Tester := use('tester').Tester
+Tester.new('Then').do {
+    attempt := { block : Function | try { block(); 'no error' } catch { e | e.message } }
+    Address := type { city : String? }
+    Customer := type { address : Address? }
+    city_of := { c : Customer | c.address.then { a | a.city } .then { city | city.upper } ?? 'unknown' }
+
+    .test('a value', 5.then { n | n + 1 }, 6)
+    .test('Nil', Nil.then { n | n + 1 }, Nil)
+    .test('False is a value', False.then { b | [b] }, [False])
+    .test('an empty text is one too', ''.then { t | t.size }, 0)
+    .test('a list', [1, 2].then { l | l.sum }, 3)
+    .test('a list taken apart', [1, 2].then { [a, b] | b - a }, 1)
+    .test('the same list', { l := [1]; l.then { m | m.push!(2) }; l }(), [1, 2])
+    .test('a block that gives Nil', 5.then { n | Nil }, Nil)
+    .test('several in a row', city_of(Customer { address = Address { city = 'Ulm' } }), 'ULM')
+    .test('nothing in the middle', city_of(Customer { address = Address { } }), 'unknown')
+    .test('nothing at the start', city_of(Customer { }), 'unknown')
+
+    shout := { t : String | t ++ '!' }
+    .test('a function with a name', ['tea'.then(@shout), Nil.then(@shout)], ['tea!', Nil])
+    .test('a block that takes nothing', attempt { 5.then { 6 } }, 'No case of block takes these arguments')
+    .test('an error in the block', attempt { 5.then { n | throw("no {n}") } }, 'no 5')
+
+    # The block is part of the function around it
+    first_even := { list | list.each { n | n.then { m | if(m.even?) { return(m) } } }; 'none' }
+    .test('return', [first_even([1, 4, 6]), first_even([1])], [4, 'none'])
+    seen := []
+    [1, Nil, 2, 3, 4].each { v | v.then { n | if(n == 2) { continue }; if(n == 4) { break }; seen.push!(n) } }
+    .test('continue and break', seen, [1, 3])
+
+    # Each value looks for its own
+    Step := type { name : String; then := { next : Function | next(.name, 1) } }
+    .test('a type with its own', Step { name = 'a' } .then { name, n | name ** (n + 1) }, 'aa')
+    Plan := type { then : Integer }
+    .test('a field with that name', Plan { then = 3 } .then, 3)
+    later := { n | sleep(1.ms); n }
+    started := ~later(4)
+    nothing := ~later(Nil)
+    .test('a call that is not done', [started.then { n | n + 1 }, nothing.then { n | n + 1 }], [5, Nil])
+
+    # What madi check knows about it
+    texts := { list | list.map { m | m.line.to_string ++ ': ' ++ m.text } }
+    found := { lines... | texts(Check.find_mistakes('main.madi', lines.join("\n"))) }
+    strict := { lines... |
+        both := Check.strictly { Check.find_mistakes('main.madi', lines.join("\n")) }
+        texts(both.at(0)) ++ texts(both.at(1).holes.values).map { t | t.replace(". Say what to do then, as in ?? throw('...')", '') }
+    }
+    types := "A := type \{ s : String?; n := 1 }; B := type \{ a : A? }"
+
+    .test('what the block gets', found(types, "f := \{ b : B | b.a.then \{ a | a.m } }"), ['2: A has no m. It has s, n'])
+    .test('it is never Nil', found(types, "f := \{ b : B | b.a.then \{ a | a.n + 1 } }"), [])
+    .test('neither is the value in there', strict(types, "f := \{ b : B | b.a.then \{ a | b.a.n + a.n } }", "f(B \{ })"), [])
+    .test('the result can be Nil', found(types, "f := \{ b : B | b.a.then \{ a | a.n } + 1 }"), ['2: b.a.then(...) can be Nil, and + is for numbers'])
+    .test('also in a variable', found(types, "f := \{ b : B | n := b.a.then \{ a | a.n }; n + 1 }"), ['2: n can be Nil, and + is for numbers'])
+    .test('not if the value was looked at', found(types, "f := \{ b : B | b.a.nil? ? 0 ! \{ b.a.then \{ a | a.n } + 1 } }"), [])
+    .test('not with ??', strict(types, "f := \{ b : B | (b.a.then \{ a | a.n } ?? 0) + 1 }", "f(B \{ })"), [])
+    .test('the block can give Nil too', found(types, "f := \{ a : A | a.then \{ x | x.s }.size }"), ['2: a.then(...) can be Nil, which has no size'])
+    .test('not if it looked at that', found(types, "f := \{ a : A | a.then \{ x | if(x.s.nil?) \{ throw('none') }; x.s }.size }"), [])
+    .test('what surely is a value', strict("print(5.then \{ n | n + 1 } + 1)"), [])
+    .test('what the library gives', strict("l := [1].filter \{ n | n > 1 }", "print(l.first.then \{ n | n + 1 } + 1)"), ['2: l.first.then(...) could be Nil'])
+    .test('a block without an argument', found("5.then \{ 6 }"), ['1: then gives its block the value, so the block has to take one argument, as in .then \{ value | ... }'])
+    .test('a block with two', found("5.then \{ a, b | a }"), ['1: then gives its block the value, so the block has to take one argument, as in .then \{ value | ... }'])
+    .test('a type that does not fit', found("5.then \{ t : String | print(t) }"), ['1: t of this block must be a String, not 5'])
+    .test('a type that may not fit', strict("f := \{ n : Number | n.then \{ i : Integer | print(i) } }", "f(1)"), ["1: n is a Number, which may not be the kind that's needed here"])
+    .test('a function that does not fit', found("half := \{ n : Integer | n // 2 }", "'a'.then(@half)"), ["2: n in half must be an Integer, not 'a'"])
+    .test('what a function gives', strict("half := \{ n : Integer | n // 2 }", "l := [4].filter \{ n | n > 1 }", "print((l.first.then(@half) ?? 0) + 1)", "print(l.first.then(@half) + 1)"), ['4: l.first.then(...) could be Nil'])
+    .test('a list taken apart in there', strict("p : List(Integer) = [1, 2]", "print(p.then \{ [a, b] | a + b })", "print(p.then \{ [a, b...] | a + b.sum })"), [])
+    .test('a line that does nothing', found("5.then \{ n | n.to_string }", "print(1)"), ['1: Nothing uses what to_string gives, and it changes nothing'])
+    .test('what is not clear', strict("f := \{ x : Object | x.then \{ v | v + 1 } }", "f(1)"), ["1: The type of x in f doesn't say what it is"])
+    .test('a result that is not clear', strict("print((5.then \{ n | JSON.read('1') }) + 1)"), ["1: read of JSON doesn't say what it gives. Put that into a variable with a type, as in x : Integer = ..."])
+    .test('another word for it', found("5.let \{ n | print(n) }"), ['1: Integer has no let. Did you mean then?'])
+    .test('an own one', strict("T := type \{ a := 1; then := \{ | .a + 1 } }", "print(T \{ } .then + 1)"), [])
+
+    # The same list has another name in the block
+    .test('something else goes in', strict("l := [1]", "l.then \{ m | m.push!('a') }", "print((l.at(1) ?? 0) + 1)").size > 0, True)
+    .test('also without a variable', strict("print([1].then \{ m | m.push!('a'); m.at(1) ?? 0 } + 1)").size > 0, True)
+    .test('also later', strict("l := [1]", "m := l.then \{ n | n }", "m.push!('a')", "print((l.at(1) ?? 0) + 1)").size > 0, True)
+    .test('a list that is made there', strict("l := 5.then \{ n | r := [n]; r.push!(6); r }", "print(l.sum + 1)"), [])
+    .test('a field checks it itself', strict("T := type \{ l : List(Integer)? }", "t := T \{ }", "t.l.then \{ l | l.push!(5); print((l.at(0) ?? 0) + 1) }"), [])
+    .test('a field without a type for that', strict("T := type \{ l := [1] }", "t := T \{ }", "t.l.then \{ l | l.push!('a') }", "print((t.l.at(1) ?? 0) + 1)").size > 0, True)
+    .test('nothing is left', strict("f := \{ l : List(Integer) | if(l.size > 0) \{ l.then \{ m | m.clear! }; print(l.first + 1) } }", "f([1])"), ['1: l.first could be Nil'])
+    .test('a method that changes its object', found("T := type \{ l : List(Integer) = []; add := \{ n | .l.then \{ l | l.push!(n) }; 1 } }"), [])
+    .test('with --strict', strict("T := type \{ l : List(Integer) = []; add := \{ n : Integer | .l.then \{ l | l.push!(n) }; 1 } }"), ['1: add changes its object, so its name has to end with !, as in add!'])
+    .finish
+}

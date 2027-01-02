@@ -486,6 +486,7 @@ cause := { c, place, steps |
             if(!unknown.nil?) { return(cause(unknown, place, steps + 1)) }
         }
         if(on.nil?) { return(cause(c.on, place, steps + 1)) }
+        if(then?(c)) { return((c.args.at(0).kind == 'function' ? { cause_of_end(c.args.at(0), steps + 1) } ! { cause(c.args.at(0), place, steps + 1) }) ?? here("It isn't clear what then gives here")) }
         if(c.name == '?') { return(cause_of_sides(c, c.args ?? [], place, steps)) }
         if(on.kind == 'place') {
             d := on.of.defs.at(c.name)
@@ -559,7 +560,10 @@ cause_of_def := { d, c, place, steps |
         if(key?) { return(there("{d.name} can be any key, so give it a type, as in {d.name} : String")) }
         called := code._retrieve('called')
         if(!d.type.nil?) { return(there("The type of {d.name}{called.nil? ? '' ! { ' in ' ++ called }} doesn't say what it is")) }
-        if(!d.from.nil? && d.from.at(2) != 'on') {
+        if(!d.from.nil? && d.from.at(2) == 'then') {
+            [on, home, _...] := d.from
+            if(type_of(on, home).nil?) { return(cause(on, home, steps + 1)) }
+        } else if(!d.from.nil? && d.from.at(2) != 'on') {
             why := cause_of_holder(d.from.at(0), d.from.at(1), steps + 1)
             if(!why.at(2).contains?("what's in this")) { return(why) }
         }

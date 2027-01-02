@@ -854,6 +854,7 @@ type_of_dot := { c, place |
         # Nothing can take the place of a field, and the methods of a type are known
         if(kind != 'record') { return(Nil) }
     }
+    if(then?(c)) { return(type_of_then(on, c, place)) }
     if(kind == 'a') {
         if(compares.contains?(name) && (plain?(on.of))) { return(a(Boolean)) }
         if(on.of.same_object?(Range) && !on.item.nil? && has(like_a_list, name) && name != 'at' && !program.added.contains?(name)) {

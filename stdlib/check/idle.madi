@@ -51,7 +51,7 @@ check_unused := { c, place |
     if(c.kind == 'bare' && c.name == 'if' && !c.args.nil?) { c.args.drop(1).each { v | check_last(v, place) } }
     if(c.kind == 'dot' && !c.args.nil? && !has(program.slots, c.name)) {
         if(c.name == '?') { c.args.each { v | check_last(v, place) } }
-        if(c.name == '&&' || c.name == '||') { check_last(c.args.last, place) }
+        if(c.name == '&&' || c.name == '||' || c.name == 'then') { check_last(c.args.last, place) }
     }
     check_ends(c, place)
 }

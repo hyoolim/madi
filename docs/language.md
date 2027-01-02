@@ -200,7 +200,7 @@ Nil ?? 5            # => 5
 - `/` always gives a `Float`. `//` and `%` round down, so a remainder is never negative when dividing by a positive number.
 - `<=>` gives a number below, equal to or above 0.
 - `&&`, `||` and `??` only run the right side if they need it, so it can depend on the left side, as in `!name.nil? && name.size > 0`.
-- Both sides of `&&` and `||` have to be `True` or `False`, and so is what they give. The right side is only looked at if it runs. For something else instead of `Nil`, write `name ?? 'nobody'`.
+- Both sides of `&&` and `||` have to be `True` or `False`, and so is what they give. The right side is only looked at if it runs. For something else instead of `Nil`, write `name ?? 'nobody'`, and to go on only if there's a value, [`name.then { n | n.upper }`](library.md#boolean-and-nil).
 - Comparisons can't be chained. Write `1 < x && x < 5`.
 - `==` is for whether both are equal. For whether they're the very same object, there's `a.same_object?(b)`.
 - `++` doesn't convert anything, so use `"It is {5}"` or `'It is ' ++ 5.to_string`.

@@ -132,6 +132,7 @@ label := { i : Item -> String | i.note }                    # label must give a 
 
 show := { i : Item | (i.note ?? '').size }                  # These are all fine
 show := { i : Item | i.note.nil? ? 0 ! { i.note.size } }
+show := { i : Item | i.note.then { n | n.size } }           # Gives Nil if there's no note
 show := { i : Item | if(i.note.nil?) { return(0) }; i.note.size }
 ```
 
@@ -268,7 +269,7 @@ This makes things clear:
 | A function that gives different kinds of things | `-> Integer` |
 | What's in a variable with a function | The types of its arguments, where the function is written |
 | A method that only types made from it have | The type itself needs one too, which can just `throw` |
-| What could be `Nil` | `?? 0`, `?? throw('...')`, or `if(!x.nil?) { ... }`, see [below](#what-could-be-nil) |
+| What could be `Nil` | `?? 0`, `?? throw('...')`, `x.then { v \| ... }`, or `if(!x.nil?) { ... }`, see [below](#what-could-be-nil) |
 
 Some things are still only checked while it runs: conditions of types such as `Integer.from(1, 9)`, dividing by zero, and what comes from outside. Those are errors with a line, as always.
 
@@ -287,7 +288,7 @@ first.madi:2: names.find(...) could be Nil. Say what to do then, as in ?? throw(
 first.madi didn't start, with 1 thing that isn't clear
 ```
 
-If there's something else to use then, write that after `??`. If it can't happen, `?? throw('no such tea')` says so, and the error says it too if it does. You don't have to write anything where the code already looked:
+If there's something else to use then, write that after `??`. If it can't happen, `?? throw('no such tea')` says so, and the error says it too if it does. To go on with a value only if it's there, write `teas.at(0).then { t | t.name }`, which [gives `Nil` if not](library.md#boolean-and-nil). You don't have to write anything where the code already looked:
 
 ```
 if(teas.size > 0) { teas.at(0).name }                             # So it has a first one

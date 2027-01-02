@@ -6,7 +6,7 @@
 # here, but only report_nil does both. The rest either answers a question or
 # keeps track of what was looked at.
 
-nil_name? := { name | strict? || has(program.nil_names, name) }
+nil_name? := { name | strict? || name == 'then' || has(program.nil_names, name) }
 
 # How messages call a value, and what it's known by. Nil for one that
 # isn't the same each time
@@ -21,6 +21,7 @@ source_of := { c |
     on ++ (c.kind == 'bare' ? '' ! '.') ++ c.name ++ (args.size == 0 ? '' ! { '(' ++ args.join(', ') ++ ')' })
 }
 name_of_value := { c |
+    if(c.kind == 'option') { return(c.name) }
     if(c.kind == 'dot' && !c.args.nil? && name?(c.name)) {
         on := source_of(c.on)
         if(!on.nil?) { return(source_of(c) ?? "{on}.{c.name}(...)") }
@@ -89,6 +90,7 @@ declared_nil? := { c, place, steps |
         all := program.methods.filter { m | m.at(0) == c.name }
         return(all.size > 0 && all.all? { m | nil_type?(m.at(3), m.at(1)) })
     }
+    if(then?(c)) { return(can_be_nil?(c.on, place) || ends_nil?(args.at(0))) }
     if(c.kind == 'dot') {
         if(!args.nil? || program.slots.contains?(c.name)) { return(False) }
         on := type_of(c.on, place)
@@ -111,6 +113,16 @@ declared_nil? := { c, place, steps |
     }
     args.nil? && d.values.size == 1 && declared_nil?(d.values.at(0).at(0), d.values.at(0).at(1), steps + 1)
 }
+# Whether what a block gives can be Nil, after what it looked at itself
+ends_nil? := { code |
+    if(code.kind != 'function' || code.body.size == 0) { return(False) }
+    before := program.checked
+    program.checked = code._retrieve('checked') ?? before
+    nil? := can_be_nil?(code.body.last, code.place)
+    program.checked = before
+    nil?
+}
+
 # A block can have variables with the same names as outside. One that
 # runs later finds what's in there by then
 entering := { c, later? |
@@ -206,6 +218,12 @@ sides_checked := { c, place |
         if(name == '?' || name == '&&') { return([[yes()], no(), 0]) }
         if(name == '||') { return([[no()], yes(), 0]) }
         if(name == '??') { return([[program.checked], adding(program.checked, strict? ? same_texts(c.on) ! texts_in([c.on])), 0]) }
+
+        # Its block only runs if there's something
+        if(then?(c)) {
+            if(strict? && args.at(0).kind == 'function') { args.at(0).takes.each { p | if(!p.name.nil?) { note_same(p.name, c.on, place) } } }
+            return([[adding(program.checked, strict? ? same_texts(c.on) ! texts_in([c.on]))], program.checked, 0])
+        }
         return(Nil)
     }
     if(c.kind != 'bare' || args.size < 2) { return(Nil) }
@@ -254,7 +272,7 @@ look_sides := { sides, args, place, look_one |
     if(!sides.at(1).nil?) { ends.push!([sides.at(1), Nil]) }
 
     # Mostly nobody learned anything
-    if(ends.all? { e | e.at(0).size == before.size }) { program.checked = before; return(Nil) }
+    if(ends.all? { e | e.at(0).same_object?(before) || e.at(0).size == before.size && before.all? { t | e.at(0).contains?(t) } }) { program.checked = before; return(Nil) }
     ends = ends.reject { e | e.at(1).nil? ? False ! { leaves?(e.at(1), place, 0) } } .map { e | e.at(0) }
     program.checked = ends.size == 0 ? before ! { ends.drop(1).reduce(ends.at(0)) { all, one | all.filter { t | one.contains?(t) } } }
 }

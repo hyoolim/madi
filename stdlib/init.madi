@@ -804,6 +804,7 @@ Map.extend {
 # N (nil) < Boolean
 Nil.extend {
     .nil? := True
+    .then := { block : Function | Nil }
     ._to_boolean := False
     .to_code := { | .to_string }
     .to_string := 'Nil'
@@ -922,6 +923,10 @@ Object.extend {
     .'??' := { other | .nil? ? other ! SELF }
     .'??*' := { other | SELF ?? other }
     .'-' += { other | .clone() -= other }
+
+    # Gives what the block makes of a value that's there. Nil has its own,
+    # which leaves the block out
+    .then := { block : Function | block(SELF) }
     .to := { to -> Range | Range.new(SELF, to) }
     ._to_boolean := True
     .to_code := { -> String | ._in_core? ? ._CLASS ! { '<<' ++ .to_string ++ '>>' } }

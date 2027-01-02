@@ -289,12 +289,23 @@ visit := { c, place, used? |
         # These only copy what's in there, or look at it
         copies? := has(only_copies, c.name) && !program.added.contains?(c.name)
         runs_now? := has(runs_plain, c.name) || has(only_one, c.name) || has(runs_block, c.name)
+        if(then?(c) && args.at(0).kind == 'function') { visit_code(args.at(0).body, args.at(0).place, True); args = [] }
         (copies? ? { args.reject { v | !variable(v, place).nil? } } ! args).each { v | visit_arg(v, place, runs_now? && !program.added.contains?(c.name)) }
+        if(then?(c)) { note_then(d, c) }
         return(Nil)
     }
     if(!c.on.nil?) { visit(c.on, place, True) }
     if(kind == 'bare' && args.size > 0) { visit_call(c, args, place); return(Nil) }
     visit_all(args, place)
+}
+
+# value.then { v | ... }, where v is the same value
+then? := { c | c.kind == 'dot' && c.name == 'then' && count_of(c.args) == 1 && !program.slots.contains?('then') }
+note_then := { d, c |
+    block := c.args.at(0)
+    if(d.nil? || block.kind != 'function' || block.takes.size != 1) { return(Nil) }
+    p := block.takes.at(0)
+    if(p.name.nil? || p.rest? || p.self?) { d.lost? = True } else { d.goes_to.push!(block.place.defs.at(p.name)) }
 }
 
 # The parser puts a side that's only a name into a block
@@ -539,7 +550,7 @@ note_block := { c |
     takes.each { i, p |
         if(p.type.nil? && p.parts.nil? && !p.name.nil?) { block.place.defs.at(p.name).from = [c.on, block.place.parent, name, i, takes.size] }
         if(!p.type.nil? && p.parts.nil? && !p.name.nil?) { block.place.defs.at(p.name).typed_from = [c.on, block.place.parent, name, i, takes.size] }
-        if(takes.size == 1 && !p.parts.nil?) { note_parts(c.on, p.parts, block.place) }
+        if(takes.size == 1 && !p.parts.nil?) { name == 'then' ? { note_taken(c.on, p.parts, block.place) } ! { note_parts(c.on, p.parts, block.place) } }
     }
 }
 
@@ -549,6 +560,13 @@ note_parts := { on, parts, place |
     if(on.args.any? { v | v.kind != 'list' || v.args.size != parts.size || v.args.any? { x | spread?(x) } }) { return(Nil) }
     parts.each { i, q |
         if(q.type.nil? && q.parts.nil? && !q.name.nil?) { place.defs.at(q.name).from = [on, place.parent, 'part', i, parts.size] }
+    }
+}
+
+# In pair.then { [a, b] | ... } they come from the list itself
+note_taken := { on, parts, place |
+    parts.each { q |
+        if(q.type.nil? && q.parts.nil? && !q.name.nil?) { place.defs.at(q.name).from = [on, place.parent, 'takes', 0, q.rest? ? 0 ! 1] }
     }
 }
 
@@ -568,7 +586,57 @@ note_reply := { c, place |
     p := block.takes.first
     if(p.type.nil? && p.parts.nil? && !p.name.nil? && !p.rest? && !p.self?) { block.place.defs.at(p.name).from = [c, place, 'fetch', 0, 1] }
 }
-type_from_items := { d | from := d.from; type_from(*from) }
+type_from_items := { d |
+    from := d.from
+    from.at(2) == 'then' ? { type_of_there(d) } ! { type_from(*from) }
+}
+
+# The v in value.then { v | ... }, which is never Nil. If it puts something into a list,
+# that's only followed for one in a variable, and one in a field checks it itself
+type_of_there := { d |
+    [on, place, _, _, count] := d.from
+    type := count == 1 && !program.slots.contains?('then') ? { type_of(on, place) } ! Nil
+    if(type.nil?) { return(Nil) }
+    if(only_nil?(type)) { return(nothing_yet) }
+    type = surely(type)
+    holds?(type) && !only_reads?(d) && variable(on, place).nil? && !in_field?(on, place) ? { with_item(type, Nil) } ! type
+}
+
+in_field? := { c, place |
+    if(!c.args.nil? || c.kind != 'self' && c.kind != 'dot') { return(False) }
+    owner := c.kind == 'self' ? { self_in(place) } ! { type_of(c.on, place) }
+    owner.nil? || owner.kind != 'record' ? False ! { owner.of.fields.contains?(c.name) }
+}
+
+# What value.then { v | ... } gives, which can be Nil if the value can
+type_of_then := { on, c, place |
+    if(only_nil?(on)) { return(on) }
+    block := c.args.at(0)
+    found := block.kind == 'function' ? { result_of_body(block) } ! { result_from(block, call_of_then(on, c), place) }
+    on.loose? ? { loosen(found) } ! found
+}
+
+# The same as a call of the function that it gets, as in text.then(@parse)
+call_of_then := { on, c |
+    value := on.loose? ? { Option { name = name_of_value(c.on); is = surely(on); line = c.line } } ! c.on
+    Callee { name = c.args.at(0).name ?? 'then'; args = [value]; line = c.line }
+}
+check_then := { c, on, place |
+    block := c.args.at(0)
+    if(block.kind == 'function') {
+        if(!takes_count?(block, 1)) { report(c.line, "then gives its block the value, so the block has to take one argument, as in .then \{ value | ... }"); return(Nil) }
+        p := params_for(block.takes, 1).at(0)
+        if(!p.type.nil? && !p.rest? && !on.nil? && !only_nil?(on)) {
+            value := call_of_then(on, c).args.at(0)
+            problem := misfit(value, place, p.type, block.place.parent)
+            problem.nil? ? { must_fit(value, place, p.type, block.place.parent, c.line) } ! { report(c.line, "{p.name} of this block must be {problem}") }
+        }
+    } else if(block.kind == 'get' && !on.nil?) {
+        d := variable(block, place)
+        if(!d.nil? && !only_nil?(on)) { if(d.values.size > 0 && d.values.all? { v | v.at(0).kind == 'function' }) { check_call(call_of_then(on, c), place) } }
+    }
+}
+
 type_from := { code, place, name, i, count |
     if(name == 'catch') { return(a(Error)) }
     if(name == 'fetch') { return(a(live_value('Web').at(0).Reply)) }

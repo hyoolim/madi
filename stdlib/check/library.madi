@@ -169,6 +169,7 @@ in_link := Map.new([
     ['read_line', ['input', 'gets']]
     ['throw', ['raise', 'panic', 'error']]
     ['catch', ['rescue', 'except']]
+    ['then', ['let', 'and_then', 'andThen', 'if_present', 'ifPresent', 'if_some']]
     ['??', ['|||']]
     ['URL', ['Address', 'Url', 'URI']]
     ['try', ['once', 'begin']]

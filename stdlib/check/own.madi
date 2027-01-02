@@ -49,8 +49,12 @@ whole? := { c, place, what, steps |
     d := variable(c, place)
     if(d.nil?) { return(False) }
     if(!what.def.nil?) { if(d.same_object?(what.def)) { return(True) } }
+    if(there?(d)) { return(whole?(d.from.at(0), d.from.at(1), what, steps + 1)) }
     !d.param? && d.values.size > 0 && d.values.all? { v | !v.at(0).nil? && whole?(v.at(0), v.at(1), what, steps + 1) }
 }
+
+# The v in value.then { v | ... }
+there? := { d | d.param? && !d.from.nil? ? { d.from.at(2) == 'then' } ! False }
 
 # What's in the field of an object, if it's one: its type and where that is
 field_in := { c, place, what |
@@ -101,6 +105,7 @@ part? := { c, place, what, steps |
     }
     d := variable(c, place)
     if(d.nil?) { return(False) }
+    if(there?(d)) { return(part?(d.from.at(0), d.from.at(1), what, steps + 1)) }
     if(d.param?) {
 
         # What each and the like go through

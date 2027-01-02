@@ -32,6 +32,7 @@ Everything has these.
 | `same_object?(other)` | Whether both are the very same object, so that a change to one is a change to the other. Two lists with the same items are equal, but not the same object |
 | `in?(list)` | Whether it's in the list |
 | `nil?` | `True` only for `Nil` |
+| `then { value \| ... }` | Runs the block with the value and gives what that gives, or `Nil` without running it [if there's no value](#boolean-and-nil) |
 | `to(other)` | A [Range](#range) |
 | `to_string`, `to_code` | Text to show, and text that looks like code. In something that has itself, such as two records that have each other, it's `...` the second time |
 
@@ -41,7 +42,27 @@ The name of its type and what else is inside come from [`Mirror.of(value)`](scop
 
 `True`, `False` and `Nil`. They have `not?` and `to_string`. `Nil` doesn't have `not?`. `Boolean.read(text)` reads `true`, `false`, `yes` and `no`.
 
-`value ?? other` gives `other` if the value is `Nil`.
+`value ?? other` gives `other` if the value is `Nil`. `then` is for the opposite. It runs its block with the value if there is one, and gives `Nil` if not:
+
+```madi
+Address := type { city : String }
+Customer := type { address : Address? }
+ann := Customer { address = Address { city = 'Ulm' } }
+bo := Customer { }
+ann.address.then { a | a.city.upper }               # => 'ULM'
+bo.address.then { a | a.city.upper }                # => Nil
+bo.address.then { a | a.city } ?? 'unknown'         # => 'unknown'
+'a-b'.index_of('-').then { i | i + 1 }              # => 2
+['12', 'x'].map { t | t.to_integer.then { n | n * 2 } }  # => [24, Nil]
+```
+
+- There can be several in a row, as in `order.customer.then { c | c.address }.then { a | a.city }`. The first one that's `Nil` ends it.
+- It also takes a function, as in `name.then(@greet)`.
+- Only `Nil` leaves the block out. `False`, `0` and `''` are values like any others.
+- [`madi check`](check.md#values-that-can-be-nil) knows that the block never gets `Nil`, and that the result can be `Nil` if the value can.
+- To only do something and not use the result, `if(!name.nil?) { ... }` is as good.
+
+A type of yours with its own `then` has that instead, as with any other method that everything has.
 
 ## Number
 

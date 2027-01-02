@@ -607,6 +607,7 @@ look_dot := { c, place, at |
         }
     }
     if(name == '+=' && (args.nil?.not?)) { if(args.any? { v | v.kind == 'function' }) { return(Nil) } }
+    if(then?(c) && program.round > 1) { check_then(c, on, place) }
     check_member(c, on, name, place)
 }
 look_dot_args := { c, place, at, on |
