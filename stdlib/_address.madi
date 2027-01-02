@@ -4,7 +4,7 @@
 # It says no to what programs don't agree on, such as a \ or a name in front of
 # the site, as in https://good.com@bad.com. Whoever checks an address and
 # whoever opens it have to mean the same site.
-Usual_ports := Map.new([['http', 80], ['https', 443], ['ws', 80], ['wss', 443]])
+Usual_ports := ['http': 80, 'https': 443, 'ws': 80, 'wss': 443]
 Scheme := 'a-z0-9+.-'.to_character_set
 Host := 'a-z0-9._-'.to_character_set
 Host_in_numbers := '0-9a-f:.'.to_character_set

@@ -121,6 +121,7 @@ madi_instr_t *madi_instr_copy(madi_instr_t *first, madi_instr_t *end) {
         copy->v = i->v;
         copy->word = i->word;
         copy->opts = i->opts;
+        copy->items = i->items;
         copy->original = i->original != NULL ? i->original : i;
         copy->prev = last;
 
@@ -431,7 +432,7 @@ void madi_instr_print(madi_instr_t *self) {
         printf("]");
         break;
     case MADI_INSTR_TYPE_LIST:
-        printf("[");
+        printf(self->items == MADI_ITEMS_KEYED ? "[: " : "[");
         madi_instr_print(MADI_INSTR(self->v));
         printf("]");
         break;

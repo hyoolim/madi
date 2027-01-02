@@ -205,7 +205,7 @@ check 'show nothing' 1 show
 has 'Usage: madi show' err
 check 'show a folder' 1 show .
 has 'madi show takes a file, and not a folder' err
-echo 'gibo 24' >odd.gibo
+echo 'gibo 25' >odd.gibo
 check 'show something else' 1 show odd.gibo
 has 'odd.gibo: The recording is not complete' err
 check 'show too much' 1 show shop-linux.gibo 2 shop.madi shop.madi
@@ -332,7 +332,7 @@ rm -f live
 name='record the last part'
 has 'Refused buy. Broken rule: some left' err
 has 'Keeping more than the last minutes for now. Cannot save while something waits' err
-has 'gibo 24' long.gibo
+has 'gibo 25' long.gibo
 has 'last 0.002' long.gibo
 [ -f long.gibo.new ] && fail "$name: left a file"
 steps=$(grep -c '^click' long.gibo)
@@ -513,7 +513,7 @@ on('coupon') { total -= 5 }
 on('say') { text | print(text) }
 always('nobody gets money') { total >= 0 }
 EOF
-{ printf 'gibo 24\nprogram till.madi\nseed 5\ncode\n'; sed 's/^/    /' till.madi; } >till.gibo
+{ printf 'gibo 25\nprogram till.madi\nseed 5\ncode\n'; sed 's/^/    /' till.madi; } >till.gibo
 printf 'start 1\nclick 2 say=hi\n> hi\nclick 3 tea\nclick 4 coupon\nclick 5 say=bye\n> bye\nclick 6 tea\nend 7\n' >>till.gibo
 check 'shorten a recording' 0 shorten till.gibo
 printf 'Broken rule: nobody gets money\n    click coupon\n  madi replay till-short.gibo\n\n' | cmp -s - out || fail "$name: something else"
@@ -539,7 +539,7 @@ on('say') { text | if(text == 'ahcom'.reverse) { rate = 90 } }
 never('rate of 0') { rate == 0 }
 never('rate of 90') { rate == 90 }
 EOF
-{ printf 'gibo 24\nprogram rates.madi\nseed 5\ncode\n'; sed 's/^/    /' rates.madi; } >monday.gibo
+{ printf 'gibo 25\nprogram rates.madi\nseed 5\ncode\n'; sed 's/^/    /' rates.madi; } >monday.gibo
 printf 'start 1\nclick 2 ask\nask 1 GET https://example.com/rate\nreply 3 1 200\n    content-type: text/plain\n    \n    rate=0\nclick 4 say=mocha\nend 7\n' >>monday.gibo
 check 'try without the recording' 0 try --seed 1 --count 100 rates.madi
 for tried in 'rates.madi monday.gibo' monday.gibo; do
@@ -675,9 +675,9 @@ is "raise.madi:1: Error: oh no\n    @ raise.madi 1: throw('oh no')\n"
 
 # Showing two records that have each other would go on forever
 printf '%s\n' "T := type { name : String; up : Object? }" "a := T { name = 'a' }" "a.up = T { name = 'b'; up = a }" \
-    'f := { x, y | throw("no") }' 'f(Map.new([[1, []]]), a)' >each_other.madi
+    'f := { x, y | throw("no") }' 'f([1: []], a)' >each_other.madi
 check 'records that have each other' 1 each_other.madi
-is "each_other.madi:4: Error: no\n    @ each_other.madi 4: throw('no')\n    @ each_other.madi 5: f(Map.new([[1, []]]), T { name = 'a'; up = T { name = 'b'; up = T { name = 'a'...)\n"
+is "each_other.madi:4: Error: no\n    @ each_other.madi 4: throw('no')\n    @ each_other.madi 5: f([1: []], T { name = 'a'; up = T { name = 'b'; up = T { name = 'a'; up = T { ...)\n"
 echo 'use("raise")' >other.madi
 check 'an error in another file' 1 other.madi
 is "raise.madi:1: Error: oh no\n    @ raise.madi 1: throw('oh no')\n    @ other.madi 1: use('raise')\n"
@@ -1183,7 +1183,7 @@ always("some left") { shop.count > 0 }
 EOF
 cat >app/shop/stock.madi <<'EOF'
 needs(on)
-stock := Map.new([['tea', 3]])
+stock := ['tea': 3]
 count := { | stock.at('tea') }
 buy! := { | stock.set!('tea', count - 1); log! }
 Add := action { n : Integer }

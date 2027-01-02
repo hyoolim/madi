@@ -163,7 +163,7 @@ Tester.new('JSON').do {
     Shape := type { v : Object?; .new := { v | self { v = v } }; to_json := { | [1, .v] } }
     .test('to_json of an object', JSON.write(Shape.new(4)), '[1,4]')
     no_text := { v | catch { e | e.message }; JSON.write(v) }
-    .test('names that are not text', no_text(Map.new([[1, 2]])), 'Names in JSON have to be text, not 1')
+    .test('names that are not text', no_text([1: 2]), 'Names in JSON have to be text, not 1')
     .test('an object', no_text(RandomNumberGenerator.new), 'Cannot write a RandomNumberGenerator as JSON')
     .test('empty ones and numbers', JSON.write([[], Map.new, '', 0.0, -1.5, 1e21]), '[[],{},"",0.0,-1.5,1e21]')
 

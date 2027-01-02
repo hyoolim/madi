@@ -23,9 +23,9 @@ with_postgres := { answers, block |
 }
 ask := { answer | with_postgres([answer]) { db | db.first(Map, 'select').pairs } }
 log_in := { ...answers | fake.with_server(fake.in_turn(...answers)) { port | error { Postgres.open("postgres://me:pw@127.0.0.1:{port}").run('x') } } }
-types := Map.new([
-    ['a', '12'], ['b', '-9223372036854775808'], ['c', '9223372036854775808'], ['d', 'x'], ['e', 't'], ['f', Nil], ['g', 'a\\134'], ['h', '-Infinity'], ['i', '{}']
-])
+types := [
+    'a': '12', 'b': '-9223372036854775808', 'c': '9223372036854775808', 'd': 'x', 'e': 't', 'f': Nil, 'g': 'a\\134', 'h': '-Infinity', 'i': '{}'
+]
 all := columns(types.keys.sort, [20, 20, 20, 20, 16, 16, 17, 701, 1007]) ++ row(types.keys.sort.map { k | types.at(k) }) ++ done('SELECT 1')
 Tester.new('Postgres').do {
     .test('values', ask(all), [['a', 12], ['b', -9223372036854775807 - 1], ['c', '9223372036854775808'], ['d', 'x'], ['e', True], ['f', Nil], ['g', 'a\\134'], ['h', -Float.infinity], ['i', []]])

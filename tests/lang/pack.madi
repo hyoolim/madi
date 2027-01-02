@@ -21,7 +21,7 @@ Tester.new('Gzip and Zip').do {
     .test('too big', attempt { Gzip.read(Gzip.write('teas'), 3) }, "Cannot read this as gzip: what's in it is bigger than allowed. A number after it says how many bytes are fine")
 
     # Zip
-    files := Map.new([['teas/green.txt', text], ['마디.txt', ''], ['a.txt', 'a']])
+    files := ['teas/green.txt': text, '마디.txt': '', 'a.txt': 'a']
     zip := Zip.write(files)
     .test('zip', Zip.read(zip), files)
     .test('order', Zip.read(zip).keys, files.keys)
@@ -32,13 +32,13 @@ Tester.new('Gzip and Zip').do {
     .test('most of all files', attempt { Zip.read(zip, text.bytes.size) }, "Cannot read 'a.txt' in this zip: what's in it is bigger than allowed. A number after it says how many bytes are fine")
     ['../a', 'a/../b', '/a', 'C:\\a', '..\\a', ''].each { name |
         out := "'{name}' in a zip leads out of the folder that it's unpacked to"
-        .test('writing ' ++ name, attempt { Zip.write(Map.new([[name, 'a']])) }, out)
+        .test('writing ' ++ name, attempt { Zip.write([name: 'a']) }, out)
     }
-    .test('dots in a name', Zip.read(Zip.write(Map.new([['a..b', 'a']]))).keys, ['a..b'])
+    .test('dots in a name', Zip.read(Zip.write(['a..b': 'a'])).keys, ['a..b'])
 
     # Written by someone else, with a name of the same length
-    .test('reading a bad name', attempt { Zip.read(Zip.write(Map.new([['ab/tea', 'a']])).replace('ab/tea', '../tea')) }, "'../tea' in a zip leads out of the folder that it's unpacked to")
-    .test('twice', attempt { Zip.read(Zip.write(Map.new([['tea1', 'a'], ['tea2', 'b']])).replace('tea2', 'tea1')) }, "There are two files with the name 'tea1' in this zip")
-    .test('other content', attempt { Zip.read(Zip.write(Map.new([['a', 'green']])).replace('green', 'black')) }, "Cannot read 'a' in this zip: it's broken")
-    .test('not text', attempt { Zip.write(Map.new([['a', 1]])) }, 'Zip.write needs a map with the name of each file and the text in it')
+    .test('reading a bad name', attempt { Zip.read(Zip.write(['ab/tea': 'a']).replace('ab/tea', '../tea')) }, "'../tea' in a zip leads out of the folder that it's unpacked to")
+    .test('twice', attempt { Zip.read(Zip.write(['tea1': 'a', 'tea2': 'b']).replace('tea2', 'tea1')) }, "There are two files with the name 'tea1' in this zip")
+    .test('other content', attempt { Zip.read(Zip.write(['a': 'green']).replace('green', 'black')) }, "Cannot read 'a' in this zip: it's broken")
+    .test('not text', attempt { Zip.write(['a': 1]) }, 'Zip.write needs a map with the name of each file and the text in it')
 } .finish

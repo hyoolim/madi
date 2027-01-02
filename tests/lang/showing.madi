@@ -16,11 +16,11 @@ Tester.new('Showing').do {
     .test('as text', list.to_string, '1 (...)  ')
     .test('joined', list.join(','), '1,1 (...)  ')
     .test('in a text', "{list}", '1 (...)  ')
-    map := Map.new([['k', list]])
+    map := ['k': list]
     map.set!('m', map)
-    .test('a map in itself', map.to_code, "Map.new([['k', [1, [...]]], ['m', Map.new(...)]])")
+    .test('a map in itself', map.to_code, "['k': [1, [...]], 'm': [...]]")
     .test('a map as text', map.to_string, map.to_code)
-    .test('a map in a list', [Map.new([[1, 2]])].to_string, 'Map.new([[1, 2]]) ')
+    .test('a map in a list', [[1: 2]].to_string, '[1: 2] ')
 
     # Twice isn't the same as in itself
     c := T { name = 'c' }

@@ -79,7 +79,6 @@ Tester.new('Check calls').do {
     .test('too few in a list', one('f := { [a, b] | a }; f([1])'), '[a, b] in f must be a List with 2 items, not 1 item')
     .test('no list', one('f := { [a, b] | a }; f(5)'), '[a, b] in f must be a List, not 5')
     .test('at least', one('f := { [a, ...b] | a }; f([])'), '[a, ...b] in f must be a List with at least 1 item, not 0 items')
-    .test('a type in a list', one('f := { [a : Integer, b] | a }; f(["x", 1])'), "a in f must be an Integer, not 'x'")
     .test('many of what is no list', check("Tea := type \{ n : Integer }\nprint(...5)\nprint(...'ab')\nprint(...Nil)\nprint(...Tea \{ n = 1 })\nx : List? = Nil\nprint(...x)"), [
         '2: ... needs a List after it, not an Integer'
         '3: ... needs a List after it, not a String'

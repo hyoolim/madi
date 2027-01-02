@@ -27,10 +27,10 @@ never('charged twice') \{ charges.size > 1 }
 10      if(sum > 5) \{ charges.push!(sum) }       # charges = [] → [7], sum = 7
 11  }
 12  never('charged twice') \{ charges.size > 1 }  # charges = [7] => False")
-    .test('an action', run.inside(1).line(4).at(0).values, Map.new([['a', 'Add { cents = 4 }']]))
+    .test('an action', run.inside(1).line(4).at(0).values, ['a': 'Add { cents = 4 }'])
     .test('each time through a loop', run.inside(3).line(8).map { r | r.at('sum') }, ['4', '7'])
     .test('before and after', run.inside(3).line(8).map { r | r.values.at('sum') }, ['0', '4'])
-    .test('only what changed', run.inside(3).line(8).last.changed, Map.new([['sum', '7']]))
+    .test('only what changed', run.inside(3).line(8).last.changed, ['sum': '7'])
     .test('a rule that broke', run.inside(4).to_string.lines.last, 'Broken rule: charged twice')
     .test('a refused step happens anyway', run_of(code, steps ++ "refused charged twice\n", 110).inside(4).line(10).last.at('charges'), '[7, 7]')
     .test('other code', run.with_code(code.replace('+=', '-=')).inside(3).line(8).last.at('sum'), '-7')
@@ -51,7 +51,7 @@ on('go') \{
 }
 ", "click 101 go\n", 110)
     .test('calls with and without a default', with_default.inside(1).line(4).map { r | r.at('sum') }, ['3', '6', '6'])
-    .test('a list taken apart', with_default.inside(1).line(10).at(0).changed, Map.new([['first', '1'], ['second', '2'], ['others', '[3, 4]']]))
+    .test('a list taken apart', with_default.inside(1).line(10).at(0).changed, ['first': '1', 'second': '2', 'others': '[3, 4]'])
     .test('no such step', fails { run.inside(5) }, 'There are 4 steps, so there is no step 5')
     .test('the past stays the same', run.charges, [7, 7])
 
@@ -70,7 +70,7 @@ on('go') \{
 click 1 of 1: 'go'
 
 3  on('go') \{ n = 0 }  # n = 2 → 0")
-    .test('timers and steps in one list', ticks.inside(1).line(3).last.values, Map.new([['n', '2']]))
+    .test('timers and steps in one list', ticks.inside(1).line(3).last.values, ['n': '2'])
 
     # It ends there, and the lines before it are the ones to look at
     broken := run_of("on('go') \{\n    n := 4\n    throw('no')\n}\n", "click 101 go\nclick 102 go\n", 103)
@@ -127,7 +127,7 @@ while(low <= high) \{
     .test('no value at the end', fails { run.last_value('chargs') }, 'shop.madi has no variable chargs. Did you mean charges?')
     .test('a function at the end', fails { typed.last_value('add') }, 'add is a function or a type, so it has no value to follow. It has: n')
     lines_of := { code, name | run_of(code ++ "\n", '', 101).last_value(name) }
-    .test('a map at the end', lines_of("m := Map.new([['a', [1]], ['b', 'x']])", 'm'), "a = [1]\nb = 'x'")
+    .test('a map at the end', lines_of("m := ['a': [1], 'b': 'x']", 'm'), "a = [1]\nb = 'x'")
     .test('a record at the end', lines_of('P := type { x : Integer; y : String }; p := P { x = 1; y = "b" }', 'p'), "x = 1\ny = 'b'")
     .test('an empty list at the end', lines_of('l := []', 'l'), '[]')
 

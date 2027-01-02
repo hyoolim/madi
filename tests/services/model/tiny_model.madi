@@ -58,7 +58,7 @@ make_model := { |
     square := [size, size]
     table := [size, tokens.size]
     tensors := [
-        ['token_embd.weight', [table, 0.to(tokens.size - 1).map { i | row_of(size, Map.new([[i, 1]])) } .join]], ['blk.0.attn_norm.weight', same([size], 1)]
+        ['token_embd.weight', [table, 0.to(tokens.size - 1).map { i | row_of(size, [i: 1]) } .join]], ['blk.0.attn_norm.weight', same([size], 1)]
         ['blk.0.attn_q.weight', same(square, 0)], ['blk.0.attn_k.weight', same(square, 0)], ['blk.0.attn_v.weight', same(square, 0)]
         ['blk.0.attn_output.weight', same(square, 0)], ['blk.0.ffn_norm.weight', same([size], 1)], ['blk.0.ffn_gate.weight', same([size, 32], 0)]
         ['blk.0.ffn_down.weight', same([32, size], 0)], ['blk.0.ffn_up.weight', same([size, 32], 0)], ['output_norm.weight', same([size], 1)]

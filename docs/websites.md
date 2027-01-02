@@ -24,7 +24,7 @@ This is `teas.madi`:
 
 ```madi teas.madi
 Order := type { count : Integer.from(1, 9) = 1; gift : Boolean }
-stock := Map.new([['green', 5], ['chai', 3]])
+stock := ['green': 5, 'chai': 3]
 
 on(Get('/')) {
     page {
@@ -306,8 +306,8 @@ Apple wants a secret that's [signed with your key](library.md#tokens-for-google-
 apple := LoginService {
     address = 'https://appleid.apple.com'; id = 'com.example.teas'; scope = 'openid email'; more = [['response_mode', 'form_post']]
     secret = secret('APPLE_KEY').jwt(
-        Map.new([['iss', 'TEAM123456'], ['iat', now], ['exp', now + 150.d.seconds], ['aud', 'https://appleid.apple.com'], ['sub', 'com.example.teas']])
-        Map.new([['kid', 'KEY1234567']])
+        ['iss': 'TEAM123456', 'iat': now, 'exp': now + 150.d.seconds, 'aud': 'https://appleid.apple.com', 'sub': 'com.example.teas']
+        ['kid': 'KEY1234567']
     )
 }
 ```
@@ -381,7 +381,7 @@ What a block did before it waited stays, if something goes wrong after that.
 
 ```madi orders.madi
 Order := type { count : Integer.from(1, 9) = 1 }
-stock := Map.new([['green', 5], ['chai', 3]])
+stock := ['green': 5, 'chai': 3]
 
 on(Get('/teas')) { json(stock) }
 on(Post('/teas/{name}'), Order) { order, r |

@@ -38,14 +38,14 @@ notes.set('count', count)
 on('add') { count = count + 1; notes.set('count', count); notes.get('count') }
 on('look') { print(notes.get('count')) }
 on('bad') { catch { e | print(e.message, ' ', e.code) }; notes.break }
-on('odd') { notes.set('odd', [String.from_bytes([255, 0]), 'inf'.to_number, Map.new([['$a', 1.0]])]); print(notes.get('odd')) }
+on('odd') { notes.set('odd', [String.from_bytes([255, 0]), 'inf'.to_number, ['$a': 1.0]]); print(notes.get('odd')) }
 never('too many') { notes.get('count') > 2 }
 END
 name='record'
 printf 'add\nlook\nbad\nodd\nadd\nadd\nlook\n' | notes record --service "notes=notes://$dir/data" shop.madi || fail
 has 'Refused add. Broken rule: too many' err
 has '{"count":2' data
-has 'gibo 24' shop.gibo
+has 'gibo 25' shop.gibo
 has 'service notes notes' shop.gibo
 has_not "$dir" shop.gibo
 has 'failed notes ["break"]' shop.gibo

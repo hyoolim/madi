@@ -48,7 +48,7 @@ expect_error('no tea') { Container.start(small) { c | name = c.name; throw('no t
 expect(none?(name), True)
 
 # Two at once, with files and variables, until stop!
-tea := small.with { files = Map.new([['/etc/tea', "chai\n"]]); environment = Map.new([['CUP', 'a b']]) }
+tea := small.with { files = ['/etc/tea': "chai\n"]; environment = ['CUP': 'a b'] }
 a := Container~start(tea)
 b := Container~start(small)
 expect(a.name == b.name, False)
@@ -85,7 +85,7 @@ expect_error('Nothing listens on port 6379') {
 
 # What Docker says
 expect_error('Cannot download localhost:1/tea:1: ') { Container.start(Container { image = 'localhost:1/tea:1' }) }
-expect_error('Could not find the file /no') { Container.start(small.with { files = Map.new([['/no/where/tea', '']]) }) }
+expect_error('Could not find the file /no') { Container.start(small.with { files = ['/no/where/tea': ''] }) }
 expect_error('the name of an image') { Container { image = '--privileged' } }
 
 # However the program ends, nothing stays

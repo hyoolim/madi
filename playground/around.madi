@@ -209,10 +209,10 @@ make_around := { steps, was, now, from, other?, moves? |
 }
 
 # What it says below the code. The page puts how long it took in between
-Endings := Map.new([
-    ['same', ', and everything came out as recorded']
-    ['differs', '. Some words on the page are different from when you recorded it']
-])
+Endings := [
+    'same': ', and everything came out as recorded'
+    'differs': '. Some words on the page are different from when you recorded it'
+]
 said := { count, now, changed?, end, elsewhere |
     [
         "Replayed {count} {count == 1 ? 'step' ! 'steps'}{changed? ? ' in both versions' ! ''}"

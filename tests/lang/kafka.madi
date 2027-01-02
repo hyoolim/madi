@@ -15,13 +15,13 @@ list := { ...items | n(4, items.size) ++ items.join }
 with_answers := { changes, block | with_login('', changes, @block) }
 with_login := { login, changes, block |
     here := 0
-    answers := Map.new([
+    answers := [
         # Itself as the only server, and a topic with one part
-        [3, list(n(4, 1) ++ text('127.0.0.1') ++ 'PORT' ++ n(2, -1)) ++ n(4, 1) ++ list(n(2, 0) ++ text('teas') ++ n(1, 0) ++ list(n(2, 0) ++ n(4, 0) ++ n(4, 1) ++ list() ++ list()))]
-        [2, place_of(0, 0)], [0, sent(0)], [1, fetched(0, '')]
-        [10, n(2, 0) ++ n(4, 1) ++ text('127.0.0.1') ++ 'PORT'], [11, joined(0)], [14, n(2, 0) ++ data(n(2, 0) ++ list(text('teas') ++ list(n(4, 0))) ++ n(4, 0))], [12, n(2, 0)], [13, n(2, 0)]
-        [9, list(text('teas') ++ list(n(4, 0) ++ n(8, 0) ++ text('') ++ n(2, 0)))], [8, list(text('teas') ++ list(n(4, 0) ++ n(2, 0)))]
-    ])
+        3: list(n(4, 1) ++ text('127.0.0.1') ++ 'PORT' ++ n(2, -1)) ++ n(4, 1) ++ list(n(2, 0) ++ text('teas') ++ n(1, 0) ++ list(n(2, 0) ++ n(4, 0) ++ n(4, 1) ++ list() ++ list()))
+        2: place_of(0, 0), 0: sent(0), 1: fetched(0, '')
+        10: n(2, 0) ++ n(4, 1) ++ text('127.0.0.1') ++ 'PORT', 11: joined(0), 14: n(2, 0) ++ data(n(2, 0) ++ list(text('teas') ++ list(n(4, 0))) ++ n(4, 0)), 12: n(2, 0), 13: n(2, 0)
+        9: list(text('teas') ++ list(n(4, 0) ++ n(8, 0) ++ text('') ++ n(2, 0))), 8: list(text('teas') ++ list(n(4, 0) ++ n(2, 0)))
+    ]
     changes.each { kind, answer | answers.set!(kind, answer) }
     answer := { request |
         in := Bytes.reader(request)
@@ -61,7 +61,7 @@ record := { key, value | one := bytes(0, 0, 0) ++ small(Bytes.size(key)) ++ key 
 tea := { place, about, writer | batch(place, about, writer, record('', 'tea' ++ place.to_string), 2) }
 
 read_all := { answer |
-    with_answers(Map.new([[1, [answer, fetched(0, '')]]])) { shop |
+    with_answers([1: [answer, fetched(0, '')]]) { shop |
         teas := shop.listen_from_start('teas')
         found := []
         loop { m := teas.next(0.s); if(m.nil?) { break }; found.push!(m) }
@@ -85,15 +85,15 @@ Tester.new('Kafka').do {
     .test('a given up one', texts(fetched(0, tea(0, 16, 7) ++ tea(1, 16, 8) ++ end(2, 0) ++ tea(3, 16, 7), n(8, 7) ++ n(8, 0))), ['tea1', 'tea3'])
 
     # Places that are gone, servers that change, and what it doesn't allow
-    .test('deleted meanwhile', with_answers(Map.new([[1, [fetched(1, ''), fetched(0, tea(5, 0, -1)), fetched(0, '')]], [2, [place_of(0, 0), place_of(0, 5)]]])) { shop | shop.listen_from_start('teas').next(1.s).place }, 5)
-    .test('another leader', with_answers(Map.new([[1, [fetched(6, ''), fetched(0, tea(0, 0, -1)), fetched(0, '')]]])) { shop | shop.listen('teas').next(2.s).text }, 'tea0')
+    .test('deleted meanwhile', with_answers([1: [fetched(1, ''), fetched(0, tea(5, 0, -1)), fetched(0, '')], 2: [place_of(0, 0), place_of(0, 5)]]) { shop | shop.listen_from_start('teas').next(1.s).place }, 5)
+    .test('another leader', with_answers([1: [fetched(6, ''), fetched(0, tea(0, 0, -1)), fetched(0, '')]]) { shop | shop.listen('teas').next(2.s).text }, 'tea0')
     .test('not allowed', error { texts(fetched(29, '')) }, 'This user may not use the topic: teas')
-    .test('no place', error { with_answers(Map.new([[2, place_of(29, 0)]])) { shop | shop.listen('teas') } }, 'This user may not use the topic: teas')
-    .test('another leader for sending', with_answers(Map.new([[0, [sent(6), sent(0)]]])) { shop | error { shop.send('teas', 1) } }, 'no error')
-    .test('too big', with_answers(Map.new([[0, sent(10)]])) { shop | error { shop.send('teas', 1) } }, 'The message is bigger than Kafka allows: teas')
-    .test('an unknown error', with_answers(Map.new([[0, sent(77)]])) { shop | error { shop.send('teas', 1) } }, 'Kafka said no with error 77: teas')
-    .test('a topic to come', with_answers(Map.new([[3, [topics(5, 'teas'), topics(29, 'teas')]]])) { shop | error { shop.send('teas', 1) } }, 'This user may not use the topic: teas')
-    .test('no such server', with_answers(Map.new([[3, list() ++ n(4, 1) ++ list(n(2, 0) ++ text('teas') ++ n(1, 0) ++ list(n(2, 9) ++ n(4, 0) ++ n(4, 3) ++ list(n(4, 1)) ++ list()))]])) { shop | error { shop.send('teas', 1) } }, 'Kafka has no server 3 now')
+    .test('no place', error { with_answers([2: place_of(29, 0)]) { shop | shop.listen('teas') } }, 'This user may not use the topic: teas')
+    .test('another leader for sending', with_answers([0: [sent(6), sent(0)]]) { shop | error { shop.send('teas', 1) } }, 'no error')
+    .test('too big', with_answers([0: sent(10)]) { shop | error { shop.send('teas', 1) } }, 'The message is bigger than Kafka allows: teas')
+    .test('an unknown error', with_answers([0: sent(77)]) { shop | error { shop.send('teas', 1) } }, 'Kafka said no with error 77: teas')
+    .test('a topic to come', with_answers([3: [topics(5, 'teas'), topics(29, 'teas')]]) { shop | error { shop.send('teas', 1) } }, 'This user may not use the topic: teas')
+    .test('no such server', with_answers([3: list() ++ n(4, 1) ++ list(n(2, 0) ++ text('teas') ++ n(1, 0) ++ list(n(2, 9) ++ n(4, 0) ++ n(4, 3) ++ list(n(4, 1)) ++ list()))]) { shop | error { shop.send('teas', 1) } }, 'Kafka has no server 3 now')
 
     # Groups
     with_group := { changes, block | with_answers(Map.new([[1, [fetched(0, tea(0, 0, -1)), fetched(0, '')]]] ++ changes)) { shop | block(shop.listen_as('us', 'teas')) } }

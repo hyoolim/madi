@@ -574,6 +574,11 @@ static READTOKENFUNC(readtoken_op) {
     }
     if (!is_digit(CHARCURR(self)) && ISNOTCURR(self, "{}[]();`'\"")) { // Spaces and words come before this
         CHARNEXT(self);
+
+        // Like in ['tea':-3]
+        if (CHARAT(self, self->text_at - 1) == ':' && ISCURR(self, "-+!~@"))
+            return OP;
+
         CHARNEXTUNTIL(self, WS ALNUM "{}[]();,`'\".");
         return OP;
     }
@@ -853,6 +858,10 @@ static READFUNC(readpad) {
         if (is_text(MADI_SEQ_DATA(tok), "*idle*#"))
             self->allows_idle = true;
 
+        // See allow_types there
+        if (is_text(MADI_SEQ_DATA(tok), "*types*#"))
+            self->allows_types = true;
+
         return 1;
     }
     return 0;
@@ -1117,10 +1126,10 @@ static noreturn void raise_group(madi_parser_t *self) {
 static madi_instr_t *getexprs(madi_parser_t *self, bool is_group) {
     madi_instr_t *first, *last, *expr;
 
-    bool was_result = self->is_result, was_header = self->is_header;
+    bool was_result = self->is_result, was_header = self->is_header, was_item = self->is_item;
     int arrow_line = self->arrow_line;
 
-    self->is_result = self->is_header = false;
+    self->is_result = self->is_header = self->is_item = false;
     first = last = madi_instr_new_empty(self);
 
     while (is_group ? readexpr(self) : readitem(self)) {
@@ -1149,7 +1158,96 @@ static madi_instr_t *getexprs(madi_parser_t *self, bool is_group) {
     self->is_result = was_result;
     self->is_header = was_header;
     self->arrow_line = arrow_line;
+    self->is_item = was_item;
     return cut_before(first->next);
+}
+
+static noreturn void raise_more(madi_parser_t *self) {
+    madi_vm_raise_cstr(MADI_VM, "... is for lists. To add another map, write ['tea': 3].add_all!(more)");
+}
+
+// What's in [ ]: the items of a list, or each key and its value as in ['tea': 3, 'cake': 5]
+static void read_items(madi_parser_t *self, madi_instr_t *list) {
+    madi_instr_t *first = madi_instr_new_empty(self), *last = first;
+    bool was_result = self->is_result, was_header = self->is_header, was_item = self->is_item;
+    int arrow_line = self->arrow_line;
+
+    self->is_result = self->is_header = self->is_item = false;
+
+    while (readpad(self)) {
+    }
+
+    self->is_item = !self->allows_types;
+
+    // [:] is an empty map
+    if (self->is_item && is_next(self, OP, ":")) {
+        getnexttoken(self, OP);
+
+        while (readpad(self)) {
+        }
+
+        if (VEC_COUNT(self->token_types) > 0 && (token_type_t)(intptr_t)vec_ptr_get(self->token_types, 0) != VEC_END)
+            madi_vm_raise_cstr(MADI_VM, "There's no key before the :, as in ['tea': 3]. An empty map is [:]");
+
+        list->items = MADI_ITEMS_KEYED;
+
+    } else {
+        while (readitem(self)) {
+            madi_instr_t *item = vec_ptr_pop(self->words);
+            bool has_key = self->is_item && !self->is_terminated && is_next(self, OP, ":");
+            enum madi_items items = has_key ? MADI_ITEMS_KEYED : MADI_ITEMS_PLAIN;
+
+            if (last == first)
+                list->items = items;
+            else if (list->items != items)
+                list->items = MADI_ITEMS_MIXED;
+
+            link_next(last, item);
+            last = get_last(item);
+
+            if (has_key && is_many(last))
+                list->items = MADI_ITEMS_MIXED;
+
+            if (!self->is_terminated && getnexttoken(self, RESULT) != NULL)
+                madi_vm_raise_cstr(MADI_VM, "After a key comes a :, as in ['tea': 3, 'cake': 5]");
+
+            if (has_key) {
+                getnexttoken(self, OP);
+
+                while (readpad(self)) {
+                }
+
+                if (is_next(self, OP, "..."))
+                    raise_more(self);
+
+                if (!readexpr(self))
+                    madi_vm_raise_cstr(MADI_VM, "There's no value after the :, as in ['tea': 3]");
+
+                item = vec_ptr_pop(self->words);
+                link_next(last, item);
+                last = get_last(item);
+
+                if (!self->is_terminated && is_next(self, OP, ":"))
+                    madi_vm_raise_cstr(MADI_VM, "A key in [ ] has one value, as in ['tea': 3, 'cake': 5]");
+            }
+
+            // After a new line, the next one doesn't need a comma
+            if (self->is_terminated)
+                continue;
+
+            if (getnexttoken(self, TERMINATOR) != NULL)
+                raise_semicolon(self, self->line);
+
+            if (getnexttoken(self, COMMA) == NULL)
+                break;
+        }
+    }
+
+    self->is_result = was_result;
+    self->is_header = was_header;
+    self->is_item = was_item;
+    self->arrow_line = arrow_line;
+    list->v = MADI_OBJ(cut_before(first->next));
 }
 
 // When the end is missing, the start says more about where the mistake is
@@ -1279,7 +1377,7 @@ static READFUNC(readlist) {
         madi_instr_t *list = madi_instr_new(self);
 
         list->type = MADI_INSTR_TYPE_LIST;
-        list->v = MADI_OBJ(getexprs(self, false));
+        read_items(self, list);
         vec_ptr_push(self->words, list);
 
         if (getnexttoken(self, VEC_END) != NULL)
@@ -1375,13 +1473,14 @@ static READFUNC(readfunc) {
         int start_at = self->token_at;
         madi_instr_t *first, *last, *expr = NULL, *sig_def = NULL, *result_def = NULL;
         bool has_sep = false, was_result = self->is_result, was_header = self->is_header, was_shape = self->is_shape;
+        bool was_item = self->is_item;
         int arrow_line = self->arrow_line, func_line = self->func_line;
         char part = 0;
 
         // The lines with the first of each. Which one is wrong is only known at the | or the end
         int comma = 0, semicolon = 0, many = 0, statement_at = -1;
 
-        self->is_result = false;
+        self->is_result = self->is_item = false;
         self->is_header = true;
         self->is_shape = self->is_next_shape;
         self->is_next_shape = false;
@@ -1482,6 +1581,7 @@ static READFUNC(readfunc) {
         self->is_shape = was_shape;
         self->func_line = func_line;
         self->arrow_line = arrow_line;
+        self->is_item = was_item;
         first = madi_instr_new_func(self, cut_before(first->next));
         MADI_LFUNC(first->v)->cf.sig_def = sig_def;
         MADI_LFUNC(first->v)->cf.result_def = result_def;
@@ -1538,8 +1638,36 @@ static bool is_in_type(madi_parser_t *self) {
     return false;
 }
 
+// Like in x ? 'a' : 'b'. A ! would have taken the ? already
+static void check_choice(madi_parser_t *self) {
+    for (int i = self->ops_length; i < VEC_COUNT(self->ops); i++) {
+        if (is_text(MADI_SEQ_DATA(MADI_INSTR(VEC_AT_PTR(self->ops, i))->v), "?"))
+            madi_vm_raise_cstr(MADI_VM, "Write ! and not : between the two sides, as in x > 5 ? 'a' ! 'b'");
+    }
+}
+
+// Like in { 'tea': 3 }, since a text has no type
+static void check_text_type(madi_parser_t *self, madi_str_t *sign) {
+    madi_instr_t *before = vec_ptr_peek(self->words);
+
+    if (before->type != MADI_INSTR_TYPE_STR || before->next != NULL || self->allows_types ||
+        !is_text(MADI_SEQ_DATA(sign), ":"))
+        return;
+
+    check_choice(self);
+
+    if (VEC_COUNT(self->ops) == self->ops_length)
+        madi_vm_raise_cstr(MADI_VM, "A map is in [ ], as in ['tea': 3, 'cake': 5]. What's in { } is a function");
+}
+
 // msg chain - receiver + receiver
 static READFUNC(readop) {
+    // This one comes after a key
+    if (self->is_item && is_next(self, OP, ":")) {
+        check_choice(self);
+        return 0;
+    }
+
     madi_str_t *tok = getnexttoken(self, OP);
 
     if (tok == NULL)
@@ -1574,6 +1702,8 @@ static READFUNC(readop) {
 
         if (may_hide)
             vec_slice(MADI_SEQ_DATA(tok), 0, -1);
+
+        check_text_type(self, tok);
 
         madi_instr_t *op = madi_instr_new_message(self, tok);
 
@@ -1967,10 +2097,10 @@ static madi_instr_t *read_value(madi_parser_t *self, int line) {
     if (next != NULL && vec_str_get(MADI_SEQ_DATA(next), 0) == '\\')
         madi_vm_raise_cstr(MADI_VM, message);
 
-    bool was_header = self->is_header;
+    bool was_header = self->is_header, was_item = self->is_item;
 
     self->next_part = IN_TEXT;
-    self->is_header = false;
+    self->is_header = self->is_item = false;
 
     if (!readexpr(self)) {
         go_to_start(self, line);
@@ -1978,6 +2108,7 @@ static madi_instr_t *read_value(madi_parser_t *self, int line) {
     }
 
     self->is_header = was_header;
+    self->is_item = was_item;
 
     madi_instr_t *value = vec_ptr_pop(self->words), *last = get_last(value);
 
@@ -2180,6 +2311,8 @@ static void start(madi_parser_t *self, const madi_str_t *text) {
     vec_clear(self->name_lines);
     self->problems = NULL;
     self->allows_idle = false;
+    self->allows_types = false;
+    self->is_item = false;
     self->idle = NULL;
     self->ops_length = 0;
     self->expr_at = 0;
@@ -2818,6 +2951,23 @@ static noreturn void raise_param(madi_parser_t *self, madi_instr_t *at, const ch
     madi_vm_raise_cstr(MADI_VM, message);
 }
 
+static noreturn void raise_item_type(madi_parser_t *self, madi_instr_t *at) {
+    raise_param(self, at, "Items can't have a type here. Inside [ ], : is for maps");
+}
+
+// A list that's taken apart, or the lists in it
+static void check_item_types(madi_parser_t *self, madi_instr_t *first) {
+    for (madi_instr_t *i = first; i != NULL; i = i->next) {
+        if (i->type != MADI_INSTR_TYPE_LIST)
+            continue;
+
+        if (i->items != MADI_ITEMS_PLAIN)
+            raise_item_type(self, i);
+
+        check_item_types(self, MADI_INSTR(i->v));
+    }
+}
+
 static void check_item_params(madi_parser_t *self, madi_instr_t *first) {
     for (madi_instr_t *i = first; i != NULL; i = i->next) {
         if (i->type == MADI_INSTR_TYPE_LIST)
@@ -3098,6 +3248,32 @@ static void name_rest(madi_parser_t *self, madi_instr_t *it) {
     }
 }
 
+static void check_items(madi_parser_t *self, madi_instr_t *list) {
+    madi_instr_t *next = MADI_HAS_OPTION(list->opts, MADI_INSTR_IS_END) ? NULL : list->next;
+
+    // [name : String, sum] := line
+    if (next != NULL && next->type == MADI_INSTR_TYPE_APPLY_MSG && is_text(MADI_SEQ_DATA(next->v), ":=")) {
+        if (list->items != MADI_ITEMS_PLAIN)
+            raise_item_type(self, list);
+
+        check_item_types(self, MADI_INSTR(list->v));
+    }
+
+    if (list->items == MADI_ITEMS_MIXED) {
+        for (madi_instr_t *it = MADI_INSTR(list->v); it != NULL; it = it->next) {
+            if (is_many(it)) {
+                self->line = it->line;
+                raise_more(self);
+            }
+        }
+
+        raise_param(self,
+                    list,
+                    "What's in [ ] is either a list or a map, so either all of it has keys, as in "
+                    "['tea': 3, 'cake': 5], or nothing does");
+    }
+}
+
 static madi_instr_t *applymacros(madi_parser_t *self, madi_instr_t *it) {
     madi_instr_t *first = it;
 
@@ -3105,12 +3281,16 @@ static madi_instr_t *applymacros(madi_parser_t *self, madi_instr_t *it) {
 
     for (; it != NULL; it = it->next) {
         if (it->type == MADI_INSTR_TYPE_FUNC) {
+            check_item_types(self, MADI_LFUNC(it->v)->cf.sig_def);
             MADI_LFUNC(it->v)->cf.sig_def = applymacros(self, MADI_LFUNC(it->v)->cf.sig_def);
             name_rest(self, MADI_LFUNC(it->v)->cf.sig_def);
             MADI_LFUNC(it->v)->first = applymacros(self, MADI_LFUNC(it->v)->first);
             make_cases(self, MADI_LFUNC(it->v));
 
         } else if (it->type == MADI_INSTR_TYPE_APPLY || it->type == MADI_INSTR_TYPE_LIST) {
+            if (it->type == MADI_INSTR_TYPE_LIST)
+                check_items(self, it);
+
             it->v = MADI_OBJ(applymacros(self, MADI_INSTR(it->v)));
 
             if (it->type == MADI_INSTR_TYPE_APPLY && it->v != NULL && it->prev != NULL &&

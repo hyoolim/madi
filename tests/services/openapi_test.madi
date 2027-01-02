@@ -30,7 +30,7 @@ Directory.temporary { folder |
         qdrant.create_collection('teas', Qdrant.CreateCollection { vectors = Qdrant.VectorParams { size = 2; distance = 'Cosine' } })
         expect(qdrant.get_collection('teas').result.config.params.vectors.distance, 'Cosine')
         points := [[1, 'Sencha', 1, 0.1], [2, 'Assam', -1, 0.5], [3, 'Gyokuro', 1, 0.2]].map { [id, name, x, y] |
-            Qdrant.PointStruct { id = id; vector = [x, y]; payload = Map.new([['name', name], ['green', x > 0]]) }
+            Qdrant.PointStruct { id = id; vector = [x, y]; payload = ['name': name, 'green': x > 0] }
         }
         added := qdrant.upsert_points('teas', Qdrant.UpsertPoints { wait = True; body = Qdrant.PointsList { points = points } })
         expect(added.result.status, 'completed')

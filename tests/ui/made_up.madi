@@ -29,7 +29,7 @@ whole := { r : Recipe |
 }
 
 in_json := { found : List -> String |
-    JSON.write(Map.new([['meals', found.size == 0 ? Nil ! { found.map { parts | Map.new(parts) } }]]))
+    JSON.write(['meals': found.size == 0 ? Nil ! { found.map { parts | Map.new(parts) } }])
 }
 
 # What it says for a kind, for the id of one, and for some letters in the name

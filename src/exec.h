@@ -688,6 +688,26 @@ static madi_scope_t *exec(madi_vm_t *vm, madi_scope_t *entry, struct madi_unit *
             NEXT;
         }
 
+        // A map with its keys, such as ['tea': 3]
+        case OP_KEYED: {
+            val_t *from = f->base + f->unit->reg_count + o->a;
+
+            // run waits for a key that's a call, and says what's wrong with others
+            for (val_t *i = from; i < sp; i += 2) {
+                if (!MADI_IS_DIRECT(*i) && !madi_map_is_key(MADI_OBJ(*i)))
+                    LEAVE(STATE_ITEMS);
+            }
+
+            madi_map_t *map = madi_map_new(vm);
+
+            for (val_t *i = from; i < sp; i += 2)
+                madi_map_set(map, box(vm, &i[0]), box(vm, &i[1]));
+
+            sp = from;
+            *sp++ = (val_t)map;
+            NEXT;
+        }
+
         case OP_PUSH:
             if (o->push != NULL && !MADI_IS_DIRECT(sp[-2]) && o->view == MADI_OBJ(sp[-2])->o.view &&
                 o->found_version == vm->lookup_version && o->slot->value.obj == MADI_OBJ(o->push) &&

@@ -49,6 +49,9 @@ Part := type {
 
     # Whether it's the ? right after a type, like in List(Integer)?
     maybe? : Boolean = False
+
+    # Whether it's the : after a key, like in ['tea': 3]
+    after_key? : Boolean = False
 }
 comment? := { part | part.kind == 'comment' }
 long_comment? := { part | comment?(part) && (part.text.starts_with?('#*')) }
@@ -66,6 +69,108 @@ parts_of := { code -> List |
     found.at(0)
 }
 
+# Where each bracket ends, by where it starts
+ends_of := { parts -> Map |
+    ends := Map.new
+    open := []
+    parts.each { i, [kind, text] |
+        if(kind == 'close') { ends.set!(open.pop!, i) }
+        if(kind == 'open' || kind == 'text' || (kind == 'more' && text.ends_with?('{'))) { open.push!(i) }
+    }
+    ends
+}
+space? := { part | part.at(0) == 'space' }
+ends_line? := { part | part.at(0) == 'space' && !part.at(1).index_of(line_end).nil? }
+
+# Writes Map.new([['tea', 3], ['cake', 5]]) as ['tea': 3, 'cake': 5] if all
+# of it is there as pairs
+shorten_maps := { code -> String |
+    if(!code.contains?('Map.new(')) { return(code) }
+    found := Madi._parts(code)
+    if(!found.at(2).nil?) { return(code) }
+    parts := found.at(0)
+    ends := ends_of(parts)
+    texts := parts.map { part | part.at(1) }
+    0.to(parts.size - 5).each { i |
+        if(texts.slice(i, 4) == ['Map', '.', 'new', '('] && (i == 0 || !dots.contains?(texts.at(i - 1)))) {
+            changes := shorter_map(parts, ends, i + 3)
+            if(!changes.nil?) {
+                i.to(i + 3).each { at | texts.set!(at, '') }
+                changes.each { [at, text] | texts.set!(at, text) }
+            }
+        }
+    }
+    texts.join
+}
+
+# What to write instead of some of the parts, or Nil if it has to stay. The
+# ( is at start
+shorter_map := { parts, ends, start |
+    last := ends.at(start)
+    changes := [[last, '']]
+
+    # Without the spaces around the list, which could end a line
+    from := start + 1
+    while(space?(parts.at(from))) { changes.push!([from, '']); from += 1 }
+    to := last - 1
+    while(space?(parts.at(to))) { changes.push!([to, '']); to -= 1 }
+    if(parts.at(from).at(1) != '[' || ends.at(from) != to) { return(Nil) }
+    at := from + 1
+    done? := True
+    empty? := True
+    while(at < to) {
+        part := parts.at(at)
+        if(part.at(1) == '[' && done?) {
+            inside := shorter_pair(parts, ends, at)
+            if(inside.nil?) { return(Nil) }
+            changes ++= inside
+            at = ends.at(at)
+            done? = False
+            empty? = False
+        } else if(part.at(1) == ',' || ends_line?(part)) {
+            done? = True
+        } else if(!space?(part) && part.at(0) != 'comment') { return(Nil) }
+        at += 1
+    }
+    if(empty?) {
+        if(parts.slice(from, to - from).any? { part | part.at(0) == 'comment' }) { return(Nil) }
+        (from + 1).to(to - 1).each { i | changes.push!([i, '']) }
+        changes.push!([from, '[:'])
+    }
+    changes
+}
+
+# The same for ['tea', 3], which starts there
+shorter_pair := { parts, ends, start |
+    last := ends.at(start)
+    comma := Nil
+    at := start + 1
+    while(at < last) {
+        [kind, text] := parts.at(at)
+        if(kind == 'next') {
+            if(text != ',' || !comma.nil?) { return(Nil) }
+            comma = at
+        }
+        if(kind == 'comment' || (kind == 'sign' && text.starts_with?(':'))) { return(Nil) }
+        at = ends.at(at, at) + 1
+    }
+    if(comma.nil?) { return(Nil) }
+    changes := [[start, ''], [comma, ':'], [last, '']]
+
+    # Of the key and the value
+    [[start + 1, comma - 1], [comma + 1, last - 1]].each { [from, to] |
+        while(from <= to && space?(parts.at(from))) { changes.push!([from, from > comma ? ' ' ! '']); from += 1 }
+        while(from <= to && space?(parts.at(to))) { changes.push!([to, '']); to -= 1 }
+        if(from > to) { return(Nil) }
+        if(['*', '...'].contains?(parts.at(from).at(1)) || parts.at(to).at(1).ends_with?('...')) { return(Nil) }
+        while(from < to) {
+            if(ends_line?(parts.at(from))) { return(Nil) }
+            from = ends.at(from, from) + 1
+        }
+    }
+    changes
+}
+
 # Gives all parts except for spaces
 read := { found -> List |
     parts := []
@@ -77,6 +182,9 @@ read := { found -> List |
 
     # The same for whether it's after a : or ->, where a type is
     in_type := [False]
+
+    # The same for whether it's a [
+    in_list := [False]
 
     # Whether a line ended since the last code
     line_over? := False
@@ -104,10 +212,12 @@ read := { found -> List |
             } else {
                 if(kind == 'close') {
                     in_type.pop!
+                    in_list.pop!
                     if(in_text.pop!) { kind = 'end' }
                 }
                 if(new? || kind == 'next' || kind == 'bar' || (kind == 'sign' && text.ends_with?('='))) { in_type.set!(-1, False) }
-                if(kind == 'arrow' || (kind == 'sign' && [':', '|', '->'].contains?(text))) { in_type.set!(-1, True) }
+                after_key? := kind == 'sign' && text == ':' && in_list.last
+                if(kind == 'arrow' || (kind == 'sign' && [':', '|', '->'].contains?(text) && !after_key?)) { in_type.set!(-1, True) }
 
                 # Right before the end of an argument it can't be a condition, as in Map(String, List(Integer)?)
                 next := found.at(i + 1)
@@ -123,11 +233,13 @@ read := { found -> List |
                     further? = further?
                     unary? = kind == 'sign' && (needs_value? || new?)
                     maybe? = maybe?
+                    after_key? = after_key?
                 }
                 parts.push!(part)
                 if(opens?(part)) {
                     in_text.push!(kind != 'open')
                     in_type.push!(False)
+                    in_list.push!(text == '[')
                 }
                 needs_value? = opens?(part) || (!maybe? && ['sign', 'arrow', 'bar', 'next'].contains?(kind))
                 line_over? = False
@@ -163,7 +275,7 @@ has_space? := { before, part -> Boolean |
     # A ` name goes on until a space or a bracket
     symbol? := before.text.starts_with?('`')
     if(comment?(before) || (comment?(part))) { return(True) }
-    if(part.kind == 'end' || (part.kind == 'more') || (part.maybe?)) { return(False) }
+    if(part.kind == 'end' || (part.kind == 'more') || part.maybe? || part.after_key?) { return(False) }
     if(part.kind == 'next') { return(symbol? && (part.text == ',')) }
     if(opens?(before) && (before.kind != 'open' || (before.text != '{'))) { return(False) }
     if(part.kind == 'close') { return(part.text == '}') }
@@ -519,6 +631,7 @@ Format.extend {
         code = OldCode.rename_library(code, code, False)
         code = OldCode.rename_self(code, code, False)
         code = OldCode.renew_rest(code)
+        code = shorten_maps(code)
         found := parts_of(code)
         parts := move_first(split_arguments(move_dots(read(found))))
         if(parts.size == 0) { return('') }

@@ -1,9 +1,9 @@
 # The same questions for MySQL, for an old one, and for MariaDB, which don't do everything in the same way
-environment := Map.new([['MYSQL_ROOT_PASSWORD', 'test'], ['MYSQL_DATABASE', 'test'], ['MARIADB_ROOT_PASSWORD', 'test'], ['MARIADB_DATABASE', 'test']])
+environment := ['MYSQL_ROOT_PASSWORD': 'test', 'MYSQL_DATABASE': 'test', 'MARIADB_ROOT_PASSWORD': 'test', 'MARIADB_DATABASE': 'test']
 server := Container~start(Container.mysql)
 mariadb := Container~start(Container.mysql.with { image = 'mariadb:11'; ready = ['healthcheck.sh', '--connect', '--innodb_initialized']; args = ['--disable-ssl'] })
 Tea := type { id : Integer?; name : String; price : Decimal; day : Date?; tags : List(String); extra : Map?; at : Time?; hot : Boolean }
-chai := Tea { name = 'Chai'; price = 4.5.decimal; day = Date.new(2026, 1, 2); tags = ['hot', 'a "b" \\ c,d']; extra = Map.new([['a', [1, Nil]]]); at = Time.read('2026-01-02T03:04:05.25+09:00'); hot = True }
+chai := Tea { name = 'Chai'; price = 4.5.decimal; day = Date.new(2026, 1, 2); tags = ['hot', 'a "b" \\ c,d']; extra = ['a': [1, Nil]]; at = Time.read('2026-01-02T03:04:05.25+09:00'); hot = True }
 ask_all := { address, maria? |
     db := MySQL.open(address)
     expect(db.to_string, 'MySQL')
@@ -25,7 +25,7 @@ ask_all := { address, maria? |
     expect(db.first(String, 'select at from teas where id = ?', 1), '2026-01-01T18:04:05.25Z')
     expect(db.all(Integer, 'select id from teas where at = ?', chai.at), [1])
     expect(db.first(Tea, 'select * from teas where name = ?', 'Mate'), Nil)
-    expect(db.add('test.teas', Map.new([['name', 'Mate'], ['price', 3], ['tags', []]])), 2)
+    expect(db.add('test.teas', ['name': 'Mate', 'price': 3, 'tags': []]), 2)
     changed := db.run('update teas set price = price + ?', 0.5.decimal)
     expect([changed.rows, changed.id], [2, Nil])
 
@@ -33,9 +33,9 @@ ask_all := { address, maria? |
     expect(db.run('update teas set price = 5 where id = 1').rows, 1)
     expect(db.run('update teas set price = 5 where id = ?', 1).rows, 1)
     expect(db.run('delete from teas where id = ?', 2).rows, 1)
-    expect(db.add('numbers', Map.new([['k', 'a'], ['v', 1]])), Nil)
+    expect(db.add('numbers', ['k': 'a', 'v': 1]), Nil)
     db.run('create table `odd ``name` (id int auto_increment primary key, day date)')
-    expect([db.add('odd `name', Map.new), db.add('odd `name', Map.new([['day', Date.new(2026, 1, 2)]]))], [1, 2])
+    expect([db.add('odd `name', Map.new), db.add('odd `name', ['day': Date.new(2026, 1, 2)])], [1, 2])
 
     # Once as text and once as numbers
     db.run("
@@ -86,7 +86,7 @@ ask_all := { address, maria? |
     expect(db.all(Integer, 'select 1 from numbers where v = ?', 77), [])
 
     # What it says no to, and that it goes on after that
-    e := expect_error('Duplicate entry') { db.add('numbers', Map.new([['k', 'a'], ['v', 1]])) }
+    e := expect_error('Duplicate entry') { db.add('numbers', ['k': 'a', 'v': 1]) }
     expect([e.is?(MySQL.Refused), e.code], [True, 1062])
     expect(expect_error('SQL syntax') { db.run('selec 1') } .code, 1064)
     expect(expect_error('SQL syntax') { db.run('selec ?', 1) } .code, 1064)
@@ -214,7 +214,7 @@ certificates := use('certificates')
 certificates.with_certificate { file, key, certificate |
     old := Container.start(Container.mysql.with {
         image = 'mysql:5.6'
-        files = Map.new([['/srv/key.pem', key], ['/srv/ca.pem', certificate]])
+        files = ['/srv/key.pem': key, '/srv/ca.pem': certificate]
         args = ['sh', '-c', 'cp /srv/*.pem /tmp && chown mysql /tmp/*.pem && exec docker-entrypoint.sh mysqld --ssl-key=/tmp/key.pem --ssl-cert=/tmp/ca.pem --default-authentication-plugin=sha256_password']
     })
     old.read(['mysql', '-uroot', '-ptest', '-e', "create user guest identified with mysql_native_password; set old_passwords = 0; set password for guest = password('test')"])

@@ -21,7 +21,7 @@ Tester.new('Lists taken apart').do {
     Point := type { .new := { [x, y] | self { x = x; y = y } }; x : Integer; y : Integer }
     .test('in new', Point.new([1, 2]).y, 2)
     seen := []
-    Map.new([['a', 1]]).pairs.each { [k, v] | seen.push!(k ++ v.to_string) }
+    ['a': 1].pairs.each { [k, v] | seen.push!(k ++ v.to_string) }
     .test('pairs', seen, ['a1'])
 
     # It has to have as many items
@@ -36,11 +36,6 @@ Tester.new('Lists taken apart').do {
     nothing := { [a, b] | 1 }
     .test('nothing is defined by one that does not fit', error { nothing([1]); a }, '[a, b] in nothing must be a List with 2 items, not 1 item')
 
-    # Types
-    typed := { [name : String, sum : Number?] | sum }
-    .test('types', [typed(['a', 1]), typed(['a', Nil])], [1, Nil])
-    .test('wrong type', error { typed([5, 1]) }, 'name in typed must be a String, not 5')
-
     # Picking a case
     total := { [] | 0 }
     total += { [n, ...more] | n + total(more) }
@@ -48,14 +43,13 @@ Tester.new('Lists taken apart').do {
     kind := { [a, b] | 'two' }
     kind += { l : List | 'list' }
     kind += { [a, ...more] | 'some' }
-    kind += { [a : 0, b] | 'zero and one' }
     kind += { x | 'other' }
     kind += { [a] | 'one' }
-    .test('cases', [[1, 2], [], [1, 2, 3], [0, 1], [0, 1, 2], 5, [1]].map { v | kind(v) }, ['two', 'list', 'some', 'zero and one', 'some', 'other', 'one'])
+    .test('cases', [[1, 2], [], [1, 2, 3], [0, 1, 2], 5, [1]].map { v | kind(v) }, ['two', 'list', 'some', 'some', 'other', 'one'])
     .test('no case', error { total(5) }, 'No case of total takes these arguments')
 
     # What a function says about itself
-    .test('signature', @typed.signature.map { s | [s.name, s.check == List] }, [['_', True]])
+    .test('signature', @show.signature.map { s | [s.name, s.check == List] }, [['_', True]])
     .test('how many arguments', [@kind.functions.map { f : Function | f.minimum_argument_size } .unique, @first.maximum_argument_size], [[1], 1])
 
     # Mistakes
@@ -78,13 +72,13 @@ Tester.new('Lists taken apart').do {
     .test('the rest as a field', [crate.teas, crate.fill_all!(5, 6), crate.teas], [[1, 2], 5, [6]])
     .test('no name', parsed('{ [1, a] | 1 }'), 'An argument needs a name. A case for one value looks like { x : 1 | ... }')
     .test('two types', parsed('{ a : A : B | 1 }'), 'An argument needs a type or a value after :')
-    .test('unknown type', parsed('{ [a : Zork] | 1 }'), 'Cannot find Zork to check argument a')
+    .test('a type in a list', ['{ [a : Number] | 1 }', '{ [a, b : 0] | 1 }', '{ x, [a, [b : Number?], ...c] | 1 }', '{ [a : Number] := [1] | 1 }'].map { code | parsed(code) } .unique, ["Items can't have a type here. Inside [ ], : is for maps"])
     .test('a word of a language', error { Language.new { top := word { has(dish) }; dish := word { [a, b] | } } } .contains?('dish needs a name for each argument'), True)
 
-    # The fields of a record are checked early here too
+    # The fields of a record are checked early
     Bee := type { x : Number }
     Bee { x = 1 }
-    .test('no such field', parsed('{ [b : Bee, c] | b.zork }'), 'Bee has no zork. It has x')
+    .test('no such field', parsed('{ b : Bee | b.zork }'), 'Bee has no zork. It has x')
     .test('another one with the same name', parsed('{ b : Bee | { [b, c] | b.zork } }'), 'no error')
     .finish
 }

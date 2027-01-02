@@ -415,8 +415,8 @@ find_far_dots := { code, found |
                 if(kind == 'sign' && !needs_value?) {
                     if(dots.contains?(text)) {
                         if(spaced? && signs.last && !['}', '`'].any? { c | before.at(1).starts_with?(c) }) { far = text }
-                    } else if(text != ':') {
-                        signs.set!(-1, !text.ends_with?('=') || compares_with.contains?(text))
+                    } else {
+                        signs.set!(-1, text != ':' && !text.ends_with?('=') || compares_with.contains?(text))
                     }
                 }
                 if(kind == 'next' || kind == 'bar') { signs.set!(-1, False) }

@@ -48,65 +48,65 @@ logic := ['&&', '||', '|||']
 # What makes fields and not variables in its { }
 makers := ['type', 'action', 'word', 'extend', 'read_only']
 old_dots := ['.>', '@>', '~>']
-kinds := Map.new([['(', 'open'], ['[', 'open'], ['{', 'open'], [')', 'close'], [']', 'close'], ['}', 'close'],
-    [',', 'next'], [';', 'next'], ['|', 'next'], ['---', 'next'], ['->', 'arrow']])
+kinds := ['(': 'open', '[': 'open', '{': 'open', ')': 'close', ']': 'close', '}': 'close',
+    ',': 'next', ';': 'next', '|': 'next', '---': 'next', '->': 'arrow']
 
 # What the library called these, and what it does now
-new_names := Map.new([
-    ['Address', 'URL']
-    ['dirNamed', 'directory_named']
-    ['directoryNamed', 'directory_named']
-    ['endsWith', 'ends_with?']
-    ['fileNamed', 'file_named']
-    ['filesWithExt', 'files_with_extension']
-    ['filesWithExtension', 'files_with_extension']
-    ['justifyCenter', 'center']
-    ['justifyLeft', 'pad_end']
-    ['justifyRight', 'pad_start']
-    ['nextFloat', 'next_float']
-    ['nextInteger', 'next_integer']
-    ['raise', 'throw']
-    ['readAll', 'read_all']
-    ['readBytes', 'read_bytes']
-    ['readLine', 'read_line']
-    ['readUntil', 'read_until']
-    ['rescue', 'catch']
-    ['startsWith', 'starts_with?']
-    ['toCharacterSet', 'to_character_set']
-    ['toCode', 'to_code']
-    ['toInteger', 'to_integer']
-    ['toList', 'to_list']
-    ['toNumber', 'to_number']
-    ['toString', 'to_string']
-    ['trimLeft', 'trim_start']
-    ['trimLeft!', 'trim_start!']
-    ['trimRight', 'trim_end']
-    ['trimRight!', 'trim_end!']
-    ['writeLine', 'print']
-])
+new_names := [
+    'Address': 'URL'
+    'dirNamed': 'directory_named'
+    'directoryNamed': 'directory_named'
+    'endsWith': 'ends_with?'
+    'fileNamed': 'file_named'
+    'filesWithExt': 'files_with_extension'
+    'filesWithExtension': 'files_with_extension'
+    'justifyCenter': 'center'
+    'justifyLeft': 'pad_end'
+    'justifyRight': 'pad_start'
+    'nextFloat': 'next_float'
+    'nextInteger': 'next_integer'
+    'raise': 'throw'
+    'readAll': 'read_all'
+    'readBytes': 'read_bytes'
+    'readLine': 'read_line'
+    'readUntil': 'read_until'
+    'rescue': 'catch'
+    'startsWith': 'starts_with?'
+    'toCharacterSet': 'to_character_set'
+    'toCode': 'to_code'
+    'toInteger': 'to_integer'
+    'toList': 'to_list'
+    'toNumber': 'to_number'
+    'toString': 'to_string'
+    'trimLeft': 'trim_start'
+    'trimLeft!': 'trim_start!'
+    'trimRight': 'trim_end'
+    'trimRight!': 'trim_end!'
+    'writeLine': 'print'
+]
 
 # Programs have these for themselves as well, such as a field called
 # position. So they're only the ones of the library after a dot and with
 # an argument
-new_calls := Map.new([
-    ['group', 'group_by']
-    ['has?', 'contains?']
-    ['inside?', 'subset?']
-    ['keep', 'filter']
-    ['limit', 'take']
-    ['limit!', 'take!']
-    ['offset', 'drop']
-    ['offset!', 'drop!']
-    ['position', 'index_of']
-    ['shared', 'intersection']
-])
+new_calls := [
+    'group': 'group_by'
+    'has?': 'contains?'
+    'inside?': 'subset?'
+    'keep': 'filter'
+    'limit': 'take'
+    'limit!': 'take!'
+    'offset': 'drop'
+    'offset!': 'drop!'
+    'position': 'index_of'
+    'shared': 'intersection'
+]
 
 # Same, but without an argument
-new_methods := Map.new([['cap', 'capitalize'], ['cap!', 'capitalize!'], ['lc', 'lower'], ['lc!', 'lower!'], ['uc', 'upper'], ['uc!', 'upper!']])
+new_methods := ['cap': 'capitalize', 'cap!': 'capitalize!', 'lc': 'lower', 'lc!': 'lower!', 'uc': 'upper', 'uc!': 'upper!']
 
 # What had two names. Only the one that says more is left, or that most languages have
-short_names := Map.new([['ancestor?', 'is?'], ['dir_named', 'directory_named'], ['dirs', 'directories'], ['files_with_ext', 'files_with_extension']])
-new_signs := Map.new([['|||', '??'], ['|||*', '??*']])
+short_names := ['ancestor?': 'is?', 'dir_named': 'directory_named', 'dirs': 'directories', 'files_with_ext': 'files_with_extension']
+new_signs := ['|||': '??', '|||*': '??*']
 
 # Functions that the code makes
 makes? := { code, name | [' := {', ' += {', ' : Function'].any? { s | code.contains?(name ++ s) } }
@@ -872,7 +872,7 @@ OldCode.extend {
     .hide_breaks := { code : String -> String |
         catch { | code }
         if(!code.contains?('break')) { return(code) }
-        names := Map.new([['break', '_break'], ['loop', '_loop']])
+        names := ['break': '_break', 'loop': '_loop']
         .rename(code) { name, after_dot?, at | after_dot? ? Nil ! { names.at(name) } }
     }
 
@@ -1335,6 +1335,38 @@ OldCode.extend {
                 needs_value? = ['open', 'text', 'next'].contains?(kind)
                 last = text
                 last_start = from
+            }
+        }
+        replace(code, changes)
+    }
+
+    # Up to a gibo 24 what a list was taken apart into could have types, as in
+    # [name : String, sum] := line. Inside [ ] that's how a map has its keys
+    # now, and after #*types*# it means what it did
+    .allow_types := { code : String -> String |
+        catch { | code }
+        reader := .reader(code, True)
+        changes := []
+
+        # Whether each bracket around this place is a [ that had no type yet,
+        # where what's in it starts, and whether it's in a text
+        outside := []
+        loop {
+            if(reader.at >= code.size) { break }
+            from := reader.at
+            kind := reader.next
+            if(kind.nil?) { break }
+            text := code.slice(from, reader.at - from)
+            if(kind == 'open' || kind == 'text') {
+                outside.push!([text == '[', reader.at, kind == 'text'])
+            } else if(kind == 'close') {
+                if(outside.size == 0) { break }
+                if(!outside.last.at(2) || !reader.go_to_value!) { outside.pop! }
+            } else if(kind == 'sign' && text.starts_with?(':') && !text.contains?('=') && outside.size > 0) {
+                if(outside.last.at(0)) {
+                    outside.last.set!(0, False)
+                    changes.push!([outside.last.at(1), outside.last.at(1), '#*types*# '])
+                }
             }
         }
         replace(code, changes)

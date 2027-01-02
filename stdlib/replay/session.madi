@@ -593,6 +593,7 @@ Session := type {
         if(Replay.old_methods?(.loose)) { Mirror.of(world).loosen_methods }
         if(Replay.old_characters?(.loose)) { Mirror.of(world).loosen_characters }
         if(Replay.old_functions?(.loose)) { Mirror.of(world).loosen_functions }
+        if(Replay.old_maps?(.loose)) { Mirror.of(world).loosen_maps }
         if(!level.nil?) { Mirror.of(world).loosen_text }
         if(!level.nil? && level != 'text') { Mirror.of(world).loosen_marks }
         if(['logic', 'types', 'names'].contains?(level)) { Mirror.of(world).loosen_logic }

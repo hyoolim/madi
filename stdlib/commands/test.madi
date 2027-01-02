@@ -93,7 +93,7 @@ if(options.coverage? || !options.least.nil?) {
     problem := Replay.attempt {
         Directory.temporary { folder |
             ran := folder.path ++ '/ran'
-            failed = run_all(Map.new([['MADI_COVERAGE', ran]]))
+            failed = run_all(['MADI_COVERAGE': ran])
             print
             folders := paths.map { path | File.new(path).directory? ? path ! { Path.folder(path) } }
             total = Coverage.report(ran, folders.unique, False)

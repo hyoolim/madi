@@ -47,7 +47,7 @@ Tester.new('Records as keys').do {
     # In a saved state
     code := "Point := type \{ x : Integer; tags : List = [] }
 seen := Set.new
-names := Map.new([[Point \{ x = 1 }, 'one']])
+names := [Point \{ x = 1 }: 'one']
 on('see') \{ seen.add!(Point \{ x = 2; tags = ['a'] }); names(Point \{ x = 1 }) ++= '!'; print(seen.size, names.size, names.at(Point \{ x = 1 })) }
 "
     play := { saves? |
@@ -79,6 +79,6 @@ count := \{ places | found := Map.new; places.each \{ p | found.update!(p, 0) \{
     Directory.new(top).delete!
 
     # Names in JSON stay as they were added
-    .test('JSON', [JSON.write(Map.new([['b', 1], ['a', 2]])), JSON.write(JSON.read('{"z":1,"b":{"y":2,"c":3}}'))], ['{"b":1,"a":2}', '{"z":1,"b":{"y":2,"c":3}}'])
+    .test('JSON', [JSON.write(['b': 1, 'a': 2]), JSON.write(JSON.read('{"z":1,"b":{"y":2,"c":3}}'))], ['{"b":1,"a":2}', '{"z":1,"b":{"y":2,"c":3}}'])
     .finish
 }

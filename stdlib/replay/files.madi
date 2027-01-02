@@ -307,6 +307,7 @@ modules_for := { session, split |
         if(Replay.old_methods?(session.loose)) { Mirror.of(module).loosen_methods }
         if(Replay.old_characters?(session.loose)) { Mirror.of(module).loosen_characters }
         if(Replay.old_functions?(session.loose)) { Mirror.of(module).loosen_functions }
+        if(Replay.old_maps?(session.loose)) { Mirror.of(module).loosen_maps }
         if(!Replay.level(session.loose).nil?) { Mirror.of(module).loosen_text }
 
         # While other code takes over, functions from before see the new variables

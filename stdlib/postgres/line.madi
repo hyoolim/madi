@@ -9,11 +9,11 @@ message := { letter, content | letter ++ number(Bytes.size(content) + 4, 4) ++ c
 simple := { sql | message('Q', ended(sql)) }
 
 # What the words of a change are, and those for a step of a recorded program
-Words := Map.new([
-    ['begin', 'begin'], ['commit', 'commit'], ['undo all', 'rollback']
-    ['save', 'savepoint madi_change'], ['keep', 'release madi_change'], ['undo', 'rollback to madi_change; release madi_change']
-    ['save step', 'savepoint madi_step'], ['undo step', 'rollback to madi_step; release madi_step']
-])
+Words := [
+    'begin': 'begin', 'commit': 'commit', 'undo all': 'rollback'
+    'save': 'savepoint madi_change', 'keep': 'release madi_change', 'undo': 'rollback to madi_change; release madi_change'
+    'save step': 'savepoint madi_step', 'undo step': 'rollback to madi_step; release madi_step'
+]
 
 # Goes around each question in a change. Postgres would give up on all of the
 # change after an error otherwise, and with this only on the question

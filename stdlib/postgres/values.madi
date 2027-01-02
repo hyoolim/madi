@@ -6,19 +6,19 @@ needs(Hex, JSON, ServiceTools)
 Bytea := 17
 Json := [114, 3802]
 read_number := { text | text == 'NaN' ? text ! { text == 'Infinity' ? { Float.infinity } ! { text == '-Infinity' ? { -Float.infinity } ! { text.to_number } } } }
-Readers := Map.new([
-    [17, { text | text.starts_with?('\\x') ? { Hex.read(text.drop(2)) } ! text }]
-    [700, @read_number], [701, @read_number]
-])
+Readers := [
+    17: { text | text.starts_with?('\\x') ? { Hex.read(text.drop(2)) } ! text }
+    700: @read_number, 701: @read_number
+]
 
 # What src/bytes.c reads: whole numbers, and yes or no
-Letters := Map.new([[20, 'i'], [21, 'i'], [23, 'i'], [26, 'i'], [16, 'b']])
+Letters := [20: 'i', 21: 'i', 23: 'i', 26: 'i', 16: 'b']
 
 # Lists, and the type of what's in them
-Lists := Map.new([
-    [1000, 16], [1001, 17], [1005, 21], [1007, 23], [1016, 20], [1028, 26], [1021, 700], [1022, 701], [1231, 1700], [1009, 25]
-    [1015, 1043], [1014, 1042], [1002, 18], [2951, 2950], [1182, 1082], [1115, 1114], [1185, 1184], [1183, 1083], [199, 114], [3807, 3802], [1041, 869]
-])
+Lists := [
+    1000: 16, 1001: 17, 1005: 21, 1007: 23, 1016: 20, 1028: 26, 1021: 700, 1022: 701, 1231: 1700, 1009: 25
+    1015: 1043, 1014: 1042, 1002: 18, 2951: 2950, 1182: 1082, 1115: 1114, 1185: 1184, 1183: 1083, 199: 114, 3807: 3802, 1041: 869
+]
 # One of a list
 read_value := { text, kind |
     reader := [Readers.at(kind)]

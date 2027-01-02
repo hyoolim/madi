@@ -5,29 +5,29 @@ error := { block |
     'no error'
 }
 Tester.new('Collections').do {
-    m := Map.new([['b', 1], ['a', 2]])
+    m := ['b': 1, 'a': 2]
     .test('map from a list', [m.at('a'), m.size], [2, 2])
     .test('keeps the order', [m.keys, m.values, m.pairs], [['b', 'a'], [1, 2], [['b', 1], ['a', 2]]])
     .test('has? and a default', [m.contains?('a'), m.contains?('z'), m.at('z', 9), m.at('a', 9)], [True, False, 9, 2])
     .test('keep, reject and map', [m.filter { k, v | v > 1 } .keys, m.reject { k, v | v > 1 } .keys, m.map { k, v | k ++ v.to_string }], [['a'], ['b'], ['b1', 'a2']])
-    .test('==', [m == Map.new([['a', 2], ['b', 1]]), m == Map.new([['a', 2]]), m == Map.new([['a', 2], ['c', 1]]), m == 5, m == m.clone], [True, False, False, False, True])
+    .test('==', [m == ['a': 2, 'b': 1], m == ['a': 2], m == ['a': 2, 'c': 1], m == 5, m == m.clone], [True, False, False, False, True])
     n := m.clone
     .test('remove!', [n.remove!('b'), n.remove!('q').nil?, n.keys, m.size], [1, True, ['a'], 2])
     n.update!('a', 0) { v | v + 1 }
     n.update!('c', 0) { v | v + 1 }
     .test('update!', n.pairs, [['a', 3], ['c', 1]])
     .test('add_all!', m.clone.add_all!(n).pairs, [['b', 1], ['a', 3], ['c', 1]])
-    .test('to_string', m.to_string, "Map.new([['b', 1], ['a', 2]])")
+    .test('to_string', m.to_string, "['b': 1, 'a': 2]")
 
     # Keys
-    k := Map.new([[1, 'i'], [1.0, 'f'], ['1', 's'], [True, 't'], [[1, 'x', [2]], 'l']])
+    k := [1: 'i', 1.0: 'f', '1': 's', True: 't', [1, 'x', [2]]: 'l']
     .test('kinds of keys', [k.size, k(1), k('1'), k('a1'.at(1)), k(True), k([1, 'x', [2]]), k.contains?([1, 'x', [3]])], [4, 'f', 's', 's', 't', 'l', False])
     k([1, 2]) = 3
     k([1, 2]) += 1
     .test('+=', k([1, 2]), 4)
     name := 'k'
     at := [1]
-    changed := Map.new([[name, 1], [at, 2]])
+    changed := [name: 1, at: 2]
     name ++= 'z'
     at.push!(2)
     .test('changing a key does not lose it', [changed.at('k'), changed.at([1]), changed.contains?('kz'), changed.contains?([1, 2])], [1, 2, False, False])
@@ -36,7 +36,7 @@ Tester.new('Collections').do {
     round := []
     round.push!(round)
     .test('a list in itself', error { m.at(round) }, 'A list can only be a key if it just has text, numbers, and lists and records like that')
-    .test('JSON needs names', error { JSON.write(Map.new([[1, 2]])) }, 'Names in JSON have to be text, not 1')
+    .test('JSON needs names', error { JSON.write([1: 2]) }, 'Names in JSON have to be text, not 1')
 
     # Enough to move things around inside of it
     many := Map.new

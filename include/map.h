@@ -22,6 +22,7 @@ void madi_map_lib_init(madi_vm_t *vm);
 
 // new
 madi_map_t *madi_map_new(madi_vm_t *vm);
+madi_map_t *madi_map_new_from_items(madi_vm_t *vm, madi_list_t *items);
 
 // update
 void madi_map_clear(madi_map_t *self);

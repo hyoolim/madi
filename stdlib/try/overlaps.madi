@@ -382,7 +382,7 @@ guests_for := {
             v := fields.at(name)
             other := other_value(run, name, v, recordings)
             if(!other.nil?) {
-                change := Map.new([[name, [v, other]]])
+                change := [name: [v, other]]
                 add("the steps up to {action_of(own)} again, with {name} = {JSON.write(other)}") { | as_another(run, recording, origin, change) }
             }
         }

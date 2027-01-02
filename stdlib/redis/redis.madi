@@ -17,7 +17,7 @@ RedisMessage := type {
 
 # An error that the server answered with
 RedisRefused := type(Error) { code : String? }
-Ports := Map.new([['redis', 6379], ['rediss', 6379]])
+Ports := ['redis': 6379, 'rediss': 6379]
 End := "\r\n"
 
 # What drawing and rules can ask

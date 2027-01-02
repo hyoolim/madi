@@ -52,7 +52,7 @@ text := 'hello'
 before := text
 letter := 'e'
 list := [3, 1, 4]
-map := Map.new([[1, 2], ['x', Nil]])
+map := [1: 2, 'x': Nil]
 o := O { x = 5 }
 keep := { | a }
 kept := []
@@ -105,6 +105,8 @@ class Program:
                 f'map.at({self.value(depth - 1, names)}, {self.one(names)})',
                 f'(map.at({self.value(depth - 1, names)}) ?? {self.one(names)})',
                 f'map.contains?({self.value(depth - 1, names)})',
+                f'[{self.value(depth - 1, names)}: {self.value(depth - 1, names)}, 1: {self.one(names)}].at({self.one(names)})',
+                f'[{self.value(depth - 1, names)}: {self.one(names)}].keys.at(0)',
             ])
         if k < .85:
             return self.one(['list.size', 'text.size', 'o.x', 'o.get', 'list.at(1)', f'{self.one(names)}.to_string', f'{self.one(names)}.size'])
@@ -149,7 +151,7 @@ class Program:
         if k < .29:
             self.taken += 1
             one, other = f't{self.taken}', f'u{self.taken}'
-            return f'{pad}[{one}, {other} : Integer] := [{self.value(1, names)}, {self.value(1, names)}]', [one, other]
+            return f'{pad}[{one}, {other}] := [{self.value(1, names)}, {self.value(1, names)}]', [one, other]
         if k < .33:
             return f'{pad}say({self.value(2, names)})', []
         # A list in itself would never be done printing, so only numbers go into one

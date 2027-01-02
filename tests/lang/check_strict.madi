@@ -99,7 +99,7 @@ Tester.new('Check strict').do {
     .test('a method of a made type below', clear?("Box := \{ item | type \{ g := \{ | 1 } } }", "B := type(Box(Integer)) \{ g := \{ | 'x' } }", "f := \{ a : Box(Integer) | a.g + 1 }", "f(B \{ })"), False)
     .test('a field of self in do', clear?("A := type \{ a : Integer; g := \{ o | o.do \{ print(.a + 1) } } }", "B := type \{ a : String }", "A \{ a = 1 } .g(B \{ a = 'x' })"), False)
     .test('the key of a Map', clear?("m : Map(String, Integer) = Map.new", "m.set!(JSON.read('1'), 1)"), False)
-    .test('a Map with other keys', clear?("f := \{ m : Map(String, Integer) | m.each \{ k, v | print(k.upper) } }", "f(Map.new([[1, 2]]))"), False)
+    .test('a Map with other keys', clear?("f := \{ m : Map(String, Integer) | m.each \{ k, v | print(k.upper) } }", "f([1: 2])"), False)
     .test('a method given by name', clear?("A := type \{ a : Integer; g := \{ n | .a + n } }", "['x'].each(A \{ a = 1 } @g)"), False)
     .test('two types in one function', clear?("f := \{ k | type \{ a : k } }", "x := f(Integer) \{ a = 1 }", "x = f(String) \{ a = 'x' }", "print(x.a + 1)"), False)
     .test('a type from a condition', clear?("f := \{ b : Boolean | b ? Integer ! String }", "Box := \{ item | type \{ a : item } }", "print(Box(f(False)) \{ a = 'x' } .a + 1)"), False)
@@ -121,13 +121,13 @@ Tester.new('Check strict').do {
     .test('a key with a type', clear?("m : Map(String, Integer) = Map.new", "m.each \{ k : String, v | print(k.upper, v + 1) }"), True)
     .test('sorting', clear?("print([2, 1].sort, ['b', 'a'].max ?? '')"), True)
     .test('a list for a type', clear?("f := \{ l : List(Integer) | l.size }", "print(f([1, 2]), f([]))"), True)
-    .test('pairs for a map', clear?("f := \{ m : Map(String, one_of(String, Integer)) | m.size }", "print(f(Map.new([['a', 1], ['b', 'x']])))"), True)
+    .test('pairs for a map', clear?("f := \{ m : Map(String, one_of(String, Integer)) | m.size }", "print(f(['a': 1, 'b': 'x']))"), True)
     .test('a record of an action', clear?("T := action \{ n : Integer = 1 }", "on(T) \{ a | print(a.n + 1) }"), True)
     .test('a reply', clear?("on('a') \{ | r := fetch('https://x.com'); print(r.body.size + r.status) }"), True)
     .test('a list that changes in a loop', clear?("l : List(Integer) = [1]", "1.to(3).each \{ i | n : List(Integer) = [i]; l = n }"), True)
     .test('what comes after the name of the program', clear?("args.each \{ a | print(a.upper) }"), True)
     .test('a type that a function makes', clear?("Stack := \{ item | type \{ items : List(item) = []; push! := \{ x : item | .items.push!(x); self }; top := \{ -> item | .items.last ?? throw('empty') } } }", "s := Stack(Integer) \{ }", "s.push!(4).push!(5)", "print(s.top + 1)", "Stack(String) \{ items = ['a'] } .items.each \{ t | print(t.upper) }"), True)
-    .test('keys of a Map', clear?("m : Map(String, List(Integer)) = Map.new([['a', [1]]])", "m.set!('b', [2])", "m.each \{ k, v | print(k.upper, v.sum + 1) }"), True)
+    .test('keys of a Map', clear?("m : Map(String, List(Integer)) = ['a': [1]]", "m.set!('b', [2])", "m.each \{ k, v | print(k.upper, v.sum + 1) }"), True)
     .test('methods without types', clear?("A := type \{ a : Integer; twice := \{ | .a * 2 }; both := \{ | .twice + self.twice } }", "print(A \{ a = 1 } .both + 1)"), True)
     .test('a made type for an argument', clear?("Box := \{ item | type \{ a : item; same? := \{ o : Box(item) | o.a == .a } } }", "f := \{ b : Box(Integer) -> Integer | b.a + 1 }", "print(f(Box(Integer) \{ a = 1 }), Box(String) \{ a = 'x' } .same?(Box(String) \{ a = 'y' }))"), True)
     .test('a made type with a name', clear?("pair_of := \{ a, b | type \{ left : a; right : b } }", "Named := pair_of(String, Integer)", "n := Named \{ left = 'a'; right = 1 }", "print(n.left.upper, n.right + 1)"), True)
@@ -193,7 +193,7 @@ Tester.new('Check strict').do {
 
     # Whether it fits
     .test('a list that has to be exact', said("f := \{ l : List(List(Integer)) | l.size }", "f([[1, 2], [3]])"), [])
-    .test('a map that has to be exact', said("f := \{ m : Map(String, Integer) | m.size }", "x := 1", "f(Map.new([['a', x]]))"), [])
+    .test('a map that has to be exact', said("f := \{ m : Map(String, Integer) | m.size }", "x := 1", "f(['a': x])"), [])
     .test('a map with other keys', said("f := \{ m : Map(String, Integer) | m.size }", "x : Map(Integer, Integer) = Map.new", "f(x)"), ["3: x is a Map, which may not be the kind that's needed here"])
     .test('a type with a condition', said("Short := String.where('a short text') \{ s | s.size < 4 }", "f := \{ s : Short | s }", "x := 'ab' ++ 'c'", "f(x)"), [])
     .test('one of a few kinds', said("E := one_of(Integer, 'a')", "f := \{ e : E | e }", "x := 3.abs", "f(x)"), [])
@@ -233,7 +233,7 @@ Tester.new('Check strict').do {
     .test('one that was not', could_be_nil("l := [1]", "x := l.at(1)", "print(x + 1)"), ["3: x could be Nil"])
     .test('with something else', could_be_nil("l := [1]", "x := l.at(1) ?? 2", "print(x + 1)"), [])
 
-    .test('a function that says so', could_be_nil("m := Map.new([['a', 1]])", "f := \{ k : String -> Integer? | m.at(k) }", "f('b')"), [])
+    .test('a function that says so', could_be_nil("m := ['a': 1]", "f := \{ k : String -> Integer? | m.at(k) }", "f('b')"), [])
     .test('an argument that could', could_be_nil("f := \{ x : Integer | x }", "l := [1]", "f(l.at(1))"), ['3: l.at(1) could be Nil'])
     .test('one that may be Nil', could_be_nil("f := \{ x : Integer? | x }", "l := [1]", "f(l.at(1))"), [])
     .test('on the other side', could_be_nil("l := [1]", "print(2 - l.at(1))"), ['2: l.at(1) could be Nil'])
@@ -288,8 +288,8 @@ Tester.new('Check strict').do {
     .test('each of them while it\'s emptied', could_be_nil("f := \{ m : Map(String, Integer) | m.keys.each \{ k | m.clear!; print(m.at(k) + 1) } }", "f(Map.new)"), ['1: m.at(k) could be Nil'])
     .test('the keys of another one', could_be_nil("f := \{ m : Map(String, Integer), o : Map(String, Integer) | m.keys.each \{ k | print(o.at(k) + 1) } }", "f(Map.new, Map.new)"), ['1: o.at(k) could be Nil'])
     .test('making what isn\'t there yet', could_be_nil("Box := type \{ n := 0 }", "boxes := Map.new", "['a', 'b'].each \{ k | box := boxes.at(k); if(box.nil?) \{ box = Box \{ }; boxes.set!(k, box) }; box.n += 1 }", "boxes.values.each \{ b | print(b.n + 1) }"), [])
-    .test('a table with each of a few choices', could_be_nil("Size := one_of('a', 'b')", "All := Map.new([['a', 1], ['b', 2]])", "Some := Map.new([['a', 1]])", "f := \{ s : Size -> Integer | All.at(s) + 1 }", "g := \{ s : Size -> Integer | Some.at(s) + 1 }", "f('a')", "g('a')"), ['5: Some.at(s) could be Nil'])
-    .test('a choice that a function gives', could_be_nil("Size := one_of('a', 'b')", "All := Map.new([['a', 1], ['b', 2]])", "size_of := \{ n : Integer -> Size | n > 1 ? 'a' ! 'b' }", "print(All.at(size_of(1)) + 1)"), [])
+    .test('a table with each of a few choices', could_be_nil("Size := one_of('a', 'b')", "All := ['a': 1, 'b': 2]", "Some := ['a': 1]", "f := \{ s : Size -> Integer | All.at(s) + 1 }", "g := \{ s : Size -> Integer | Some.at(s) + 1 }", "f('a')", "g('a')"), ['5: Some.at(s) could be Nil'])
+    .test('a choice that a function gives', could_be_nil("Size := one_of('a', 'b')", "All := ['a': 1, 'b': 2]", "size_of := \{ n : Integer -> Size | n > 1 ? 'a' ! 'b' }", "print(All.at(size_of(1)) + 1)"), [])
 
     # Variables and fields
     .test('throw if there\'s nothing', could_be_nil("x := [1, 2].filter \{ x | x > 1 } .at(0) ?? throw('none')", "print(x + 1)"), [])

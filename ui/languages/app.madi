@@ -297,7 +297,7 @@ language := { host |
     }
     plain := { part |
         if(part.tag == 'drawing') { grid = part.grid }
-        result := Map.new([['is', part.tag]])
+        result := ['is': part.tag]
         Mirror.of(part).get('_word').settings.keys.each { name |
             value := part.get(name)
             if((@value).is?(Function)) {
@@ -382,13 +382,13 @@ language := { host |
 
         # Says what a step did, in a message that goes away by itself. It can
         # have one button, such as to undo it
-        toast := { text : String | said = Map.new([['words', text]]) }
+        toast := { text : String | said = ['words': text] }
         toast += {
             text : String
             label : String
             does : Does
             ---
-            said = Map.new([['words', text], ['label', label], ['does', does_text(does)]])
+            said = ['words': text, 'label': label, 'does': does_text(does)]
         }
 
         # What's wrong with the fields of a form, which is empty until then

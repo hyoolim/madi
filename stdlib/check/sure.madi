@@ -164,7 +164,7 @@ same_variable? := { one, one_place, two, two_place |
 }
 
 # Whether the map has something for each value that the key can have, as in
-# Map.new([['small', 1], ['large', 2]]).at(size)
+# ['small': 1, 'large': 2].at(size)
 in_table? := { c, on, place |
     d := variable(on, place)
     table := d.nil? ? on ! { same_all_along?(d) && !shrinks?(d, []) ? { d.values.at(0).at(0) } ! Nil }
@@ -252,7 +252,7 @@ place_in := { c, size, place |
     if(size.kind != 'dot' || size.name != 'size' || !size.args.nil? || source_of(size.on).nil? || !no_nil_in?(size.on, place)) { return([]) }
     same_texts(Callee { kind = 'dot'; name = 'at'; on = size.on; args = [c]; line = c.line })
 }
-flipped := Map.new([['<', '>'], ['>', '<'], ['<=', '>='], ['>=', '<=']])
+flipped := ['<': '>', '>': '<', '<=': '>=', '>=': '<=']
 never_nil? := { c, place |
     value := literal(c)
     if(!value.nil?) { return(!value.at(0).nil?) }

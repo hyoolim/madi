@@ -43,6 +43,7 @@ struct madi_vm {
     bool has_calls;              // Any was started with ~
     bool has_loose_types;        // Any world has them, see madi_hold_is_off
     bool has_loose_marks;        // Same for what's shown and for x : Integer, see madi_obj_has_old_marks
+    bool has_loose_maps;         // Same for how maps are shown, see has_old_maps_vm in mirror.c
     bool has_loose_methods;      // Same for what methods such as at and find did, see madi_vm_has_old_methods
     bool has_loose_functions;    // Same for what names give, see madi_obj_has_loose_functions
     bool has_loose_logic;        // Same for && and ||, see is_logic_loose

@@ -9,10 +9,10 @@ short := { text | Bytes.writer.number!(Bytes.size(text), 1).add!(text).to_string
 long := { text | Bytes.writer.number!(Bytes.size(text), 4).add!(text).to_string }
 
 # What it says to each method, where several can come at once
-usual := Map.new([
-    ['10.11', method(10, 30, bytes(0, 0, 0, 0, 0, 0, 0, 0))], ['10.31', ''], ['10.40', method(10, 41, bytes(0))], ['20.10', method(20, 11, bytes(0, 0, 0, 0))]
-    ['85.10', method(85, 11, '')], ['60.10', method(60, 11, '')], ['60.20', method(60, 21, short('a'))], ['60.40', method(60, 80, bytes(0) ** 9)], ['20.41', ''], ['10.51', '']
-])
+usual := [
+    '10.11': method(10, 30, bytes(0, 0, 0, 0, 0, 0, 0, 0)), '10.31': '', '10.40': method(10, 41, bytes(0)), '20.10': method(20, 11, bytes(0, 0, 0, 0))
+    '85.10': method(85, 11, ''), '60.10': method(60, 11, ''), '60.20': method(60, 21, short('a')), '60.40': method(60, 80, bytes(0) ** 9), '20.41': '', '10.51': ''
+]
 with_shop := { changes, block |
     answers := usual.clone
     changes.each { name, answer | answers.set!(name, answer) }
@@ -45,7 +45,7 @@ message := { table |
     head := frame(2, bytes(0, 60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3) ++ Bytes.writer.number!(2 ** 15 + 2 ** 14 + 2 ** 13, 2).to_string ++ short('text/plain') ++ short('gzip') ++ long(table))
     start ++ head ++ frame(3, 'te') ++ frame(3, 'a')
 }
-listening := { table | Map.new([['60.20', method(60, 21, short('a')) ++ message(table)]]) }
+listening := { table | ['60.20': method(60, 21, short('a')) ++ message(table)] }
 Tester.new('Rabbit').do {
     .test('fine', send(), 'no error')
     .test('another version', send(['hello', 'AMQP' ++ bytes(0, 1, 0, 0)]), 'This server speaks another version of AMQP')
@@ -71,12 +71,12 @@ Tester.new('Rabbit').do {
     asked := []
     shop := Rabbit.asking { request | asked.push!(JSON.write(request)); 0 }
     shop.send('orders', [1])
-    shop.publish('news', 'tea.green', 'hi', Map.new([['a', 1]]))
+    shop.publish('news', 'tea.green', 'hi', ['a': 1])
     .test('asks', asked, ['{"do":"send","exchange":"","key":"orders","text":"[1]","headers":{}}', '{"do":"send","exchange":"news","key":"tea.green","text":"hi","headers":{"a":1}}'])
 
     # In a program with steps, without connecting
     steps := Rabbit.for_steps('amqp://127.0.0.1:1')
-    .test('a rule that changes something', error { steps.read(Map.new([['do', 'empty'], ['queue', 'a']])) }, "This can change something, so it can't be asked while drawing or in a rule")
+    .test('a rule that changes something', error { steps.read(['do': 'empty', 'queue': 'a']) }, "This can change something, so it can't be asked while drawing or in a rule")
     steps.close
     .test('refused', [Rabbit.refused('no', 5).is?(Rabbit.Refused), Rabbit.refused('no', 5).code], [True, 5])
     .finish

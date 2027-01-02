@@ -15,7 +15,7 @@ folder := args.at(2)
 live := use('../playground/live') { Mirror = Mirror } .Live(here.take(here.size - 1), folder ++ '/saved.gibo')
 code := Replay.read_program(path)
 about := { |
-    print("app\t" ++ JSON.write(Map.new([['name', Replay.program_name(path)], ['code', code], ['sites', sites.words]])))
+    print("app\t" ++ JSON.write(['name': Replay.program_name(path), 'code': code, 'sites': sites.words]))
 }
 
 # Nobody has to start it again after a change, and what was done stays

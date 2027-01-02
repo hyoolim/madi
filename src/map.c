@@ -414,6 +414,19 @@ madi_obj_t *madi_map_remove(madi_map_t *self, madi_obj_t *key) {
     return value;
 }
 
+// For ['tea': 3], where the items are each key and then its value
+madi_map_t *madi_map_new_from_items(madi_vm_t *vm, madi_list_t *items) {
+    madi_map_t *self = madi_map_new(vm);
+    vec_t *data = MADI_SEQ_DATA(items);
+
+    for (int i = 0; i + 1 < VEC_COUNT(data); i += 2) {
+        check_key(VEC_AT_PTR(data, i));
+        madi_map_set(self, VEC_AT_PTR(data, i), VEC_AT_PTR(data, i + 1));
+    }
+
+    return self;
+}
+
 // info
 madi_obj_t *madi_map_at(madi_map_t *self, madi_obj_t *key) {
     check_key(key);

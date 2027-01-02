@@ -47,7 +47,7 @@ RECEIVERS = {
     "json": ["JSON"],
     "madi": ["Madi"],
     "list": ["[1, 2, 3]", "[]"],
-    "map": ["Map.new", "Map.new([[1, 2]])"],
+    "map": ["[:]", "[1: 2]"],
     "mirror": ["Mirror.of(SCOPE)", "Mirror"],
     "num": ["5", "-1", "0", "2.5", "9223372036854775807"],
     "obj": ["Object._alloc", "[1]", "Object._alloc.do { ._type = Function }", "String"],

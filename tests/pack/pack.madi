@@ -12,7 +12,7 @@ unpack := { from, block |
 args.at(1).to_integer.times { i |
     data := File.read("{folder}{i}")
     File.write("{folder}{i}.gz", Gzip.write(data))
-    File.write("{folder}{i}.zip", Zip.write(Map.new([["ü{i}.txt", data], ['a/b', "x{i}"]])))
+    File.write("{folder}{i}.zip", Zip.write(["ü{i}.txt": data, 'a/b': "x{i}"]))
 
     # Written by Python, and the same with a mistake in it
     ['', '-broken'].each { kind |

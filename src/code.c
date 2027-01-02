@@ -57,6 +57,38 @@ static madi_code_t *new_call(madi_instr_t *instr, const char *kind, madi_obj_t *
     return self;
 }
 
+// ['tea': 3] is the same as Map.new([['tea', 3]]), so whoever reads code only has to know that one
+static madi_code_t *read_map(madi_instr_t *instr, madi_list_t *items) {
+    madi_vm_t *vm = MADI_VM_OF(instr);
+    madi_code_t *self = new_code(instr, "dot"), *map = new_code(instr, "bare"), *pairs = new_code(instr, "list");
+
+    map->name = madi_str_new_from_cstr(vm, "Map");
+    self->name = madi_str_new_from_cstr(vm, "new");
+    self->on = MADI_OBJ(map);
+    self->start = map->start = pairs->start = -1;
+
+    if (VEC_COUNT(MADI_SEQ_DATA(items)) == 0)
+        return self;
+
+    self->args = madi_list_new(vm);
+    vec_ptr_push(MADI_SEQ_DATA(self->args), MADI_OBJ(pairs));
+    pairs->args = madi_list_new(vm);
+
+    for (int i = 0; i + 1 < VEC_COUNT(MADI_SEQ_DATA(items)); i += 2) {
+        madi_obj_t *key = VEC_AT_PTR(MADI_SEQ_DATA(items), i);
+        madi_code_t *pair = new_code(instr, "list");
+
+        pair->line = CODE(key)->line;
+        pair->start = -1;
+        pair->args = madi_list_new(vm);
+        vec_ptr_push(MADI_SEQ_DATA(pair->args), key);
+        vec_ptr_push(MADI_SEQ_DATA(pair->args), VEC_AT_PTR(MADI_SEQ_DATA(items), i + 1));
+        vec_ptr_push(MADI_SEQ_DATA(pairs->args), MADI_OBJ(pair));
+    }
+
+    return self;
+}
+
 // Instructions come one after the other, like x .y @[1 ]. This puts what belongs together into one part
 static bool is_union_word(const madi_str_t *word) {
     return vec_str_cmp_cstr(MADI_SEQ_DATA(word), "|") == 0;
@@ -86,6 +118,10 @@ static madi_list_t *read_all(madi_vm_t *vm, madi_instr_t *instr) {
         case MADI_INSTR_TYPE_LIST:
             code = new_code(instr, "list");
             code->args = read_args(instr);
+
+            if (instr->items == MADI_ITEMS_KEYED)
+                code = read_map(instr, code->args);
+
             break;
         case MADI_INSTR_TYPE_FUNC:
             code = new_code(instr, "function");

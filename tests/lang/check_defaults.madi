@@ -48,7 +48,6 @@ Tester.new('Check defaults').do {
     .test('an error before it', check("f := \{ | try \{ [a, b] := throw('x') } catch \{ e | 1 } }; f()"), [])
     .test('too few', check('[a, b] := [1]'), ['[a, b] must be a List with 2 items, not 1 item'])
     .test('too few in a call', check('f := { x | [a, b] := x; a }; f(5)'), ['f breaks with 5. On line 1, [a, b] must be a List, not an Integer'])
-    .test('a wrong type in it', check('[a : String, b] := [1, 2]'), ['a must be a String, not 1'])
     .test('something else', check('[a, b] := 5'), ['[a, b] must be a List, not 5'])
     .test('names that are there', check("a := 1\n[a, b] := [1, 2]"), ['Cannot redefine a, which is already on line 1'])
     .test('a capital letter', check('[A, b] := [1, 2]; A = 3').size, 1)
@@ -69,5 +68,5 @@ Tester.new('Check defaults').do {
 
     # What a line of a file makes, for other files
     names := { text | Madi.read(text).at(0).map { c | Madi._names_made(c) } .flatten }
-    .test('the names of a file', names("[a, [b, _], c : Integer, ...more] := x\nd := 1\ne : Integer\nprint(1)\n5"), ['a', 'b', 'c', 'more', 'd', 'e'])
+    .test('the names of a file', names("[a, [b, _], c, ...more] := x\nd := 1\ne : Integer\nprint(1)\n5"), ['a', 'b', 'c', 'more', 'd', 'e'])
 } .finish

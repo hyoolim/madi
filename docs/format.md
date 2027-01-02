@@ -30,7 +30,7 @@ There are no settings. The style is new and still being worked out, so it can ch
 - **In front of a line** it puts 4 spaces for each bracket around it. Brackets that start in the same line count once. When an expression [goes on](language.md#lines-that-go-on) in more lines, those are 4 spaces further to the right.
 - **Chains over more lines** start each line with the dot. So a dot at the end of a line goes to the start of the next one. Other signs, such as `+`, stay where they are.
 - **Lines that are further in than they can be** go back to where the statement above starts. If that one is next to its `{`, it gets a line of its own too.
-- **Between words and signs** it puts one space, except inside `(` and `[`, before the `(` of a call, also in `if(x)` and `while(x)`, around `.` and `@`, before `,` and `;`, and after a sign in front of a value, as in `-5`.
+- **Between words and signs** it puts one space, except inside `(` and `[`, before the `(` of a call, also in `if(x)` and `while(x)`, around `.` and `@`, before `,` and `;`, before the `:` after a key, as in `['tea': 3]`, and after a sign in front of a value, as in `-5`.
 - **After a block** it puts a space before a dot, as in `list.map { v | v * 2 } .last`.
 - **Long lists of arguments** get a line for each, with `---` after them, see [below](#long-lists-of-arguments).
 - **Empty lines** are kept, but only one after another. There are none at the start and end of a block, except before a comment.
@@ -95,6 +95,7 @@ Except for arguments and a first statement next to its `{`, it never joins or sp
 - **Signs that aren't in Madi anymore:** `1 + 2 .>to_string` becomes `(1 + 2).to_string`, `a || b .>not?` becomes `!(a || b)`, `$x` becomes `x.to_string` and `a ~= b` becomes `a.same_object?(b)`.
 - **Characters:** `0ca` becomes `'a'`, which is a text with one letter.
 - **Many values:** `{ first, others... | f(*others) }` becomes `{ first, ...others | f(...others) }`, and `*.names` becomes `...self.names`.
+- **Maps:** `Map.new([['tea', 3], ['cake', 5]])` becomes `['tea': 3, 'cake': 5]`, if each pair is written out. Older code can also have types for the items of a list that's taken apart, as in `[name : String, sum] := line`. Those are an error now, since nobody else can know if they matter.
 - **Names of the library:** They had other names up to January 2027, see [below](#names-of-the-library). Names after a dot also change if your own type has them, so format all files of a program together. Names such as `keep` and `limit` can be your own, so they only change in a file that has other old names too. If a file makes a `print` or a `has?` itself, that name stays, and you have to choose another one. The same goes for a `self` of its own.
 
 So a program means the same after it. `madi format` checks that each time: it reads the result again, and if that has other words and signs, or lines that end somewhere else (except for what's above), it stops with an error and leaves the file alone. Only the line numbers in error messages can change, if arguments were split or empty lines went away.

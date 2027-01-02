@@ -73,7 +73,7 @@ Tester.new('OpenAPI corners').do {
     odd.open(@carry).go('raw')
     .test('anything', [last().body, last().headers.last], ['raw', ['Content-Type', 'application/octet-stream']])
     odd = with('requestBody: { required: true, content: { application/x-www-form-urlencoded: { schema: { type: object, additionalProperties: { type: string } } } } }')
-    odd.open(@carry).go(Map.new([['a b', '1']]))
+    odd.open(@carry).go(['a b': '1'])
     .test('a form of anything', last().body, 'a%20b=1')
     odd = with('requestBody: { content: { application/json: { schema: { type: boolean } } } }')
     odd.open(@carry).go(False)

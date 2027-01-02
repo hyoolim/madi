@@ -91,7 +91,7 @@ Tester.new('Leaks').do {
     check('also') { o := Object._alloc; o._also(Object._alloc); o.ancestors; o.parents }
     check('_as') { o := Object._alloc; o.do { .x := 1 }; o._as(Error) }
     check('as') { T := type { a : Integer }; V := type { a : Integer; b : List(Integer) = [1] }; v := T { a = 1 } .as(V); v.b.push!(v.a); JSON.save(T { a = 1 }) }
-    check('map as a type') { T := type { a : Integer; b : List = [] }; m := Map.new([['a', 1]]); m.as(T).b.push!(m) }
+    check('map as a type') { T := type { a : Integer; b : List = [] }; m := ['a': 1]; m.as(T).b.push!(m) }
     check('id') { Object._alloc._id }
     check('closure') { f := { x | { | x } }; g := f(1); g() }
     check('counter') { c := { | n := 0; { | n += 1 } }; k := c(); k(); k() }

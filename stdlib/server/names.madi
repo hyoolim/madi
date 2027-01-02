@@ -153,7 +153,7 @@ symbols_in := { file |
 }
 
 # Numbers that the protocol has for kinds of names
-Kinds := Map.new([['module', 2], ['type', 5], ['field', 8], ['function', 12], ['variable', 13], ['constant', 14], ['event', 24]])
+Kinds := ['module': 2, 'type': 5, 'field': 8, 'function': 12, 'variable': 13, 'constant': 14, 'event': 24]
 steps := ['on', 'every', 'always', 'never', 'eventually', 'formerly']
 symbols_of := { file, code |
     found := []

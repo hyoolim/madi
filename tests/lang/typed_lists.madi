@@ -128,7 +128,7 @@ Tester.new('Typed lists').do {
         one_of(Integer, String), Integer.from(0)._maybe, one_of(1, 2)._maybe, List(Integer)
         List(Integer.from(0)), List(Number)._maybe, Map(String, Integer)
     ]
-    values := [1, 4, 7, -2, 1.5, 'a', 'c', Nil, [1], [-1], [1.5], Map.new([['a', 1]]), Team, Integer, List]
+    values := [1, 4, 7, -2, 1.5, 'a', 'c', Nil, [1], [-1], [1.5], ['a': 1], Team, Integer, List]
     fits? := { v, type | catch { e | False }; x : type = v; True }
     push := { list, v | catch { e | False }; list.push!(v); True }
     misses := []
@@ -152,11 +152,11 @@ Tester.new('Typed lists').do {
     stock.set!('tea', 1)
     .test('a wrong key', [attempt { stock.set!(1, 1) }, attempt { stock(5) = 6 }, attempt { stock.update!(4, 0) { x | x + 1 } }], ['stock needs a key that is a String, not 1', 'stock needs a key that is a String, not 5', 'stock needs a key that is a String, not 4'])
     .test('a wrong value', attempt { stock.set!('a', 'b') }, "stock can only hold an Integer, not 'b'")
-    .test('a map with a wrong key', attempt { other : Map(String, Integer) = Map.new([[1, 2]]) }, 'other must be a Map where each key is a String and each value is an Integer, not a Map with the key 1')
+    .test('a map with a wrong key', attempt { other : Map(String, Integer) = [1: 2] }, 'other must be a Map where each key is a String and each value is an Integer, not a Map with the key 1')
     any_key : Map(Object, Integer) = stock
     .test('under another name', attempt { any_key.set!(1, 1) }, 'stock needs a key that is a String, not 1')
     .test('both of them', attempt { others : Map(Integer, Integer) = any_key; stock.set!('b', 1) } .contains?('must be a Map where each key is an Integer'), True)
-    .test('nothing got in', stock, Map.new([['tea', 1]]))
+    .test('nothing got in', stock, ['tea': 1])
     .test('a new one from it', stock.clone.set!(1, 1).size, 2)
     Codes := Map(text_of('0-9'), List(String))
     .test('from JSON', JSON.read('{"1": ["a"]}', Codes).at('1'), ['a'])

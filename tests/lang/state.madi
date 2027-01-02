@@ -87,7 +87,7 @@ on('push') \{ b.push!(2); print(a.size) }", ['same', 'push', 'push']), '2 3')
     .test('something that has itself', same("a := []
 on('in') \{ a.push!(a) }
 on('look') \{ print(a.at(0).same_object?(a)) }", ['in', 'look']), 'True')
-    .test('a map keeps its order', same("m := Map.new([['b', 1], ['a', 2]])
+    .test('a map keeps its order', same("m := ['b': 1, 'a': 2]
 on('set') \{ m.set!('c', m.size); m.remove!('b') }
 on('show') \{ print(m.keys.join('-')) }", ['set', 'show']), 'a-c')
     .test('timers', same("n := 0

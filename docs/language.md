@@ -127,10 +127,29 @@ If a file starts with `#`, its whole first line is skipped. That allows `#!/usr/
 | `5.0`, `1.5e-7`, `1e3` | `Float` |
 | `'text'`, `"{name}: {sum}"` | `String`. Only double quotes can have [values](#values-in-text) in them. `\n`, `\r` and `\t` have a meaning, and a `\` in front of anything else gives that character |
 | `[1, 2, 3]` | `List`. Items can also be on lines of their own, without a `,` |
+| `['tea': 3, 'cake': 5]`, `[:]` | [`Map`](library.md#map), and an empty one |
 | `{ x \| x + 1 }` | `Function` |
 | `True`, `False`, `Nil` | The two booleans, and no value |
 
-There's no way to write a map, so make one with `Map.new`. See [Standard library](library.md#map).
+### Maps
+
+In `[` and `]`, a `:` after each key makes it a map. As in a list, a new line does the same as a `,`:
+
+```madi
+tea := 'chai'
+labels := [
+    tea: 'Tea'
+    'cake': 'Kuchen'
+]
+labels              # => ['chai': 'Tea', 'cake': 'Kuchen']
+labels.at('cake')   # => 'Kuchen'
+```
+
+- A key is a value like any other. So a name is the variable, as in Python, and not a text, as in JavaScript. A text needs its quotes, and the key can be worked out, as in `[order.id: order]`.
+- If a key is there twice, the last one wins.
+- `...` is only for lists. To add what's in another map, write `labels.add_all!(more)`.
+- Either everything in there has a key or nothing does. `['tea': 3, 5]` is an error.
+- `{ }` always makes a function, and never a map.
 
 ## Values in text
 
@@ -358,14 +377,15 @@ line(['Tea'])       # Error: [name, sum] in line must be a List with 2 items, no
 line(['Tea', 4, 5]) # Error: [name, sum] in line must be a List with 2 items, not 3 items
 ```
 
-- Items can have a type or a value, as in `{ [name : String, sum : Number] | ... }`, and be lists themselves, as in `{ [name, [low, high]] | ... }`.
+- Items can be lists themselves, as in `{ [name, [low, high]] | ... }`.
+- They can't have a type or a value, since a `:` in `[ ]` is for [maps](#maps). If that matters, check it on a line of its own, as in `price : Integer = tea.at(1)`, or use a [type](types.md) with fields in place of the list. To keep a function from a list, write `@name`.
 - For an item that you don't need, use `_`. It can be there more than once.
 - The whole list can have a default, as in `{ [low, high] := [0, 9] | ... }`, but the items in it can't.
 
 `[a, b] := list` does the same outside of the arguments, and makes a variable for each name:
 
 ```madi
-[tea, price : Integer] := ['Chai', 5]
+[tea, price] := ['Chai', 5]
 price               # => 5
 [low, ...others] := [3, 1, 2].sort
 others              # => [2, 3]
@@ -1071,7 +1091,7 @@ Echo { } .anything(1, 2)    # => 'anything 2'
 A file or a folder is a module, and `use` gets it:
 
 ```madi shop/prices.madi
-_prices := Map.new([['tea', 3], ['cake', 5]])
+_prices := ['tea': 3, 'cake': 5]
 price := { name | _prices.at(name) + tax(name) }
 ```
 

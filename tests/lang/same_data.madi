@@ -256,7 +256,7 @@ on('look') \{ print(tea.title, ' ', logo.alt, ' ', tea.as(Logo).alt) }
     program = "Human := type \{ first : String }
 Worker := type \{ first : String; id : Integer? }
 eve := Human \{ first = 'Eve' }
-data := Map.new([['first', 'Mo']])
+data := ['first': 'Mo']
 worker := eve.as(Worker)
 mo := data.as(Worker)
 on('name') \{ worker.id = 5; mo.id = 6 }

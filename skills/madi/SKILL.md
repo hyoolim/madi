@@ -50,7 +50,7 @@ If something goes wrong, don't guess, and don't add prints. `madi show program.m
 | `for x in list`, `for i in range(3)` | `list.each { x \| ... }`, `3.times { i \| ... }` for 0 to 2, `1.to(3).each { i \| ... }` for 1 to 3 |
 | `break`, `continue` | The same, in `loop`, `while`, `each` and `times`, also from an `if` in there |
 | `list[0]`, `list[0] = 5` | `list.at(0)` or `list(0)`, and `list(0) = 5` |
-| `{'a': 1}`, `{}` | `Map.new([['a', 1]])`, `Map.new`. Braces always make a function |
+| `{'a': 1}`, `{}` | `['a': 1]`, `[:]`. Braces always make a function. A name as a key is the variable, so `[id: 5]` has what's in `id` as its key, as in Python |
 | `true`, `false`, `null` | `True`, `False`, `Nil` |
 | `and`, `or`, `not x` | `&&`, `\|\|`, `!x` |
 | `name \|\| 'nobody'` | `name ?? 'nobody'` |
@@ -145,7 +145,8 @@ sum_of(1, 2, 3)                             # => 6
 sum_of(1, ...[2, 3])                        # => 6
 [0, ...[1, 2], 9]                           # => [0, 1, 2, 9]
 
-# An argument can take a list apart, and so can :=, which needs new names and as many as there are items
+# An argument can take a list apart, and so can :=, which needs new names and as many as there are items.
+# The items can't have types, since : in [ ] is for maps
 [low, ...others] := [1, 2, 3]
 label := { [name, price] | "{name}: {price}" }
 [['Tea', 4], ['Pie', 5]].map(@label)        # => ['Tea: 4', 'Pie: 5']
@@ -269,7 +270,7 @@ list.each { i, v | list(i) = v * 10 }       # Two arguments get the position too
 list.push!(5)                               # => [30, 10, 20, 5]
 list ++ [1]                                 # => [30, 10, 20, 5, 1]
 
-ages := Map.new([['Ann', 31]])
+ages := ['Ann': 31]
 ages('Bo') = 25
 ages.at('Bo')                               # => 25
 ages.at('Cy', 0)                            # => 0
@@ -427,7 +428,7 @@ Before you rewrite a module that's in use, `madi record --module shop program.ma
 # Reads orders such as "chai 2", and prints what they cost
 Count := Integer.from(1)
 Order := type { tea : String; count : Count }
-Prices := Map.new([['green', 4], ['chai', 5.5]])
+Prices := ['green': 4, 'chai': 5.5]
 
 read_order := { line : String -> Order |
     parts := line.words
@@ -617,4 +618,4 @@ shop.change {
 
 ## What isn't there
 
-No `super`, `switch`, regular expressions (use `like`), sets or maps in brackets, `[a, b] = list`, arguments by name, `import`, `include`, `require`, `export`, packages or interactive prompt. Use cases, a second function, cases with values, `find` and `split`, `Map.new`, `.at`, and `use`.
+No `super`, `switch`, regular expressions (use `like`), sets in brackets, `[a, b] = list`, arguments by name, `import`, `include`, `require`, `export`, packages or interactive prompt. Use cases, a second function, cases with values, `find` and `split`, `Set.new`, `.at`, and `use`.

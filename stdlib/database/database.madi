@@ -49,10 +49,10 @@ Database.extend {
     # another. together runs a block while nobody else can ask something.
     .SQLite := type {
         title := 'Database'
-        words := Map.new([
-            ['begin', 'begin immediate'], ['commit', 'commit'], ['undo all', 'rollback']
-            ['save', 'savepoint madi_change'], ['keep', 'release madi_change'], ['undo', 'rollback to madi_change; release madi_change']
-        ])
+        words := [
+            'begin': 'begin immediate', 'commit': 'commit', 'undo all': 'rollback'
+            'save': 'savepoint madi_change', 'keep': 'release madi_change', 'undo': 'rollback to madi_change; release madi_change'
+        ]
         quote := { name | '"' ++ name.replace('"', '""') ++ '"' }
 
         # Nothing at all in the new row, what's behind the SQL to get its id, and the id

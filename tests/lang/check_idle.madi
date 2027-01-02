@@ -7,7 +7,7 @@ Tester.new('Check what does nothing').do {
     compares := 'This only compares, and nothing uses the answer. To change something, write = and not =='
 
     # Calls that only give something
-    names := { line | check("names := ['b', 'a']; text := ' a'; n := 1; day := Date.new(2020, 1, 1); more := Map.new([['a', 1]])\n" ++ line ++ "\nprint(names, text, n, day, more)") }
+    names := { line | check("names := ['b', 'a']; text := ' a'; n := 1; day := Date.new(2020, 1, 1); more := ['a': 1]\n" ++ line ++ "\nprint(names, text, n, day, more)") }
     .test('sort', names('names.sort'), [nothing('sort') ++ '. To change names, write names.sort!'])
     .test('of something else', names('names.map { v | v }.sort'), [nothing('sort') ++ '. To change the list, write sort!'])
     .test('map', names('names.map { v | v ++ text }'), [nothing('map') ++ '. To change names, write names.map!'])

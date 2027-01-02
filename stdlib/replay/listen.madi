@@ -47,7 +47,7 @@ text_of := { message : Object, type, whole? |
     text := if(whole?) {
         inside := Map.new
         message._fields.each { name | if(!Inside.contains?(name)) { inside.set!(name, message._retrieve(name)) } }
-        JSON.write(Map.new([['message', inside]]))
+        JSON.write(['message': inside])
     } else {
         JSON.write(JSON.read(message.text ?? ''))
     }

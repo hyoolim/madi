@@ -1,22 +1,22 @@
 # The servers of a Kafka, which share its topics. Each part of a topic has one
 # that leads it, and only that one takes messages and gives them.
 needs(Bytes, ServiceTools, sleep)
-Ways := Map.new([['SCRAM-SHA-256', 'sha256'], ['SCRAM-SHA-512', 'sha512']])
-Ports := Map.new([['kafka', 9092], ['kafkas', 9093]])
+Ways := ['SCRAM-SHA-256': 'sha256', 'SCRAM-SHA-512': 'sha512']
+Ports := ['kafka': 9092, 'kafkas': 9093]
 
 # An error that the server answered with. Its code is a number of Kafka, such as
 # 3 for a topic that isn't there
 KafkaRefused := type(Error) { code : Integer? }
 make_refused := { message, code | KafkaRefused { message = message; code = code } }
-Problems := Map.new([
-    [1, "There are no messages at this place anymore"]
-    [3, "There is no such topic"]
-    [7, 'The servers took too long'], [10, 'The message is bigger than Kafka allows']
-    [17, "A topic can't have this name"], [19, 'There are not enough servers that keep copies'], [20, 'There are not enough servers that keep copies']
-    [29, 'This user may not use the topic'], [30, 'This user may not use the group'], [31, 'This user may not do that']
-    [35, 'This server is too old'], [36, 'The topic is there already'], [37, 'A topic needs at least one part'], [38, "There aren't as many servers as it should have copies"]
-    [58, 'The user or password is wrong']
-])
+Problems := [
+    1: "There are no messages at this place anymore"
+    3: "There is no such topic"
+    7: 'The servers took too long', 10: 'The message is bigger than Kafka allows'
+    17: "A topic can't have this name", 19: 'There are not enough servers that keep copies', 20: 'There are not enough servers that keep copies'
+    29: 'This user may not use the topic', 30: 'This user may not use the group', 31: 'This user may not do that'
+    35: 'This server is too old', 36: 'The topic is there already', 37: 'A topic needs at least one part', 38: "There aren't as many servers as it should have copies"
+    58: 'The user or password is wrong'
+]
 
 # These end by themselves, such as when another server takes over
 Passing := Set.new([3, 5, 6, 9, 13, 14, 15, 16])

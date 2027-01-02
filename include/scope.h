@@ -93,6 +93,7 @@ struct madi_scope {
     bool has_loose_methods;   // A world whose methods of lists and texts do what they did, see madi_vm_has_old_methods
     bool has_loose_chars;     // Same for text that has characters instead of texts with one character
     bool has_loose_functions; // A world whose types don't say what a name gives, for recordings from before they did
+    bool has_loose_maps;      // A world that shows maps as Map.new([['tea', 3]]), as older recordings did
     bool has_loose_marks;     // A world that shows lists and records as older recordings did
     bool has_loose_logic;     // A world whose && and || take any value, for recordings from before that was an error
     bool is_library;          // A module that is a part of the library, which can keep things for itself

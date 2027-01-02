@@ -8,7 +8,7 @@ making := []
 waits := []
 served := 0
 names := ['Ann', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay']
-drinks := Map.new([['espresso', 2], ['latte', 4], ['tea', 3]])
+drinks := ['espresso': 2, 'latte': 4, 'tea': 3]
 
 # Waiting times that are often short and sometimes long
 some_time := { average | -(((random(1000) + 1) / 1000).log) * average }

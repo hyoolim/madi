@@ -22,9 +22,9 @@ all_of := { log, count | 1.to(count).map { i | log.next(10.s) } .to_list }
     found := news.next(10.s)
     expect([found.topic, found.key, found.read(Order), found.place, found.headers.size], ['orders', 'ann', chai, 0, 0])
     expect(found.time.seconds.between?(before - 1, now + 1), True)
-    shop.send('orders', 'ann', Nil, Map.new([['x', 5]]))
+    shop.send('orders', 'ann', Nil, ['x': 5])
     found = news.next(10.s)
-    expect([found.text, found.read(Order), found.place, found.headers], [Nil, Nil, 1, Map.new([['x', '5']])])
+    expect([found.text, found.read(Order), found.place, found.headers], [Nil, Nil, 1, ['x': '5']])
     expect(news.next(50.ms), Nil)
     news.done(found)
 
@@ -91,7 +91,7 @@ all_of := { log, count | 1.to(count).map { i | log.next(10.s) } .to_list }
     expect_error('invalid') { shop.make_topic('a b') }
     expect_error('at most 32767 bytes') { shop.send('x' ** 32768, 1) }
     expect_error('needs a topic') { shop.listen }
-    shop.make_topic('set', 1, Map.new([['max.message.bytes', 1000]]))
+    shop.make_topic('set', 1, ['max.message.bytes': 1000])
     expect_error('bigger than Kafka allows') { shop.send('set', 'x' ** 2000) }
     shop.delete_topic('set')
     expect_error('There is no such topic') { shop.delete_topic('set') }

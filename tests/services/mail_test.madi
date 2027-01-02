@@ -4,7 +4,7 @@ whole := { path | Command.read(['realpath', '-m', path]).trim }
 madi := [whole(DynamicLibrary.program)] ++ DynamicLibrary.paths.reverse.map { p | ['-l', whole(p)] } .flatten
 mail := Container.start(Container {
     image = 'axllent/mailpit:v1.27'; ports = [1025, 8025]
-    environment = Map.new([['MP_SMTP_AUTH', 'shop:chai-4-ever'], ['MP_SMTP_AUTH_ALLOW_INSECURE', 'true'], ['MP_SMTP_REQUIRE_RCPT_DOMAIN', '']])
+    environment = ['MP_SMTP_AUTH': 'shop:chai-4-ever', 'MP_SMTP_AUTH_ALLOW_INSECURE': 'true', 'MP_SMTP_REQUIRE_RCPT_DOMAIN': '']
 })
 open := Container.start(Container { image = 'axllent/mailpit:v1.27'; ports = [1025, 8025] })
 get := { c, path | JSON.read(Web.fetch("http://{c.address(8025)}/api/v1/{path}").body) }
@@ -23,7 +23,7 @@ server.send(Mail.Message {
     subject = '차가 준비되었습니다 ' ** 10
     text = long
     html = '<b>차</b>'
-    files = Map.new([['차 price.csv', "tea,4\n"], ['raw.bin', String.from_bytes([0, 255, 13, 10, 46, 13, 10])]])
+    files = ['차 price.csv': "tea,4\n", 'raw.bin': String.from_bytes([0, 255, 13, 10, 46, 13, 10])]
     headers = [['List-Unsubscribe', '<https://example.com/stop>']]
 })
 got := last(open)

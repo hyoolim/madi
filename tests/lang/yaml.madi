@@ -12,7 +12,7 @@ Tester.new('YAML').do {
     .test('numbers', show('[1, -2, +3, 007, 0x1F, 0o17, 1.5, -.5, 1e3, 1.2.3, 1_000, 2026-12-31, +x]'), '[1,-2,3,7,31,15,1.5,-0.5,1000.0,"1.2.3","1_000","2026-12-31","+x"]')
     .test('infinity', [read('.inf'), read('-.INF')], [Float.infinity, -Float.infinity])
     .test('big numbers', [read('9223372036854775807'), read('123456789012345678901').is?(Float)], [9223372036854775807, True])
-    .test('nothing', [read(''), read('# only this'), read('---'), read('a:')], [Nil, Nil, Nil, Map.new([['a', Nil]])])
+    .test('nothing', [read(''), read('# only this'), read('---'), read('a:')], [Nil, Nil, Nil, ['a': Nil]])
     .test('a sign alone', read('a: +').at('a'), '+')
     .test('text that looks like a number', show('[1e, e1, 1.e2, .]'), '["1e","e1",100.0,"."]')
 
@@ -46,9 +46,9 @@ Tester.new('YAML').do {
     .test('tags', show('a: !!str 1', 'b: !!int 2', 'c: !!str'), '{"a":"1","b":2,"c":""}')
 
     # Documents
-    .test('documents', YAML.read_all("%YAML 1.2\n---\na: 1\n--- b\n...\n# c\n---\n"), [Map.new([['a', 1]]), 'b', Nil])
+    .test('documents', YAML.read_all("%YAML 1.2\n---\na: 1\n--- b\n...\n# c\n---\n"), [['a': 1], 'b', Nil])
     .test('one after another without ---', YAML.read_all("a\n...\nb"), ['a', 'b'])
-    .test('a mark of UTF-8', YAML.read(String.from_bytes([239, 187, 191, 97, 58, 32, 49])), Map.new([['a', 1]]))
+    .test('a mark of UTF-8', YAML.read(String.from_bytes([239, 187, 191, 97, 58, 32, 49])), ['a': 1])
     .test('several', wrong('1', '---', '2'), 'This YAML has 2 documents, with --- between them. Use YAML.read_all')
 
     # Mistakes

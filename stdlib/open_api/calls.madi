@@ -63,7 +63,7 @@ auth_of := { spec, operations |
 
         # Some only say it for each call
         own := operations.map { o | o.data.at('security') } .find { s | s.is?(List) && s.size > 0 && s.at(0).size > 0 }
-        wanted = own ?? (schemes.keys.map { name | Map.new([[name, []]]) })
+        wanted = own ?? (schemes.keys.map { name | [name: []] })
     }
     found := []
     wanted.each { one |
@@ -137,7 +137,7 @@ write_call := { spec, operation, types, used |
         code := made.code == 'Object' ? 'String' ! made.code
         argument := asking(unique(argument_name(key), names), code)
         arguments.push!("{argument} : {code}")
-        in_path.push!("[{quoted(key)}, {argument}]")
+        in_path.push!("{quoted(key)}: {argument}")
         if(!p.nil?) { if(p.at('x-multi-segment') == True || p.at('allowReserved') == True) { slashes.push!(quoted(key)) } }
     }
 
@@ -250,7 +250,7 @@ write_call := { spec, operation, types, used |
     server := server_in(spec, data.at('servers') ?? operation.item.at('servers'))
     if(server != '' && server != server_in(spec, spec.data.at('servers'))) { add('server', quoted(server)) }
     before := ["name = {quoted(name)}", "method = {quoted(operation.method)}", "path = {quoted(operation.path)}"]
-    if(in_path.size > 0) { before.push!('in_path = Map.new([' ++ in_path.join(', ') ++ '])') }
+    if(in_path.size > 0) { before.push!('in_path = [' ++ in_path.join(', ') ++ ']') }
     if(slashes.size > 0) { before.push!('slashes = [' ++ slashes.join(', ') ++ ']') }
     if(!more.nil?) { before.push!('more = ' ++ (needed? ? { asking('more', more) } ! 'more')) }
 

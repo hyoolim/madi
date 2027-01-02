@@ -763,10 +763,10 @@ live_value := { name |
     }
     v
 }
-libraries_with_types := Map.new([
-    ['AI', { | AI }], ['Arguments', { | Arguments }], ['Command', { | Command }], ['Connection', { | Connection }], ['Container', { | Container }], ['CSS', { | CSS }], ['Database', { | Database }], ['HTML', { | HTML }]
-    ['Kafka', { | Kafka }], ['Language', { | Language }], ['MQTT', { | MQTT }], ['Mail', { | Mail }], ['Markdown', { | Markdown }], ['Mongo', { | Mongo }], ['MySQL', { | MySQL }], ['Path', { | Path }], ['Postgres', { | Postgres }], ['Rabbit', { | Rabbit }], ['Redis', { | Redis }], ['ServiceTools', { | ServiceTools }], ['SqlServer', { | SqlServer }], ['Telemetry', { | Telemetry }], ['Web', { | Web }]
-])
+libraries_with_types := [
+    'AI': { | AI }, 'Arguments': { | Arguments }, 'Command': { | Command }, 'Connection': { | Connection }, 'Container': { | Container }, 'CSS': { | CSS }, 'Database': { | Database }, 'HTML': { | HTML }
+    'Kafka': { | Kafka }, 'Language': { | Language }, 'MQTT': { | MQTT }, 'Mail': { | Mail }, 'Markdown': { | Markdown }, 'Mongo': { | Mongo }, 'MySQL': { | MySQL }, 'Path': { | Path }, 'Postgres': { | Postgres }, 'Rabbit': { | Rabbit }, 'Redis': { | Redis }, 'ServiceTools': { | ServiceTools }, 'SqlServer': { | SqlServer }, 'Telemetry': { | Telemetry }, 'Web': { | Web }
+]
 
 # What these give says itself which names it has, since it's made from functions
 libraries_with_names := ['AI', 'Kafka', 'MQTT', 'Mongo', 'Postgres', 'Rabbit', 'Redis', 'ServiceTools', 'SqlServer']

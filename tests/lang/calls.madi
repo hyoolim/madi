@@ -120,7 +120,7 @@ Tester.new('Calls').do {
     get := { | list }
     .test('an item of what a function gives', [get(1), get()(1)], [6, 6])
     .test('an item with a default', [get(1, 0), get(9, 0)], [6, 0])
-    menu := { | Map.new([['tea', 3], ['milk', 4]]) }
+    menu := { | ['tea': 3, 'milk': 4] }
     .test('a value in a map that a function gives', menu('tea'), 3)
     .test('a function gives nothing with items', caught { size := { | 3 }; size(1) }, 'size takes no arguments, and what it gives has no items: 3')
     no_block := { | list }

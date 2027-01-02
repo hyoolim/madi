@@ -8,7 +8,7 @@
 #   talk.madi        what goes over the connection
 #   types.madi       how values are sent
 needs(Database, ServiceTools)
-Ports := Map.new([['sqlserver', 1433], ['sqlservers', 1433]])
+Ports := ['sqlserver': 1433, 'sqlservers': 1433]
 
 open_talk := { place, trust |
     if(place.user.nil?) { throw('The address of SQL Server needs a user and a password') }

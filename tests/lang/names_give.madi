@@ -70,7 +70,7 @@ Tester.new('Names give').do {
     .test('with @ it stays', { handler | @handler.is?(Function) }({ 5 }), True)
     .test('another value', { handler | [handler] }(5), [5])
     .test('in a list', error { { [x, y] | y }([1, { 5 }]) }, unclear('y'))
-    .test('in a list with a type', { [x, y : Function] | y() }([1, { 5 }]), 5)
+    .test('in a list that is called', { [x, y] | y() }([1, { 5 }]), 5)
     .test('it can become something else', { handler | handler = 3; handler }({ 5 }), 3)
     .test('or a function of its own', { handler | handler = { 6 }; handler }(1), 6)
     .test('the same many times', { |
@@ -128,7 +128,7 @@ Tester.new('Names give').do {
     .test('a function as a default', [whole, whole({ 6 })], [[True, 5], [True, 6]])
     plain := { done := { 5 } | done }
     .test('without a type', [plain, error { plain({ 6 }) } .contains?('done is a function here')], [5, True])
-    [first : Function, second] := [{ 7 }, { 8 }]
-    .test('out of a list', [first.is?(Function), first(), second], [True, 7, 8])
+    [first, second] := [{ 7 }, { 8 }]
+    .test('out of a list', [@first.is?(Function), first(), second], [True, 7, 8])
     .finish
 }

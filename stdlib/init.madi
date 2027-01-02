@@ -1504,7 +1504,7 @@ Global.random := { limit : Integer -> Integer |
 # A length of time, such as 3.s. It keeps the unit that it was written
 # in, but 60.s and 1.min are equal.
 DurationUnit := one_of('ms', 's', 'min', 'h', 'd')
-unit_sizes := Map.new([['ms', 1], ['s', 1000], ['min', 60_000], ['h', 3_600_000], ['d', 86_400_000]])
+unit_sizes := ['ms': 1, 's': 1000, 'min': 60_000, 'h': 3_600_000, 'd': 86_400_000]
 # Sums have the smaller unit of both, so that whole numbers stay whole
 combine := { a, b, block |
     if(a.unit == b.unit) { return(Duration { amount = block(a.amount, b.amount); unit = a.unit }) }
@@ -2432,6 +2432,7 @@ _once_in := { value, around, short, show |
 # Whether an older recording runs, where lists were shown as (1; 2) and records
 # as Tea { name = 'chai', price = 5 }
 _ask_marks := VirtualMachine._retrieve('old marks')
+_ask_maps := VirtualMachine._retrieve('old maps')
 _has_old_methods := VirtualMachine._retrieve('old methods')
 _old_marks? := { -> Boolean | _ask_marks() }
 
@@ -2450,7 +2451,14 @@ _list_text := { list, around |
         text
     }
 }
-_map_code := { map, around | _once_in(map, around, 'Map.new(...)') { | 'Map.new(' ++ map.pairs._code_in(around) ++ ')' } }
+_map_code := { map, around |
+    if(_ask_maps()) { return(_once_in(map, around, 'Map.new(...)') { | 'Map.new(' ++ map.pairs._code_in(around) ++ ')' }) }
+    _once_in(map, around, '[...]') { |
+        inside := []
+        map.each { k : Object, v : Object | inside.push!(k._code_in(around) ++ ': ' ++ v._code_in(around)) }
+        '[' ++ (inside.size == 0 ? ':' ! { inside.join(', ') }) ++ ']'
+    }
+}
 _set_code := { name, set, around | _once_in(set, around, name ++ '.new(...)') { | name ++ '.new(' ++ set.to_list._code_in(around) ++ ')' } }
 
 # The ones in here, since a program can have another to_code or to_string for these
@@ -2476,7 +2484,14 @@ _start_of_code := { value : Object, most |
     }
     show_one := { v : Object, left | _start_of_code(v, left) }
     if(value.is?(List)) { return(inside(value, '[', ']', ', ', @show_one)) }
-    if(value.is?(Map)) { return(inside(value.pairs, 'Map.new([', '])', ', ', @show_one)) }
+    if(value.is?(Map)) {
+        if(_ask_maps()) { return(inside(value.pairs, 'Map.new([', '])', ', ', @show_one)) }
+        if(value.size == 0) { return('[:]') }
+        return(inside(value.pairs, '[', ']', ', ') { pair, left |
+            key := _start_of_code(pair.at(0), left)
+            key ++ ': ' ++ _start_of_code(@pair.at(1), left - key.size)
+        })
+    }
     record? := value.is?(Record) ? { !value._type? && !_shows_itself?(value) } ! False
     if(record? ? { _shown_fields(value).size == 0 } ! True) { return(value.to_code) }
     inside(_shown_fields(value), value._CLASS ++ ' { ', ' }', '; ') { name, left | name ++ ' = ' ++ _start_of_code(value._retrieve(name), left) }

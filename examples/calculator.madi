@@ -1,10 +1,10 @@
 # A calculator with variables and functions of your own.
 # Clicks: do=2 + 3 * 4, do=x := 5, do=double(n) := n * 2, names, primes=1000
-names := Map.new([
-    ['pi', Number.pi]
-    ['sqrt', { x | x.sqrt }]
-    ['max', { a, b | a.max(b) }]
-])
+names := [
+    'pi': Number.pi
+    'sqrt': { x | x.sqrt }
+    'max': { a, b | a.max(b) }
+]
 symbols := '+*/^(),-'.to_character_set
 
 # Splits into numbers, names and symbols
@@ -75,9 +75,9 @@ parse := { tokens |
         }
         left.at(0)
     }
-    power := { | chain(@value, Map.new([['^', { a, b | a ** b }]])) }
-    product := { | chain(@power, Map.new([['*', { a, b | a * b }], ['/', { a, b | a / b }]])) }
-    sum := { | chain(@product, Map.new([['+', { a, b | a + b }], ['-', { a, b | a - b }]])) }
+    power := { | chain(@value, ['^': { a, b | a ** b }]) }
+    product := { | chain(@power, ['*': { a, b | a * b }, '/': { a, b | a / b }]) }
+    sum := { | chain(@product, ['+': { a, b | a + b }, '-': { a, b | a - b }]) }
     result := [sum()]
     at < tokens.size ? { throw("{peek()} cannot be here") }
     result.at(0)

@@ -122,7 +122,7 @@ sign_for_aws := { request, parts, time |
     # Otherwise the carrier adds one that wasn't signed
     if(request.body != '' && !headers.any? { h | h.at(0).lower == 'content-type' }) { headers.push!(['content-type', 'application/octet-stream']) }
     headers = headers ++ [['x-amz-content-sha256', content], ['x-amz-date', now_text]]
-    values := Map.new([['host', [site.after('://')]]])
+    values := ['host': [site.after('://')]]
     headers.each { [name, value] |
         name = name.lower
         if(name == 'content-type' || name.starts_with?('x-amz-')) { values.update!(name, []) { l | l ++ [value.words.join(' ')] } }

@@ -23,7 +23,7 @@ PostgresMessage := type {
 # An error that the server answered with. code has five letters or digits,
 # https://www.postgresql.org/docs/current/errcodes-appendix.html
 PostgresRefused := type(Error) { code : String? }
-Ports := Map.new([['postgres', 5432], ['postgresql', 5432]])
+Ports := ['postgres': 5432, 'postgresql': 5432]
 refused := { message, code | PostgresRefused { message = message; code = code } }
 
 # What's special about it, compared with SQLite

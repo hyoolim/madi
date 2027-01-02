@@ -698,7 +698,7 @@ static void write_item(struct writer *self, madi_obj_t *v, bool is_new) {
                          scope->is_loose | scope->has_loose_types << 1 | scope->has_loose_logic << 2 |
                              scope->is_file << 3 | scope->has_loose_marks << 4 | scope->has_loose_text << 5 |
                              scope->has_loose_methods << 6 | scope->has_loose_chars << 7 |
-                             scope->has_loose_functions << 8);
+                             scope->has_loose_functions << 8 | scope->has_loose_maps << 9);
         }
 
         if (is_new && scope->limit != 0) {
@@ -1710,6 +1710,7 @@ static void read_scope(struct reader *self, madi_obj_t *v, bool is_new) {
         scope->has_loose_methods = options & 64;
         scope->has_loose_chars = options & 128;
         scope->has_loose_functions = options & 256;
+        scope->has_loose_maps = options & 512;
         scope->is_file = options & 8;
         MADI_VM_OF(scope)->has_loose_types |= scope->has_loose_types;
         MADI_VM_OF(scope)->has_loose_logic |= scope->has_loose_logic;
@@ -1718,6 +1719,7 @@ static void read_scope(struct reader *self, madi_obj_t *v, bool is_new) {
         MADI_VM_OF(scope)->has_loose_methods |= scope->has_loose_methods;
         MADI_VM_OF(scope)->has_loose_chars |= scope->has_loose_chars;
         MADI_VM_OF(scope)->has_loose_functions |= scope->has_loose_functions;
+        MADI_VM_OF(scope)->has_loose_maps |= scope->has_loose_maps;
     }
 
     if (skip_word(self, "limited")) {

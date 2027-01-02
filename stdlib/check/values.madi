@@ -1053,7 +1053,7 @@ type_of_pattern := { name, shape |
     ['write', 'replace', 'text', 'to_string', 'to_code'].contains?(name) ? { a(String) } ! Nil
 }
 
-# What's in Map.new([['tea', 3], ['cake', 5]]), or with 0 what its keys are
+# What's in ['tea': 3, 'cake': 5], or with 0 what its keys are
 item_of_pairs := { code, i, place |
     if(code.kind == 'dot' && code.name == 'map' && count_of(code.args) == 1) {
         block := code.args.at(0)
@@ -1459,7 +1459,7 @@ fits_no_option? := { value, place, option, home |
     is.kind == 'record' || is.kind == 'a' && !is.of.nil? && plain?(is.of) && !is.of.is?(kind.of) && !kind.of.is?(is.of)
 }
 
-# The keys and values in Map.new([['tea', 3]]), as code
+# The keys and values in ['tea': 3], as code
 pairs_in := { c |
     if(c.kind != 'dot' || c.name != 'new' || count_of(c.args) != 1) { return([]) }
     list := c.args.at(0)

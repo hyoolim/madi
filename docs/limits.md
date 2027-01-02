@@ -13,7 +13,7 @@ Madi is in early development and changes often. This is what's missing or surpri
 - **A field can't always wait for another record that's still being made**, as in `Tea { price = other.price }`, if a field of `other` waits for something too. The error says to put the value in a variable first.
 - **Calls and blocks can be up to 200,000 inside of each other**, and more are an error. So a function can usually call itself some 50,000 times before it ends. For more, write a loop.
 - **A list or map that changes isn't asked again about its `where`.** With `List.where('at most 2') { l | l.size <= 2 }`, a third `push!` works. The types of its items are always checked.
-- There's no `super`, and no way to write a map. For the method of a parent that a type replaced, write [`.as(Animal).speak`](language.md#parents). Arguments have no names in a call, so to give a later one that has a default, give those before it too. `[a, b] := list` only makes variables, and there's no `[a, b] = list` to change some.
+- There's no `super`. For the method of a parent that a type replaced, write [`.as(Animal).speak`](language.md#parents). Arguments have no names in a call, so to give a later one that has a default, give those before it too. `[a, b] := list` only makes variables, and there's no `[a, b] = list` to change some.
 - Syntax errors only show up when the program gets to them. [`madi check`](check.md) reports them all before that.
 
 ## Comparing

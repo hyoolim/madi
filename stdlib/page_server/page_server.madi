@@ -3,16 +3,16 @@
 # requests arrive is in src/server.c, and which on they're for in replay/visits.madi. It's not in Replay itself,
 # so that only those who need it wait for it to load
 needs(File, Hash, JSON, Replay, Token, VirtualMachine, Web)
-Kinds_of_files := Map.new([
-    ['html', 'text/html; charset=utf-8'], ['htm', 'text/html; charset=utf-8'], ['css', 'text/css; charset=utf-8']
-    ['js', 'text/javascript; charset=utf-8'], ['mjs', 'text/javascript; charset=utf-8'], ['json', 'application/json']
-    ['txt', 'text/plain; charset=utf-8'], ['csv', 'text/csv; charset=utf-8'], ['xml', 'application/xml']
-    ['webmanifest', 'application/manifest+json'], ['wasm', 'application/wasm'], ['pdf', 'application/pdf'], ['zip', 'application/zip']
-    ['svg', 'image/svg+xml'], ['png', 'image/png'], ['jpg', 'image/jpeg'], ['jpeg', 'image/jpeg'], ['gif', 'image/gif']
-    ['webp', 'image/webp'], ['avif', 'image/avif'], ['ico', 'image/x-icon'], ['woff', 'font/woff'], ['woff2', 'font/woff2']
-    ['ttf', 'font/ttf'], ['otf', 'font/otf'], ['mp3', 'audio/mpeg'], ['m4a', 'audio/mp4'], ['wav', 'audio/wav'], ['ogg', 'audio/ogg']
-    ['mp4', 'video/mp4'], ['webm', 'video/webm'], ['mov', 'video/quicktime']
-])
+Kinds_of_files := [
+    'html': 'text/html; charset=utf-8', 'htm': 'text/html; charset=utf-8', 'css': 'text/css; charset=utf-8'
+    'js': 'text/javascript; charset=utf-8', 'mjs': 'text/javascript; charset=utf-8', 'json': 'application/json'
+    'txt': 'text/plain; charset=utf-8', 'csv': 'text/csv; charset=utf-8', 'xml': 'application/xml'
+    'webmanifest': 'application/manifest+json', 'wasm': 'application/wasm', 'pdf': 'application/pdf', 'zip': 'application/zip'
+    'svg': 'image/svg+xml', 'png': 'image/png', 'jpg': 'image/jpeg', 'jpeg': 'image/jpeg', 'gif': 'image/gif'
+    'webp': 'image/webp', 'avif': 'image/avif', 'ico': 'image/x-icon', 'woff': 'font/woff', 'woff2': 'font/woff2'
+    'ttf': 'font/ttf', 'otf': 'font/otf', 'mp3': 'audio/mpeg', 'm4a': 'audio/mp4', 'wav': 'audio/wav', 'ogg': 'audio/ogg'
+    'mp4': 'video/mp4', 'webm': 'video/webm', 'mov': 'video/quicktime'
+]
 Cookie := 'visitor'
 Left_out := '\{left out}'
 Letters_of_token := 'A-Za-z0-9_-'.to_character_set
@@ -327,7 +327,7 @@ read_parts := { body, boundary |
         data := part.drop(end + 4)
         if(name.nil?) { throw('A part has no name') }
         kind := headers.find { h | h.at(0) == 'content-type' }
-        [name, file.nil? ? data ! { Map.new([['name', file], ['type', kind.nil? ? '' ! { kind.at(1) }], ['data', Base64.write(data)]]) }]
+        [name, file.nil? ? data ! { ['name': file, 'type': kind.nil? ? '' ! { kind.at(1) }, 'data': Base64.write(data)] }]
     }
 }
 

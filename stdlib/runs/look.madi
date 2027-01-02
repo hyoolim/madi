@@ -226,7 +226,7 @@ Runs.extend {
         watch? := changed.any?
         mine := run_of(source, plan)
         theirs := run_of(source, Past.with_other_code(plan, 0, code))
-        result := Map.new([['program', recording.program], ['size', plan.stop], ['steps', []], ['unknown', Nil], ['problem', Nil]])
+        result := ['program': recording.program, 'size': plan.stop, 'steps': [], 'unknown': Nil, 'problem': Nil]
         last := Map.new
         ran? := False
         start_ran? := False

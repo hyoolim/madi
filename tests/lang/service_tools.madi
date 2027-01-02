@@ -1,7 +1,7 @@
 Tester := use('tester').Tester
 Tester.new('Service tools').do {
     error := { block | catch { e | e.message.to_string }; block(); 'no error' }
-    ports := Map.new([['redis', 6379], ['rediss', 6380]])
+    ports := ['redis': 6379, 'rediss': 6380]
     read := { text | ServiceTools.read_address(text, ports) }
 
     # Addresses

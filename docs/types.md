@@ -44,7 +44,7 @@ greet('Hyoo')       # => 'hello Hyoo'
 
 Types also decide which [case](language.md#cases) of a function is called.
 
-The items of a list that's [taken apart](language.md#functions) can have types too, as in `{ [name : String, sum : Number] | ... }`.
+The items of a list that's [taken apart](language.md#functions) can't have types. Inside `[ ]`, a `:` is for [maps](language.md#maps).
 
 ## Results
 
@@ -637,7 +637,7 @@ A list or map in such a field or variable remembers the type, and checks everyth
 team.scores.push!(8)
 team.scores.push!('a')                      # Error: scores of Team can only hold an Integer, not 'a'
 
-ages : Map(String, Integer) = Map.new
+ages : Map(String, Integer) = ['Ann': 31]
 ages.set!('Hyoo', 40)
 ages.set!(40, 'Hyoo')                       # Error: ages needs a key that is a String, not 40
 ```

@@ -113,7 +113,7 @@ Web.extend {
         usual? := port == Web.Ports.at(scheme)
         scheme ++ (usual? ? { name } ! { host })
     }
-    .Ports := Map.new([['https://', '443'], ['http://', '80'], ['smtps://', '465'], ['smtp://', '587']])
+    .Ports := ['https://': '443', 'http://': '80', 'smtps://': '465', 'smtp://': '587']
     .only? := { text, allowed | text.size == 0 ? True ! { allowed.to_character_set.contains?(text) } }
 
     # The value of a header can be a Secret itself

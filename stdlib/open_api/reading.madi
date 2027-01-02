@@ -105,12 +105,12 @@ from_swagger := { old |
     schemes := old.at('schemes', ['https'])
     scheme := schemes.contains?('https') ? 'https' ! { schemes.first ?? 'https' }
     url := (host == '' ? '' ! { "{scheme}://{host}" }) ++ (base == '/' ? '' ! base)
-    new.set!('servers', [Map.new([['url', url]])])
+    new.set!('servers', [['url': url]])
     schemes_new := Map.new
     old.at('securityDefinitions', Map.new).each { name, one |
-        schemes_new.set!(name, one.at('type') == 'basic' ? { Map.new([['type', 'http'], ['scheme', 'basic']]) } ! one)
+        schemes_new.set!(name, one.at('type') == 'basic' ? { ['type': 'http', 'scheme': 'basic'] } ! one)
     }
-    new.set!('components', Map.new([['schemas', old.at('definitions', Map.new)], ['securitySchemes', schemes_new]]))
+    new.set!('components', ['schemas': old.at('definitions', Map.new), 'securitySchemes': schemes_new])
     spec := Spec { data = old; from = '' }
     paths := Map.new
     old.at('paths', Map.new).each { path, item |
@@ -139,33 +139,33 @@ from_swagger_operation := { spec, old, operation, shared |
         where := p.at('in')
         if(where == 'body') {
             kind := (takes.find { t | t.contains?('json') }) ?? takes.first ?? 'application/json'
-            new.set!('requestBody', Map.new([
-                ['required', p.at('required', False)]
-                ['content', Map.new([[kind, Map.new([['schema', p.at('schema', Map.new)]])]])]
-            ]))
+            new.set!('requestBody', [
+                'required': p.at('required', False)
+                'content': [kind: ['schema': p.at('schema', Map.new)]]
+            ])
         } else if(where == 'formData') { form.push!(p) } else {
-            parameters.push!(Map.new([
-                ['name', p.at('name')], ['in', where], ['required', p.at('required', False)], ['description', p.at('description')]
-                ['schema', nullable_too(p)]
-                ['explode', p.at('collectionFormat') == 'multi']
-            ]))
+            parameters.push!([
+                'name': p.at('name'), 'in': where, 'required': p.at('required', False), 'description': p.at('description')
+                'schema': nullable_too(p)
+                'explode': p.at('collectionFormat') == 'multi'
+            ])
         }
     }
     if(form.size > 0) {
         fields := Map.new
-        form.each { p | fields.set!(p.at('name'), p.at('type') == 'file' ? { Map.new([['type', 'string'], ['format', 'binary']]) } ! { nullable_too(p) }) }
+        form.each { p | fields.set!(p.at('name'), p.at('type') == 'file' ? { ['type': 'string', 'format': 'binary'] } ! { nullable_too(p) }) }
         kind := (takes.find { t | t.contains?('urlencoded') }) ?? (form.any? { p | p.at('type') == 'file' } ? 'multipart/form-data' ! 'application/x-www-form-urlencoded')
-        schema := Map.new([['type', 'object'], ['properties', fields], ['required', form.filter { p | p.at('required') == True } .map { p | p.at('name') }]])
-        new.set!('requestBody', Map.new([['required', True], ['content', Map.new([[kind, Map.new([['schema', schema]])]])]]))
+        schema := ['type': 'object', 'properties': fields, 'required': form.filter { p | p.at('required') == True } .map { p | p.at('name') }]
+        new.set!('requestBody', ['required': True, 'content': [kind: ['schema': schema]]])
     }
     new.set!('parameters', parameters)
     responses := Map.new
     operation.at('responses', Map.new).each { status, one |
         one = spec.follow(one)
-        made := Map.new([['description', one.at('description', '')]])
+        made := ['description': one.at('description', '')]
         if(one.contains?('schema')) {
             kind := gives.find { t | t.contains?('json') } ?? gives.first ?? 'application/json'
-            made.set!('content', Map.new([[kind, Map.new([['schema', one.at('schema')]])]]))
+            made.set!('content', [kind: ['schema': one.at('schema')]])
         }
         responses.set!(status, made)
     }
@@ -194,10 +194,10 @@ from_discovery := { old |
 
         # That's whether it's needed here, and a list of names in a schema
         schema.remove!('required')
-        if(one.at('repeated') == True) { schema = Map.new([['type', 'array'], ['items', schema]]) }
-        Map.new([['name', name], ['in', one.at('location', 'query')], ['required', needed?], ['description', one.at('description')], ['schema', schema]])
+        if(one.at('repeated') == True) { schema = ['type': 'array', 'items': schema] }
+        ['name': name, 'in': one.at('location', 'query'), 'required': needed?, 'description': one.at('description'), 'schema': schema]
     }
-    content := { schema | Map.new([['application/json', Map.new([['schema', fix(schema)]])]]) }
+    content := { schema | ['application/json': ['schema': fix(schema)]] }
     paths := Map.new
     add_all := { resource |
         resource.at('methods', Map.new).each { name, method |
@@ -211,12 +211,12 @@ from_discovery := { old |
             if(whole?) { path = method.at('path') }
             slashes := path.split('{').drop(1).map { piece | piece.before('}') } .filter { n | n.starts_with?('+') } .map { n | n.drop(1) }
             path = '/' ++ path.replace('{+', '{')
-            operation := Map.new([
-                ['operationId', method.at('id').after('.')], ['description', method.at('description')]
-                ['parameters', parameters.pairs.map { [n, p] | found := parameter(n, p); if(slashes.contains?(n)) { found.set!('x-multi-segment', True) }; found }]
-                ['responses', Map.new([['200', method.contains?('response') ? { Map.new([['content', content(method.at('response'))]]) } ! { Map.new }]])]
-            ])
-            if(method.contains?('request')) { operation.set!('requestBody', Map.new([['required', True], ['content', content(method.at('request'))]])) }
+            operation := [
+                'operationId': method.at('id').after('.'), 'description': method.at('description')
+                'parameters': parameters.pairs.map { [n, p] | found := parameter(n, p); if(slashes.contains?(n)) { found.set!('x-multi-segment', True) }; found }
+                'responses': ['200': method.contains?('response') ? { ['content': content(method.at('response'))] } ! { Map.new }]
+            ]
+            if(method.contains?('request')) { operation.set!('requestBody', ['required': True, 'content': content(method.at('request'))]) }
             item := paths.at(path)
             if(item.nil?) { item = Map.new; paths.set!(path, item) }
             item.set!(method.at('httpMethod').lower, operation)
@@ -225,11 +225,11 @@ from_discovery := { old |
     }
     add_all(old)
     root := old.at('rootUrl', '') ++ old.at('servicePath', '')
-    scopes := Map.new([['type', 'oauth2']])
-    Map.new([
-        ['openapi', '3.0.0'], ['info', Map.new([['title', old.at('title')], ['version', old.at('version')]])]
-        ['servers', [Map.new([['url', root]])]], ['paths', paths]
-        ['components', Map.new([['schemas', fix(old.at('schemas', Map.new))], ['securitySchemes', Map.new([['token', scopes]])]])]
-        ['security', old.contains?('auth') ? { [Map.new([['token', []]])] } ! []]
-    ])
+    scopes := ['type': 'oauth2']
+    [
+        'openapi': '3.0.0', 'info': ['title': old.at('title'), 'version': old.at('version')]
+        'servers': [['url': root]], 'paths': paths
+        'components': ['schemas': fix(old.at('schemas', Map.new)), 'securitySchemes': ['token': scopes]]
+        'security': old.contains?('auth') ? { [['token': []]] } ! []
+    ]
 }

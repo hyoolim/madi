@@ -1,7 +1,7 @@
 server := Container.start(Container.mosquitto)
 settings := "listener 1883\nallow_anonymous false\npassword_file /tmp/users\nacl_file /tmp/rules\n"
 locked := Container.start(Container.mosquitto.with {
-    files = Map.new([['/mosquitto/config/mosquitto.conf', settings], ['/tmp/rules', "user ann\ntopic readwrite teas/#\n"]])
+    files = ['/mosquitto/config/mosquitto.conf': settings, '/tmp/rules': "user ann\ntopic readwrite teas/#\n"]
     args = ['sh', '-c', 'mosquitto_passwd -b -c /tmp/users ann geheim; chown mosquitto /tmp/users; exec mosquitto -c /mosquitto/config/mosquitto.conf']
 })
 home := MQTT.open('mqtt://' ++ server.address)

@@ -3,7 +3,7 @@ error := { block | catch { e | e.message.to_string }; block(); 'no error' }
 Order := type { id : Integer?; tea : String; count : Integer; price : Decimal?; day : Date?; notes : List(String)? }
 certificates.with_certificate { trust, key, certificate |
     server := Container.start(Container.sql_server.with {
-        files = Map.new([['/tmp/key.pem', key], ['/tmp/ca.pem', certificate], ['/var/opt/mssql/mssql.conf', "[network]\ntlscert = /tmp/ca.pem\ntlskey = /tmp/key.pem\n"]])
+        files = ['/tmp/key.pem': key, '/tmp/ca.pem': certificate, '/var/opt/mssql/mssql.conf': "[network]\ntlscert = /tmp/ca.pem\ntlskey = /tmp/key.pem\n"]
     })
     address := '://sa:Test1234@' ++ server.address
     shop := SqlServer.open('sqlserver' ++ address)
@@ -18,10 +18,10 @@ certificates.with_certificate { trust, key, certificate |
     expect([shop.first(Integer, 'select sum(count) from orders'), shop.first(Decimal, 'select price from orders where id = 1')], [3, 4.5.decimal])
     expect(shop.run('update orders set count = count + 1').rows, 2)
     expect(shop.run('update orders set count = count + ? where id = ?', 1, 1).rows, 1)
-    expect(shop.add('orders', Map.new([['tea', 'x'], ['count', 1], ['odd ] name', 5]])), 3)
+    expect(shop.add('orders', ['tea': 'x', 'count': 1, 'odd ] name': 5]), 3)
     expect(shop.first(Map, 'select [odd ]] name] from orders where id = 3').pairs, [['odd ] name', 5]])
     shop.run('create table empty (id int identity, n int); create table plain (n int)')
-    expect([shop.add('empty', Map.new), shop.add('plain', Map.new([['n', 1]]))], [1, 0])
+    expect([shop.add('empty', Map.new), shop.add('plain', ['n': 1])], [1, 0])
     shop.run('create view teas as select tea from orders')
     expect(shop.first(Integer, 'select count(*) from teas'), 3)
 

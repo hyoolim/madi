@@ -13,7 +13,7 @@ Tester.new('Map').do {
     .test('values', d1.values.sort, [20, 30, 40])
 
     # What can be a key
-    keys := Map.new([[1, 'a'], ['k', 'b'], ['x', 'c'], [[1, 'x'], 'd'], [True, 'e'], [1.5, 'f'], [[], 'g'], [False, 'h']])
+    keys := [1: 'a', 'k': 'b', 'x': 'c', [1, 'x']: 'd', True: 'e', 1.5: 'f', []: 'g', False: 'h']
     .test('keys', [keys.at(1), keys.at('k'), keys.at('x'), keys.at([1, 'x']), keys.at(True), keys.at(1.5), keys.at([]), keys.at(False)], ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'])
     .test('the same number', [keys.at(1.0), keys.at([1.0, 'x'])], ['a', 'd'])
     .test('other keys', [keys.at(2), keys.at('K'), keys.at(120), keys.at('xx'), keys.at([1, 'y']), keys.at([1]), keys.at(2.5)], [Nil, Nil, Nil, Nil, Nil, Nil, Nil])
@@ -33,8 +33,8 @@ Tester.new('Map').do {
     k ++= 'b'
     l.push!(2)
     .test('a key that changed', [m.at('a'), m.at('ab'), m.at([1]), m.at([1, 2])], [1, Nil, 2, Nil])
-    .test('order', Map.new([['b', 1], ['a', 2], ['c', 3]]).keys, ['b', 'a', 'c'])
-    .test('same', [Map.new([[1, 2]]) == Map.new([[1, 2]]), Map.new([[1, 2]]) == Map.new([[1, 3]]), Map.new([[1, 2]]) == Map.new], [True, False, False])
+    .test('order', ['b': 1, 'a': 2, 'c': 3].keys, ['b', 'a', 'c'])
+    .test('same', [[1: 2] == [1: 2], [1: 2] == [1: 3], [1: 2] == Map.new], [True, False, False])
     many := Map.new
     300.times { i | many.set!(i, i * 2) }
     200.times { i | many.remove!(i) }
@@ -43,7 +43,7 @@ Tester.new('Map').do {
 
     # With a default. What runs often takes a shorter way, so each of these goes over its keys a few times
     get_all := { from, all_keys, default | got := []; 5.times { got = all_keys.map { key | from.at(key, default) } }; got }
-    counts := Map.new([['a', 1], ['none', Nil], [3, 'three'], [[1, 'x'], 'list']])
+    counts := ['a': 1, 'none': Nil, 3: 'three', [1, 'x']: 'list']
     .test('a default', get_all(counts, ['a', 'b', 'none', 3, 3.0, 4, [1, 'x'], [2], True], 0), [1, 0, Nil, 'three', 'three', 0, 'list', 0, 0])
     .test('without changing it', counts.keys, ['a', 'none', 3, [1, 'x']])
     .test('a function as the default', { | f := { | 7 }; got := Nil; 5.times { got = counts.at('b', @f) }; got() }(), 7)
@@ -67,7 +67,7 @@ Tester.new('Map').do {
     full := Full.new
     full.set!('a', 1)
     .test('a type with its own contains?', get_all(full, ['a', 'b'], 0), [1, Nil])
-    own := Map.new([['a', 1]])
+    own := ['a': 1]
     before := get_all(own, ['a', 'b'], 0)
     own.at := { key | 'own' }
     .test('a map that gets its own at', [before, get_all(own, ['a', 'b'], 0), get_all(counts, ['a', 'b'], 0)], [[1, 0], ['own', 0], [1, 0]])
@@ -76,14 +76,14 @@ Tester.new('Map').do {
     change_all := { maps, key, value | maps.map { map | catch { e | e.message }; map.set!(key, value); map.at(key) } }
     plain := { Map.new }
     many_maps := { last | got := [plain(), plain(), plain(), plain()]; got.push!(last) }
-    outside := Map.new([['a', 1]])
+    outside := ['a': 1]
     only_last_refused? := { map | [plain(), plain(), plain(), map].map { m | catch { e | 'refused' }; m.set!('a', 2); 'changed' } == ['changed', 'changed', 'changed', 'refused'] }
     .test('a map from outside of a promise', [only_last_refused?(outside), outside.at('a')], [True, 1])
     picky := Map.new
     picky.set! := { key, value | 'nothing' }
     .test('a map with its own set!', change_all(many_maps(picky), 'a', 2), [2, 2, 2, 2, Nil])
     .test('a list instead of a map', change_all(many_maps([1, 2]), 0, 3), [3, 3, 3, 3, 3])
-    .test('whole numbers', change_all(many_maps(Map.new([[7.0, 1]])), 7, 2), [2, 2, 2, 2, 2])
+    .test('whole numbers', change_all(many_maps([7.0: 1]), 7, 2), [2, 2, 2, 2, 2])
     held : Map(String, Integer) = Map.new
     .test('a map that only holds numbers', change_all(many_maps(held), 'a', 'b'), ['b', 'b', 'b', 'b', "held can only hold an Integer, not 'b'"])
     .test('and has none of it', held.size, 0)
@@ -95,7 +95,7 @@ Tester.new('Map').do {
     100.times { i | growing.set!(i, growing.at(i - 1, 0) + 1); growing.set!(i.to_string, i); if(i % 3 == 0) { growing.remove!(i) } }
     .test('a map that grows and shrinks', [growing.at(98), growing.at(99), growing.at('99'), growing.size], [2, Nil, 99, 166])
     b : Number = 1.5
-    .test('numbers that are the same', [1, 2, 3, 4, 2.0, b + 0.5].map { key | Map.new([[2, 'two']]).at(key) }, [Nil, 'two', Nil, Nil, 'two', 'two'])
+    .test('numbers that are the same', [1, 2, 3, 4, 2.0, b + 0.5].map { key | [2: 'two'].at(key) }, [Nil, 'two', Nil, Nil, 'two', 'two'])
     Map.at += { key : Integer | 'number' }
     .test('another case of at', get_all(counts, ['a', 3, 4, 'b'], 0), [1, 'number', 0, 0])
     .finish

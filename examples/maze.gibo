@@ -1,4 +1,4 @@
-gibo 24
+gibo 25
 program maze.madi
 seed 4
 code
@@ -33,7 +33,7 @@ code
     
     # Breadth first, so the first way that's found is the shortest
     solve := { |
-        from := Map.new([[[0, 0], Nil]])
+        from := [[0, 0]: Nil]
         queue := [[0, 0]]
         goal := [size - 1, size - 1]
         while(queue.size > 0 && (from.contains?(goal).not?)) {

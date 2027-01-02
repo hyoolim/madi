@@ -30,14 +30,14 @@ expect([shop.keys('t*'), shop.delete('lock', 'n', 'none'), shop.delete()], [['te
 
 # Any command and what it answers
 shop.run('hset', 'h', 'a', 1, 'b', 2)
-expect(shop.run('hgetall', 'h'), Map.new([['a', '1'], ['b', '2']]))
+expect(shop.run('hgetall', 'h'), ['a': '1', 'b': '2'])
 shop.run('sadd', 's', 'x')
 expect(shop.run('smembers', 's'), ['x'])
 shop.run('zadd', 'z', 1.5, 'a')
 expect(shop.run('zscore', 'z', 'a'), 1.5)
 expect(shop.run('exists', 'h'), 1)
 expect(shop.run('eval', "redis.setresp(3); return \{true, false}", 0), [True, False])
-expect(shop.run('eval', "redis.setresp(3); return \{map=\{a=\{double=2.5}}}", 0), Map.new([['a', 2.5]]))
+expect(shop.run('eval', "redis.setresp(3); return \{map=\{a=\{double=2.5}}}", 0), ['a': 2.5])
 ask := { kind | shop.run('debug', 'protocol', kind) }
 expect(['bignum', 'double', 'null', 'true', 'set'].map(@ask), ['1234567999999999999999999999999999999', 3.141, Nil, True, [0, 1, 2]])
 expect(['verbatim', 'attrib'].map(@ask), ["This is a verbatim\nstring", 'Some real reply following the attribute'])

@@ -101,6 +101,10 @@ struct madi_instr {
     bool has_defaults; // The first one of a function that sets arguments which were left out
     bool is_body;      // What comes after those
 
+    // What's in a list. In a map such as ['tea': 3], each key comes right before its value. A mix of both is a mistake,
+    // and the parser says so once it knows what the list is for
+    enum madi_items { MADI_ITEMS_PLAIN, MADI_ITEMS_KEYED, MADI_ITEMS_MIXED } items;
+
     // Only for the first one of a block, see madi_instr_read_is_simple_block
     struct {
         enum madi_simplicity simplicity;

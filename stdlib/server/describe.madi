@@ -133,7 +133,7 @@ declared := { home, start, param? |
         if(!done?) {
             if(kind == 'open') { depth += 1 }
             if(kind == 'close') { depth -= 1 }
-            if(kind == 'sign' && part == ':') { typed? = True }
+            if(depth == 0 && kind == 'sign' && part == ':') { typed? = True }
             ends? := depth == 0 && (kind == 'next' || kind == 'bar' || kind == 'arrow' || kind == 'comment' || (kind == 'space' && part.contains?("\n")) || (kind == 'sign' && part.ends_with?('=')))
             if(depth < 0 || ends?) { done? = True } else { size += part._byte_size }
         }
@@ -157,27 +157,27 @@ comment_above := { home, start |
 }
 
 # What's in the library
-about := Map.new([
-    ['on', 'Runs the block for each click with the name, or for each action of the type. The program runs with `madi record`'],
-    ['every', 'Runs the block again and again, with that much time in between'],
-    ['always', 'A rule: the block has to give `True` after every click'],
-    ['never', 'A rule: the block has to give `False` after every click'],
-    ['eventually', 'A rule: the block has to give `True` at some point'],
-    ['formerly', 'Turns an action or value from an older recording into what it is now'],
-    ['type', 'Makes a type for data, with fields that are checked'],
-    ['action', 'Makes a type for what can happen in a program, to use with `on`'],
-    ['use', 'Gives the module in a file or folder'],
-    ['isolate', 'Runs the file or folder on another core, and gives what it has'],
-    ['needs', 'What this file may use. It has to be the first line'],
-    ['try', 'Runs the block. After an error, `catch` says what to do and what it gives, as in `try { ... } catch { e | ... }`'],
-    ['catch', 'Gets the errors that come after it in this block, and gives what the block gives then. With a type, as in `catch { e : TooLate | ... }`, it only gets those'],
-    ['finally', 'Runs when this block ends, whatever happens: after a result, a `return`, a `break` or an error'],
-    ['throw', 'Stops with an error, which can be a text. It goes outwards until a `catch` gets it'],
-    ['return', 'Leaves the function with a value'],
-    ['SCOPE', 'The variables around this place, as an object'],
-    ['self', 'The object that this method was called on'],
-    ['HERE', 'The folder of this file']
-])
+about := [
+    'on': 'Runs the block for each click with the name, or for each action of the type. The program runs with `madi record`',
+    'every': 'Runs the block again and again, with that much time in between',
+    'always': 'A rule: the block has to give `True` after every click',
+    'never': 'A rule: the block has to give `False` after every click',
+    'eventually': 'A rule: the block has to give `True` at some point',
+    'formerly': 'Turns an action or value from an older recording into what it is now',
+    'type': 'Makes a type for data, with fields that are checked',
+    'action': 'Makes a type for what can happen in a program, to use with `on`',
+    'use': 'Gives the module in a file or folder',
+    'isolate': 'Runs the file or folder on another core, and gives what it has',
+    'needs': 'What this file may use. It has to be the first line',
+    'try': 'Runs the block. After an error, `catch` says what to do and what it gives, as in `try { ... } catch { e | ... }`',
+    'catch': 'Gets the errors that come after it in this block, and gives what the block gives then. With a type, as in `catch { e : TooLate | ... }`, it only gets those',
+    'finally': 'Runs when this block ends, whatever happens: after a result, a `return`, a `break` or an error',
+    'throw': 'Stops with an error, which can be a text. It goes outwards until a `catch` gets it',
+    'return': 'Leaves the function with a value',
+    'SCOPE': 'The variables around this place, as an object',
+    'self': 'The object that this method was called on',
+    'HERE': 'The folder of this file'
+]
 describe_word := { name |
     if(about.contains?(name)) { return(show(name, about.at(name))) }
     describe_live(name, Check.live_value(name).at(0))

@@ -37,7 +37,7 @@ Tester.new('In loops').do {
     .test('not there', loop_with { i | part.t }, always('Part has no t. It has n, m'))
     .test('changes', loop_with { i | part.n += i; part.m += 1; [full.n, part.m] }, [[1, 1], [3, 2], [6, 3], [10, 4]])
     Named := type { t : String; n : Integer }
-    map := Map.new([['t', 'a'], ['n', 0]])
+    map := ['t': 'a', 'n': 0]
     named := map.as(Named)
     .test('a map', loop_with { i | named.n = i == 3 ? 'x' ! i; map.at('n') }, [1, 2, "n of Named must be an Integer, not 'x'", 4])
 

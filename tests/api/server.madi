@@ -18,7 +18,7 @@ http.serve { r, v |
     } else if(r.path == '/v1/teas') {
         answer(201, tea_with(JSON.read(r.body)))
     } else if(r.path == '/v1/teas/wrong') {
-        answer(200, tea_with(Map.new([['price', Nil]])))
+        answer(200, tea_with(['price': Nil]))
     } else {
         answer(404, '{"message": "There is no such tea"}')
     }

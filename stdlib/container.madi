@@ -237,7 +237,7 @@ Container.extend {
         Container {
             image = 'postgres:18-alpine'
             ports = [5432]
-            environment = Map.new([['POSTGRES_USER', 'test'], ['POSTGRES_PASSWORD', 'test'], ['POSTGRES_DB', 'test']])
+            environment = ['POSTGRES_USER': 'test', 'POSTGRES_PASSWORD': 'test', 'POSTGRES_DB': 'test']
             args = ['-c', 'fsync=off', '-c', 'synchronous_commit=off', '-c', 'full_page_writes=off']
             ready = ['pg_isready', '--host', '127.0.0.1', '--username', 'test']
         }
@@ -248,9 +248,9 @@ Container.extend {
         Container {
             image = 'mysql:9'
             ports = [3306]
-            environment = Map.new([
-                ['MYSQL_USER', 'test'], ['MYSQL_PASSWORD', 'test'], ['MYSQL_DATABASE', 'test'], ['MYSQL_ROOT_PASSWORD', 'test']
-            ])
+            environment = [
+                'MYSQL_USER': 'test', 'MYSQL_PASSWORD': 'test', 'MYSQL_DATABASE': 'test', 'MYSQL_ROOT_PASSWORD': 'test'
+            ]
         }
     }
 
@@ -267,7 +267,7 @@ Container.extend {
         Container {
             image = 'eclipse-mosquitto:2'
             ports = [1883]
-            files = Map.new([['/mosquitto/config/mosquitto.conf', "listener 1883\nallow_anonymous true\n"]])
+            files = ['/mosquitto/config/mosquitto.conf': "listener 1883\nallow_anonymous true\n"]
         }
     }
 
@@ -276,14 +276,14 @@ Container.extend {
         Container {
             image = 'apache/kafka:4.1.0'
             ports = [9092]
-            environment = Map.new([
-                ['KAFKA_NODE_ID', '1'], ['KAFKA_PROCESS_ROLES', 'broker,controller']
-                ['KAFKA_LISTENERS', 'OUTSIDE://:9092,CONTROLLER://:9093'], ['KAFKA_CONTROLLER_LISTENER_NAMES', 'CONTROLLER']
-                ['KAFKA_LISTENER_SECURITY_PROTOCOL_MAP', 'OUTSIDE:PLAINTEXT,CONTROLLER:PLAINTEXT']
-                ['KAFKA_INTER_BROKER_LISTENER_NAME', 'OUTSIDE'], ['KAFKA_CONTROLLER_QUORUM_VOTERS', '1@localhost:9093']
-                ['KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR', '1'], ['KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS', '0']
-                ['KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR', '1'], ['KAFKA_TRANSACTION_STATE_LOG_MIN_ISR', '1']
-            ])
+            environment = [
+                'KAFKA_NODE_ID': '1', 'KAFKA_PROCESS_ROLES': 'broker,controller'
+                'KAFKA_LISTENERS': 'OUTSIDE://:9092,CONTROLLER://:9093', 'KAFKA_CONTROLLER_LISTENER_NAMES': 'CONTROLLER'
+                'KAFKA_LISTENER_SECURITY_PROTOCOL_MAP': 'OUTSIDE:PLAINTEXT,CONTROLLER:PLAINTEXT'
+                'KAFKA_INTER_BROKER_LISTENER_NAME': 'OUTSIDE', 'KAFKA_CONTROLLER_QUORUM_VOTERS': '1@localhost:9093'
+                'KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR': '1', 'KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS': '0'
+                'KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR': '1', 'KAFKA_TRANSACTION_STATE_LOG_MIN_ISR': '1'
+            ]
             args = [
                 'sh', '-c'
                 'until [ -s /tmp/outside ]; do sleep 0.1; done; export KAFKA_ADVERTISED_LISTENERS=OUTSIDE://$(cat /tmp/outside); exec /etc/kafka/docker/run'
@@ -300,7 +300,7 @@ Container.extend {
         Container {
             image = 'mcr.microsoft.com/mssql/server:2022-latest'
             ports = [1433]
-            environment = Map.new([['ACCEPT_EULA', 'Y'], ['MSSQL_SA_PASSWORD', 'Test1234']])
+            environment = ['ACCEPT_EULA': 'Y', 'MSSQL_SA_PASSWORD': 'Test1234']
             ready = 'Recovery is complete'
         }
     }

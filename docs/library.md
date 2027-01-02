@@ -400,8 +400,7 @@ list                                # => [2, 9, 3, 4, 6]
 Values under keys. A key is a string, a number, `True`, `False`, or a list or [record](types.md) of those. The keys stay in the order in which they were added.
 
 ```madi
-ages := Map.new
-ages.set!('Ann', 31)
+ages := ['Ann': 31]
 ages('Bo') = 25
 ages('Bo') += 1
 ages.at('Bo')                       # => 26
@@ -413,7 +412,7 @@ sum := 0
 ages.each { name, age | sum += age }
 sum                                 # => 57
 
-seen := Map.new([['tea', 1]])
+seen := ['tea': 1]
 ['tea', 'milk'].each { w | seen.update!(w, 0) { n | n + 1 } }
 seen.pairs                          # => [['tea', 2], ['milk', 1]]
 
@@ -425,7 +424,8 @@ board.at(Place { row = 2; column = 3 })    # => 'rook'
 
 | Method | What it does |
 | --- | --- |
-| `Map.new(pairs)` | A map from a list of lists with a key and a value |
+| `['tea': 3]`, `[:]` | [Written out](language.md#maps), and an empty one |
+| `Map.new`, `Map.new(pairs)` | An empty one, and one from a list of lists with a key and a value |
 | `at(key[, default])`, `set!(key, value)` | `at` gives `Nil` or the default if there's nothing |
 | `as(type)` | The map seen as [a type with fields](types.md#the-same-data-as-another-type). A change to one is a change to the other |
 | `contains?(key)`, `remove!(key)` | `remove!` returns what was there |
@@ -588,7 +588,7 @@ JSON.read('[1, 2')                  # Error: Cannot read JSON at line 1, column 
 `JSON.pretty` writes the same with a line for each part, which is easier to read and to compare:
 
 ```madi teas.madi
-print(JSON.pretty(Map.new([['name', 'Tea'], ['prices', [4]]])))
+print(JSON.pretty(['name': 'Tea', 'prices': [4]]))
 ```
 
 ```console
@@ -1320,7 +1320,7 @@ All three also take a `Command`, which can say more:
 sort := Command {
     args = ['sort']
     input = "pie\ncake\n"
-    environment = Map.new([['LC_ALL', 'C']])
+    environment = ['LC_ALL': 'C']
 }
 Command.read(sort)                  # => "cake\npie\n"
 ```
@@ -1666,7 +1666,7 @@ Other services want a token that's signed with a private key, a JSON Web Token o
 
 ```madi
 key := Secret { name = 'GOOGLE_KEY' }
-key.jwt(Map.new([['iss', 'jo']]))               # => Secret { name = 'jwt:eyJ0eXAiOiJKV1QifQ.eyJpc3MiOiJqbyJ9:GOOGLE_KEY' }
+key.jwt(['iss': 'jo'])               # => Secret { name = 'jwt:eyJ0eXAiOiJKV1QifQ.eyJpc3MiOiJqbyJ9:GOOGLE_KEY' }
 ```
 
 The signature is made when the request leaves. With a key for RSA it's RS256, and with one for the curve P-256 it's ES256. This gets a token for a service account of Google:
@@ -1674,10 +1674,10 @@ The signature is made when the request leaves. With a key for RSA it's RS256, an
 ```
 token_site := 'https://oauth2.googleapis.com'
 google := Web.access([token_site], [Web.secret('GOOGLE_KEY', token_site, Environment.at('GOOGLE_KEY'))])
-claims := Map.new([
-    ['iss', 'teas@my-project.iam.gserviceaccount.com'], ['aud', token_site ++ '/token'], ['iat', now], ['exp', now + 1.h.seconds]
-    ['scope', 'https://www.googleapis.com/auth/spreadsheets']
-])
+claims := [
+    'iss': 'teas@my-project.iam.gserviceaccount.com', 'aud': token_site ++ '/token', 'iat': now, 'exp': now + 1.h.seconds
+    'scope': 'https://www.googleapis.com/auth/spreadsheets'
+]
 Granted := type { access_token : Secret }
 google.fetch(Web.Request {
     url = token_site ++ '/token'; method = 'POST'; expects = Granted; secrets_for = ['https://sheets.googleapis.com']
@@ -1687,7 +1687,7 @@ google.fetch(Web.Request {
 ```
 
 - The secret is all of the key, from `-----BEGIN PRIVATE KEY-----` to the end. In a file for `--secrets` it has to be on one line, with `\n` for each new line, as Google writes it.
-- A second argument is for the header, such as `Map.new([['kid', 'KEY1234567']])` for Apple.
+- A second argument is for the header, such as `['kid': 'KEY1234567']` for Apple.
 - The signature comes from OpenSSL on Linux and from macOS on a Mac. That's the one of your computer, so its updates also keep this safe.
 - In a form, as above, the value of a secret is written the way a form needs it.
 
@@ -1740,7 +1740,7 @@ short := ai.with { instructions = 'Answer in one sentence'; most_tokens = 500 }
 | `timeout` | `10.min`. For a stream it's how long nothing may come |
 | `retries` | 2. How often it asks again if the service is busy or can't be reached, or if the answer isn't like the type. It waits as long as the service says, up to a minute. A stream is never tried again once the block got something |
 | `rounds` | 10. How often it may use [tools](#conversations-and-tools) before it has to answer |
-| `headers`, `more` | Other headers, and a `Map` with other parts of the request as the service calls them, such as `Map.new([['output_config', Map.new([['effort', 'high']])]])` for Claude |
+| `headers`, `more` | Other headers, and a `Map` with other parts of the request as the service calls them, such as `['output_config': ['effort': 'high']]` for Claude |
 | `schemas?` | Whether the service makes sure itself that an answer is like the type. If a model can't, such as some at Groq, set it to `False`. Then the model only gets told, as with DeepSeek |
 
 ### Conversations and tools
@@ -1833,7 +1833,7 @@ server.send(Mail.Message {
 | `reply_to` | Where answers should go, if that's somewhere else |
 | `subject`, `text` | In any language |
 | `html` | The same as a page. Mail programs show the `text` if they can't show that, so write both |
-| `files` | A `Map` from the name of each file to what's in it, such as `Map.new([['bill.pdf', File.read('bill.pdf')]])` |
+| `files` | A `Map` from the name of each file to what's in it, such as `['bill.pdf': File.read('bill.pdf')]` |
 | `headers` | Others, such as `[['List-Unsubscribe', '<https://example.com/stop>']]` |
 
 | Server | |

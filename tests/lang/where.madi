@@ -14,8 +14,6 @@ Tester.new('Conditions').do {
     maybe := { u : Username? | u.nil? }
     .test('argument with ?', [maybe(Nil), maybe('joe')], [True, False])
     .test('wrong argument with ?', attempt { | maybe('jo') }, 'u in maybe must be ' ++ needs ++ " or Nil, not 'jo'")
-    first := { [u : Username, n] | u }
-    .test('item of a list', attempt { | first(['jo', 1]) }, 'u in first must be ' ++ needs ++ ", not 'jo'")
     give := { s : String -> Username | s }
     .test('result', give('joe'), 'joe')
     .test('result that breaks it', attempt { | give('jo') }, 'give must give ' ++ needs ++ ", not 'jo'")
@@ -72,7 +70,7 @@ Tester.new('Conditions').do {
     .test('read what breaks it', attempt { | Username.read('jo') }, "'jo' is not " ++ needs)
     .test('read a number', attempt { | Even.read('51') }, "'51' is not an Integer from 0 to 100 with no remainder")
     .test('read a choice', attempt { | Pick.read('b') }, "'b' is not one of 'a', 'b', 'c', with no b")
-    texts := Map.new([['name', 'joe']])
+    texts := ['name': 'joe']
     .test('read a record', attempt { | Adult.read(texts) }, "User \{ name = 'joe'; nick = Nil } is not a User with a nick")
     texts.set!('nick', 'joey')
     .test('read one that fits', Adult.read(texts).nick, 'joey')
@@ -144,7 +142,7 @@ Tester.new('Conditions').do {
     .test('in any order', booking.with { end = 2; start = 1 } .start, 1)
     .test('with one that breaks it', attempt { | booking.with { start = 20 } }, rule ++ 'start = 20, end = 8')
     .test('clone', booking.clone == booking, True)
-    dates := Map.new([['start', '5'], ['end', '3']])
+    dates := ['start': '5', 'end': '3']
     .test('read', attempt { | Booking.read(dates) }, rule ++ 'start = 5, end = 3')
     Bookings := List(Booking)
     .test('JSON', attempt { | JSON.read('[{"start": 5}, {"start": 5, "end": 3}]', Bookings) }, rule ++ 'start = 5, end = 3 at (1)')
@@ -205,7 +203,7 @@ on('both') \{ trip = trip.with \{ a = 6; b = 8 }; print(trip) }
     # A record with a condition is read as any other, and then has to fit
     Trip := type { from : Integer; to : Integer }
     Forward := Trip.where('a later end') { t | t.to > t.from }
-    .test('read from a map', Forward.read(Map.new([['from', '1'], ['to', '3']])), Trip { from = 1; to = 3 })
+    .test('read from a map', Forward.read(['from': '1', 'to': '3']), Trip { from = 1; to = 3 })
     .test('read with a function', Forward.read { name | name == 'from' ? '2' ! '5' }, Trip { from = 2; to = 5 })
     .test('read what does not fit', attempt { | Forward.read { name | '4' } }, "Trip \{ from = 4; to = 4 } is not a Trip with a later end")
     .test('read a later choice', String.where('no spaces') { s | !s.contains?(' ') } .read('tea'), 'tea')

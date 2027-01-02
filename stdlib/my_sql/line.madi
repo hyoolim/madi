@@ -34,7 +34,7 @@ More := 8
 
 # Errors after which all of a change is gone: a deadlock, and a full log
 Gone := [1213, 1206]
-Words := Map.new([['begin', 'start transaction'], ['commit', 'commit'], ['undo all', 'rollback']])
+Words := ['begin': 'start transaction', 'commit': 'commit', 'undo all': 'rollback']
 Reading := ['select', 'show', 'with', 'explain', 'describe', 'desc', 'table', 'values']
 Statements := 100
 open_line := { place |

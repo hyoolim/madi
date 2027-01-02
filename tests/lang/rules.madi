@@ -138,7 +138,7 @@ eventually('sold two') \{ sold >= 2 }
     note_changes : Function = Mirror.of(VirtualMachine).get('note changes')
     noted : Function = Mirror.of(VirtualMachine).get('noted')
     changes? := { block | noted(note_changes(), [block()], True).at(1) }
-    held := Map.new([['a', True]])
+    held := ['a': True]
     put_often := { last | 9.times { i | held.set!('a', i); held.set!('b', i); held.remove!('b'); held.set!('a', last) } }
     .test('a map that changes back', [changes? { put_often(True) }, changes? { put_often(False) }, changes? { put_often(False) }], [False, True, False])
 

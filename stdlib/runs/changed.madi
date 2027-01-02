@@ -18,7 +18,7 @@ lines_with_code := { code |
 await_all := { text, line, parsed | known.each { c | c.await(text, line, parsed) }; Nil }
 find_changed := { old_code, new_code |
     # What wasn't seen yet: new lines, and for lines that are only gone what was there
-    left := Map.new([['old', Map.new], ['new', Map.new]])
+    left := ['old': Map.new, 'new': Map.new]
     old := Replay.code_lines(old_code)
     new := Replay.code_lines(new_code)
     hunks := Runs.line_hunks(old, new)
@@ -36,7 +36,7 @@ find_changed := { old_code, new_code |
     }
 
     # All of them, to know which steps run one
-    every := Map.new([['old', Set.new(left.at('old').keys)], ['new', Set.new(left.at('new').keys)]])
+    every := ['old': Set.new(left.at('old').keys), 'new': Set.new(left.at('new').keys)]
     numbers := { which | left.at(which).values.unique }
     text_of := { which, n |
         new? := which == 'new'

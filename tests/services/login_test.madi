@@ -16,30 +16,30 @@ in_folder { path |
     client := { id, algorithm, ...args |
         openssl('req', '-x509', '-nodes', '-days', '2', '-subj', '/CN=teas', '-keyout', path(id), '-out', path(id ++ '.pem'), '-newkey', ...args)
         certificate := File.read(path(id ++ '.pem')).lines.reject { line | line.starts_with?('-----') } .join
-        Map.new([
-            ['clientId', id], ['protocol', 'openid-connect'], ['publicClient', False], ['serviceAccountsEnabled', True]
-            ['clientAuthenticatorType', 'client-jwt']
-            ['attributes', Map.new([['jwt.credential.certificate', certificate], ['token.endpoint.auth.signing.alg', algorithm]])]
-        ])
+        [
+            'clientId': id, 'protocol': 'openid-connect', 'publicClient': False, 'serviceAccountsEnabled': True
+            'clientAuthenticatorType': 'client-jwt'
+            'attributes': ['jwt.credential.certificate': certificate, 'token.endpoint.auth.signing.alg': algorithm]
+        ]
     }
-    shop := Map.new([
-        ['clientId', 'shop'], ['secret', 'k&y +/=%12'], ['protocol', 'openid-connect'], ['publicClient', False], ['redirectUris', ['*']]
-        ['attributes', Map.new([['pkce.code.challenge.method', 'S256']])]
-    ])
+    shop := [
+        'clientId': 'shop', 'secret': 'k&y +/=%12', 'protocol': 'openid-connect', 'publicClient': False, 'redirectUris': ['*']
+        'attributes': ['pkce.code.challenge.method': 'S256']
+    ]
     person := { name, first, verified? |
-        password := Map.new([['type', 'password'], ['value', 'green-tea'], ['temporary', False]])
-        Map.new([
-            ['username', name], ['enabled', True], ['email', name ++ '@example.com'], ['emailVerified', verified?], ['firstName', first]
-            ['lastName', 'Lee'], ['credentials', [password]]
-        ])
+        password := ['type': 'password', 'value': 'green-tea', 'temporary': False]
+        [
+            'username': name, 'enabled': True, 'email': name ++ '@example.com', 'emailVerified': verified?, 'firstName': first
+            'lastName': 'Lee', 'credentials': [password]
+        ]
     }
-    realm := Map.new([
-        ['realm', 'teas'], ['enabled', True], ['sslRequired', 'none'], ['users', [person('ann', 'Ann', True), person('bob', 'Bob', False)]]
-        ['clients', [shop, client('rsa', 'RS256', 'rsa:2048'), client('ec', 'ES256', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1')]]
-    ])
+    realm := [
+        'realm': 'teas', 'enabled': True, 'sslRequired': 'none', 'users': [person('ann', 'Ann', True), person('bob', 'Bob', False)]
+        'clients': [shop, client('rsa', 'RS256', 'rsa:2048'), client('ec', 'ES256', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1')]
+    ]
     keycloak := Container.start(Container {
         image = 'keycloak/keycloak:26.8.4'; ports = [8080]; args = ['start-dev']
-        environment = Map.new([['KC_BOOTSTRAP_ADMIN_USERNAME', 'admin'], ['KC_BOOTSTRAP_ADMIN_PASSWORD', 'test']])
+        environment = ['KC_BOOTSTRAP_ADMIN_USERNAME': 'admin', 'KC_BOOTSTRAP_ADMIN_PASSWORD': 'test']
         ready = { s | Web.fetch("http://{s.address}/realms/master").status == 200 }
     })
     site := "http://{keycloak.address}"
@@ -60,7 +60,7 @@ in_folder { path |
     # Tokens with a signature of RSA and ES256, which are as good as a password there
     token_for := { id, key_of |
         access := Web.access([site], [Web.secret('KEY', site, File.read(path(key_of)))])
-        claims := Map.new([['iss', id], ['sub', id], ['aud', service], ['iat', now.floor], ['exp', now.floor + 60], ['jti', Token.text]])
+        claims := ['iss': id, 'sub': id, 'aud': service, 'iat': now.floor, 'exp': now.floor + 60, 'jti': Token.text]
         access.fetch(Web.Request {
             url = service ++ '/protocol/openid-connect/token'; method = 'POST'; headers = [form]
             body = URL.write_query([

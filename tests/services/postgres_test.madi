@@ -13,14 +13,14 @@ db.run("
     create table numbers (key text primary key, value integer not null check (value >= 0))
 ")
 chai := Tea {
-    name = 'Chai'; price = 4.5.decimal; day = Date.new(2026, 1, 2); tags = ['hot', 'a "b" \\ c,d', '', 'NULL']; extra = Map.new([['a', [1, Nil]]])
+    name = 'Chai'; price = 4.5.decimal; day = Date.new(2026, 1, 2); tags = ['hot', 'a "b" \\ c,d', '', 'NULL']; extra = ['a': [1, Nil]]
     at = Time.read('2026-01-02T03:04:05.25Z')
 }
 expect(db.add('teas', chai), 1)
 found := db.first(Tea, 'select * from teas where name = ?', 'Chai')
 expect([found.id, found.price, found.day, found.tags, found.extra, found.at], [1, 4.5.decimal, chai.day, chai.tags, chai.extra, chai.at])
 expect(db.first(Tea, 'select * from teas where name = ?', 'Mate'), Nil)
-expect(db.add('teas', Map.new([['name', 'Mate'], ['price', 3], ['tags', []]])), 2)
+expect(db.add('teas', ['name': 'Mate', 'price': 3, 'tags': []]), 2)
 expect(db.all(Decimal, 'select price from teas order by id'), [4.5.decimal, 3.decimal])
 expect(db.all(Integer, 'select id from teas where name = any(?) order by id', ['Chai', 'Mate', 'x']), [1, 2])
 changed := db.run('update teas set price = price + ?', 0.5.decimal)
@@ -28,10 +28,10 @@ expect([changed.rows, changed.id], [2, Nil])
 expect(db.run('insert into teas (name, price, tags) values (?, ?, ?) returning id', 'Oolong', 5, ['x']).id, 3)
 expect(db.run('insert into teas (name, price, tags) values (?, ?, ?)', 'Green', 5, ['x']).id, Nil)
 expect(db.run('delete from teas where name in (?, ?)', 'Green', 'Oolong').rows, 2)
-expect(db.add('numbers', Map.new([['key', 'a'], ['value', 1]])), Nil)
+expect(db.add('numbers', ['key': 'a', 'value': 1]), Nil)
 db.run('create table places (id uuid primary key default gen_random_uuid(), name text); create table plain (day date)')
-expect(db.add('places', Map.new([['name', 'x']])).size, 36)
-expect([db.add('plain', Map.new), db.add('plain', Map.new([['day', Date.new(2026, 1, 2)]]))], [Nil, Nil])
+expect(db.add('places', ['name': 'x']).size, 36)
+expect([db.add('plain', Map.new), db.add('plain', ['day': Date.new(2026, 1, 2)])], [Nil, Nil])
 expect(db.all(Integer, 'select count(*) from plain'), [2])
 expect(db.add('public.plain', Map.new), Nil)
 one := { sql | db.first(Map, 'select ' ++ sql ++ ' as v').at('v') }
@@ -58,7 +58,7 @@ expect(db.all(String, "select repeat('a', 3000) from generate_series(1, 1000)").
 # Where a value goes, and what only looks like a place for one
 expect(db.first(Map, "select '?' as a, \"?\" as b, 1 /* ? /* ? */ ? */ as c, $$?$$ as d, $x$?$$?$x$ as e, e'\\'?' as f, 'it''s?' as g, ?::int as h -- ?
     , ?::int as i from (select 2 as \"?\") t", 7, 8),
-    Map.new([['a', '?'], ['b', 2], ['c', 1], ['d', '?'], ['e', '?$$?'], ['f', "'?"], ['g', "it's?"], ['h', 7], ['i', 8]]))
+    ['a': '?', 'b': 2, 'c': 1, 'd': '?', 'e': '?$$?', 'f': "'?", 'g': "it's?", 'h': 7, 'i': 8])
 expect(one("?::jsonb ?? 'a' and ?::int - 1 = 4 / 2", '{"a": 1}', 3), True)
 expect(one('$2::int - $1::int', 1, 5), 4)
 expect_error('bind message supplies 1 parameters') { one('?::int + ?::int', 1) }
@@ -71,7 +71,7 @@ expect_error('unterminated') { one("?::int, 'never ends ?", 1) }
 expect_error('cannot have a byte that is 0') { db.run('select 1' ++ String.from_bytes([0])) }
 
 # What it says no to, and that it goes on after that
-e := expect_error('duplicate key') { db.add('teas', Map.new([['name', 'Chai'], ['price', 1], ['tags', []]])) }
+e := expect_error('duplicate key') { db.add('teas', ['name': 'Chai', 'price': 1, 'tags': []]) }
 expect([e.is?(Postgres.Refused), e.code], [True, '23505'])
 expect(expect_error('syntax error') { db.run('selec 1') } .code, '42601')
 expect(expect_error('does not exist') { one('?::nothing', ['a']) } .code, '42704')
@@ -191,8 +191,8 @@ certificates := use('certificates')
 certificates.with_certificate { file, key, certificate |
     old := Container.start(Container.postgres.with {
         image = 'postgres:14-alpine'
-        environment = Map.new([['POSTGRES_USER', 'test'], ['POSTGRES_PASSWORD', 'test'], ['POSTGRES_DB', 'test'], ['POSTGRES_HOST_AUTH_METHOD', 'password']])
-        files = Map.new([['/srv/key.pem', key], ['/srv/ca.pem', certificate]])
+        environment = ['POSTGRES_USER': 'test', 'POSTGRES_PASSWORD': 'test', 'POSTGRES_DB': 'test', 'POSTGRES_HOST_AUTH_METHOD': 'password']
+        files = ['/srv/key.pem': key, '/srv/ca.pem': certificate]
         args = ['sh', '-c', 'cp /srv/*.pem /tmp && chown postgres /tmp/*.pem && chmod 600 /tmp/key.pem && exec docker-entrypoint.sh postgres -c ssl=on -c ssl_key_file=/tmp/key.pem -c ssl_cert_file=/tmp/ca.pem']
     })
     there := "postgres://test:test@{old.address}/test"

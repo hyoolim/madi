@@ -45,8 +45,8 @@ Tester.new('Surprises').do {
 
     # Maps
     pairs := 'A map is made from lists with a key and a value'
-    .test('pairs', [error { Map.new([[1]]) }, error { Map.new([[1, 2, 3]]) }, Map.new([[1, 2]]).size], [pairs, pairs, 1])
-    map := Map.new([['a', 1], ['b', 2], ['c', 3]])
+    .test('pairs', [error { Map.new([[1]]) }, error { Map.new([[1, 2, 3]]) }, [1: 2].size], [pairs, pairs, 1])
+    map := ['a': 1, 'b': 2, 'c': 3]
     .test('remove while going over it', gather { l | map.each { k, v | l.push!(k); map.remove!('b') } }, ['a', 'c'])
 
     # Code

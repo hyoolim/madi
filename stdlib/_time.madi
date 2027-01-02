@@ -214,15 +214,15 @@ split_seconds := { time |
 # Patterns
 
 # What a hole can be, with how many digits it has or the words for it
-In_date := Map.new([
-    ['year', 4], ['short_year', 2], ['month', 2], ['day', 2], ['plain_month', 2], ['plain_day', 2]
-    ['month_name', Months], ['short_month', Months.map { m | m.take(3) }]
-    ['weekday_name', Weekdays], ['short_weekday', Weekdays.map { d | d.take(3) }]
-])
-In_time := Map.new([
-    ['hour', 2], ['hour12', 2], ['plain_hour', 2], ['plain_hour12', 2], ['minute', 2], ['second', 2], ['millisecond', 3]
-    ['am_pm', ['AM', 'PM']], ['offset', 0], ['short_offset', 0], ['zone', 0]
-])
+In_date := [
+    'year': 4, 'short_year': 2, 'month': 2, 'day': 2, 'plain_month': 2, 'plain_day': 2
+    'month_name': Months, 'short_month': Months.map { m | m.take(3) }
+    'weekday_name': Weekdays, 'short_weekday': Weekdays.map { d | d.take(3) }
+]
+In_time := [
+    'hour': 2, 'hour12': 2, 'plain_hour': 2, 'plain_hour12': 2, 'minute': 2, 'second': 2, 'millisecond': 3
+    'am_pm': ['AM', 'PM'], 'offset': 0, 'short_offset': 0, 'zone': 0
+]
 
 # Every other part is a name
 has_name? := { parts, name |

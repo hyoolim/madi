@@ -2,7 +2,7 @@
 # doesn't know it
 certificates := use('certificates')
 certificates.with_certificate { trust, key, certificate |
-    files := Map.new([['/tmp/key.pem', key], ['/tmp/ca.pem', certificate], ['/tmp/both.pem', key ++ certificate]])
+    files := ['/tmp/key.pem': key, '/tmp/ca.pem': certificate, '/tmp/both.pem': key ++ certificate]
     add_file := { path, text | more := files.clone; more.set!(path, text); more }
     kafka := Container.kafka
     settings := kafka.environment.clone
@@ -24,7 +24,7 @@ certificates.with_certificate { trust, key, certificate |
         expect_error('certificate') { try(open(address)) }
     }
     check({ ...args | Redis.open(...args) }, "rediss://{redis.address}") { r | r.set('a', 5); r.get(Integer, 'a') }
-    check({ ...args | Mongo.open(...args) }, "mongodb://{mongo.address}/?tls=true") { m | m.delete('a', '{}'); m.add('a', Map.new([['n', 5]])); m.first(Map, 'a', '{}').at('n') }
+    check({ ...args | Mongo.open(...args) }, "mongodb://{mongo.address}/?tls=true") { m | m.delete('a', '{}'); m.add('a', ['n': 5]); m.first(Map, 'a', '{}').at('n') }
     check({ ...args | Rabbit.open(...args) }, "amqps://{rabbit.address}") { r | r.make_queue('a'); r.send('a', 5); m := r.listen('a').next(5.s); r.empty('a'); m.read(Integer) }
     check({ ...args | MQTT.open(...args) }, "mqtts://{mqtt.address}") { m | m.keep('a', 5); m.listen('a').next(5.s).read(Integer) }
     check({ ...args | Kafka.open(...args) }, "kafkas://{kafkas.address}") { k | k.send('a', 5); k.listen_from_start('a').next(5.s).read(Integer) }

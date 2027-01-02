@@ -394,7 +394,7 @@ reader := { lines, from, until |
                     place += 1
                     skip!
                     name := item.at(0).nil? ? '' ! { item.at(0).to_string }
-                    item.set!(0, Map.new([[name, [',', ']'].contains?(rest.at(place)) ? Nil ! { value_in() }]]))
+                    item.set!(0, [name: [',', ']'].contains?(rest.at(place)) ? Nil ! { value_in() }])
                     skip!
                 }
                 result.push!(item.at(0))
@@ -458,15 +458,15 @@ special := CharacterSet.new('"\'|>[{&*!@`%')
 ends_of_flow := CharacterSet.new(',[]{}:#')
 flow_marks := CharacterSet.new(',[]{}')
 plain_tags := ['!!map', '!!seq', '!!int', '!!float', '!!bool', '!!null', '!!str']
-escapes := Map.new([
-    ['0', String.from_bytes([0])], ['a', String.from_bytes([7])], ['b', String.from_bytes([8])], ['t', "\t"], ["\t", "\t"], ['n', "\n"]
-    ['v', String.from_bytes([11])], ['f', String.from_bytes([12])], ['r', "\r"], ['e', String.from_bytes([27])], [' ', ' '], ['"', '"']
-    ['/', '/'], ['\\', '\\'], ['N', String.from_bytes([194, 133])], ['_', String.from_bytes([194, 160])]
-    ['L', String.from_bytes([226, 128, 168])], ['P', String.from_bytes([226, 128, 169])]
-])
+escapes := [
+    '0': String.from_bytes([0]), 'a': String.from_bytes([7]), 'b': String.from_bytes([8]), 't': "\t", "\t": "\t", 'n': "\n"
+    'v': String.from_bytes([11]), 'f': String.from_bytes([12]), 'r': "\r", 'e': String.from_bytes([27]), ' ': ' ', '"': '"'
+    '/': '/', '\\': '\\', 'N': String.from_bytes([194, 133]), '_': String.from_bytes([194, 160])
+    'L': String.from_bytes([226, 128, 168]), 'P': String.from_bytes([226, 128, 169])
+]
 
 # What text without quotes means
-words := Map.new([['', Nil], ['~', Nil]])
+words := ['': Nil, '~': Nil]
 [['null', Nil], ['true', True], ['false', False]].each { pair |
     name := pair.at(0)
     [name, name.capitalize, name.upper].each { n | words.set!(n, pair.at(1)) }

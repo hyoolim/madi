@@ -43,7 +43,9 @@ struct madi_parser {
     bool allows_idle; // Lines can do nothing, as in old recordings. See allow_idle in old_code.madi
     const char *idle; // What's wrong with the last statement of the file if another one follows, at idle_line, or NULL
     int idle_line;
-    bool is_start; // Nothing was read yet, and code can start with what it needs
+    bool is_item;      // Right inside of [ ], where a : comes after a key
+    bool allows_types; // Items can have types there instead, as in old recordings. See allow_types in old_code.madi
+    bool is_start;     // Nothing was read yet, and code can start with what it needs
 };
 struct madi_prec {
     struct madi_common o;

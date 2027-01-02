@@ -62,7 +62,7 @@ of_fields := { at, fields | fields.map { [name, value] | of_text(at, of_text(1, 
 
 # The times that something took. What it's about is pairs of a name and a value, with names that OpenTelemetry has for
 # them if it has some: https://opentelemetry.io/docs/specs/semconv/
-Kinds := Map.new([['inside', 1], ['server', 2], ['client', 3]])
+Kinds := ['inside': 1, 'server': 2, 'client': 3]
 Span := type {
     name : String
     kind : String
@@ -107,7 +107,7 @@ read_header := { text |
     if(!ok? || [1, 2].any? { n | parts.at(n).all? { c | c == '0' } }) { return(Nil) }
     Caller { trace = Hex.read(parts.at(1)); id = Hex.read(parts.at(2)) }
 }
-Levels := Map.new([['debug', 5], ['info', 9], ['warning', 13], ['error', 17]])
+Levels := ['debug': 5, 'info': 9, 'warning': 13, 'error': 17]
 write_line := { time, level, text, fields, span |
     of_moment(1, time) ++ of_moment(11, time) ++ of_whole(2, Levels.at(level)) ++ of_text(3, level) ++ of_text(5, of_text(1, text)) ++
         of_fields(6, fields) ++ (span.nil? ? '' ! { of_text(9, span.trace) ++ of_text(10, span.id) })

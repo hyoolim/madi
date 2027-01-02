@@ -58,7 +58,7 @@ Tester.new('Isolates').do {
     .test('others', [Nil, True, False, 'a', '마'].all?(@back), True)
     .test('a character set', stats.same('abc'.to_character_set).to_code, 'abc'.to_character_set.to_code)
     .test('lists', [[], [1, 2, 3], [1, 'a', Nil, [2]], [1.5, 2.5], [1, 2.5]].all?(@back), True)
-    .test('maps', [Map.new, Map.new([['a', 1], ['b', [2]]]), Map.new([[1, 'x'], [[1, 2], 'y']])].all?(@back), True)
+    .test('maps', [Map.new, ['a': 1, 'b': [2]], [1: 'x', [1, 2]: 'y']].all?(@back), True)
     .test('sets', stats.same(Set.new([1, 2])).contains?(2), True)
     .test('records', back(tea), True)
     .test('of the library', [19.99.usd, 0.1.decimal, Date.new(2026, 12, 31), Time.at(5), 5.min].all? { v | stats.same(v) == v }, True)

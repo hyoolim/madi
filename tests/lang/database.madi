@@ -15,7 +15,7 @@ Tester.new('Database').do {
     shop := make()
     order := Order { tea = 'chai'; count = 2; price = Decimal.read('4.50'); day = Date.new(2026, 1, 2); tags = ['a', "b's"]; paid? = True }
     .test('add', shop.add('orders', order), 1)
-    .test('add a map', shop.add('orders', Map.new([['tea', 'mint'], ['count', 1], ['paid?', False], ['tags', []]])), 2)
+    .test('add a map', shop.add('orders', ['tea': 'mint', 'count': 1, 'paid?': False, 'tags': []]), 2)
     .test('all', shop.all(Order, 'select * from orders order by id').at(0) == order.with { id = 1; note = 'none' }, True)
     .test('as they are', shop.first(Map, 'select day, price, "paid?", tags from orders').values.map { v | v.to_string } .sort, ['1', '2026-01-02', '4.5', "[\"a\",\"b's\"]"])
     .test('Nil', shop.first(Order, 'select * from orders where id = ?', 2).day, Nil)
@@ -32,7 +32,7 @@ Tester.new('Database').do {
     .test('big numbers', shop.first(Integer, 'select ?', 9223372036854775807), 9223372036854775807)
     .test('floats', shop.first(Float, 'select ?', 0.1), 0.1)
     .test('in a list', shop.all(String, 'select tea from stock where tea in (select value from json_each(?))', ['mint', 'x']), ['mint'])
-    .test('names with quotes', { shop.run('create table "a""b" (x)'); shop.add('a"b', Map.new([['x', 3]])) }(), 1)
+    .test('names with quotes', { shop.run('create table "a""b" (x)'); shop.add('a"b', ['x': 3]) }(), 1)
     .test('only defaults', shop.add('a"b', Map.new), 2)
 
     # Mistakes

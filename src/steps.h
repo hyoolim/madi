@@ -21,6 +21,7 @@ enum op_code {
     OP_SEND0,
     OP_SPLAT,
     OP_LIST,
+    OP_KEYED,
     OP_CALL_NAME,
     OP_CALL_SELF,
     OP_CALL,
@@ -197,7 +198,8 @@ struct frame {
     enum madi_reason reason;
 };
 
-enum state { STATE_BEFORE, STATE_SENDING, STATE_BLOCKS, STATE_CALLED };
+// With items, everything in a map is there, and run makes it
+enum state { STATE_BEFORE, STATE_SENDING, STATE_BLOCKS, STATE_ITEMS, STATE_CALLED };
 
 struct madi_exec {
     madi_vm_t *vm;
@@ -821,9 +823,10 @@ static bool comp_run(struct comp *c, int ctx, madi_instr_t *first, bool is_state
             if (!comp_values(c, list, MADI_INSTR(i->v)))
                 return false;
 
-            int at = add_op(c, OP_LIST, ctx, i);
+            int at = add_op(c, i->items == MADI_ITEMS_KEYED ? OP_KEYED : OP_LIST, ctx, i);
 
             u->ops[at].a = h;
+            u->ops[at].args = i->items == MADI_ITEMS_KEYED ? list : -1;
             c->h = h + 1;
             break;
         }

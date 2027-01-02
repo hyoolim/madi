@@ -1,0 +1,65 @@
+# Maps written as ['tea': 3]
+Tester := use('tester').Tester
+error := { block | catch { e | e.message }; block(); 'no error' }
+parse := { text | error { Madi.parse(text) } }
+nap := { v | sleep(1.ms); v }
+Tester.new('Map literals').do {
+    prices := ['tea': 3, 'cake': 5]
+    .test('a map', [prices.is?(Map), prices.at('cake'), prices.keys], [True, 5, ['tea', 'cake']])
+    .test('the same as the long way', prices, ['tea': 3, 'cake': 5])
+    .test('empty', [[:], [:], [:].size], [Map.new, Map.new, 0])
+    .test('an empty list is none', [].is?(List), True)
+    labels := [
+        'en': 'Tea' # A comment
+
+        # Another one
+        'de': 'Tee',
+        'fr':
+            'Thé'
+    ]
+    .test('lines', labels.pairs, [['en', 'Tea'], ['de', 'Tee'], ['fr', 'Thé']])
+    tea := 'chai'
+    .test('a name is the variable', [tea: 3], ['chai': 3])
+    sold? := True
+    .test('other keys', [1 + 1: 'a', -3: 'b', [1, 2]: 'c', sold?: 'd', "{tea}!": 'e', (1 > 2 ? 5 ! 6): 'f'].keys, [2, -3, [1, 2], True, 'chai!', 6])
+    .test('without parentheses', [1 > 2 ? 5 ! 6: 1 > 2 ? 'a' ! 'b'], [6: 'b'])
+    .test('no spaces', ['a': -1, 'b': [:], 'c': tea], ['a': -1, 'b': [:], 'c': 'chai'])
+    .test('in each other', ['a': ['b': ['c': 1]]].at('a').at('b').at('c'), 1)
+    .test('in a list', [['a': 1], ['b': 2]].map { m | m.values.at(0) }, [1, 2])
+    .test('functions', ['f': { a, b | a + b }, 'g': { x : Integer | x * 2 }].at('g')(4), 8)
+    .test('the last one wins', ['a': 1, 'b': 2, 'a': 3].pairs, [['a', 3], ['b', 2]])
+    text := 'key'
+    .test('a key stays', { m := [text: 1]; text ++= '!'; m.keys }(), ['key'])
+    .test('a new one each time', { make := { ['a': 1] }; make().set!('b', 2); make().size }(), 1)
+    .test('as an argument', { m : Map | m.size }(['a': 1]), 1)
+    with_default := { m := ['a': 1] | m.at('a') }
+    .test('as a default', [with_default(), with_default(['a': 2])], [1, 2])
+    Menu := type { prices : Map(String, Integer) = ['tea': 3]; others : Map = [:] }
+    .test('in a field', { a := Menu { }; b := Menu { }; a.others.set!('x', 1); a.prices.set!('y', 1); [b.others, b.prices] }(), [[:], ['tea': 3]])
+    .test('which checks it', error { Menu { prices = ['tea': 'x'] } } .contains?('can only hold an Integer') || error { Menu { prices = ['tea': 'x'] } } .contains?('must be'), True)
+
+    # Once as steps too, and with calls that go on at the same time
+    many := { times | found := []; i := 0; while(i < times) { found.push!([i: 'a', i + 1: { i }]); i += 1 }; found.map { m | m.keys } }
+    .test('many times', many(4), [[0, 1], [1, 2], [2, 3], [3, 4]])
+    waits := { i | [~nap(i): 'a', 'b': ~nap(i + 1), ~nap('c'): 3] }
+    .test('calls', [1, 2, 3].map { i | m := waits(i); [m.keys, m.at('b')] }, [[[1, 'b', 'c'], 2], [[2, 'b', 'c'], 3], [[3, 'b', 'c'], 4]])
+    wrong := { k | error { [1: 2, k: 3] } }
+    .test('what cannot be a key', [Nil, Nil, Nil].map { k | wrong(k).starts_with?('A key has to be text') }, [True, True, True])
+
+    # What it shows is how it's written
+    .test('shown', [prices, [:], [1: [2: 'x']]].map { m | m.to_string }, ["['tea': 3, 'cake': 5]", '[:]', "[1: [2: 'x']]"])
+
+    # Mistakes
+    mixed := "What's in [ ] is either a list or a map, so either all of it has keys, as in ['tea': 3, 'cake': 5], or nothing does"
+    .test('a mix', ['x := [1, "a": 2]', 'x := ["a": 1, 2]', 'x := ["a": 1\n 2]', 'f([["a": 1, 2]])'].map { code | parse(code) } .unique, [mixed])
+    .test('with ...', ['["a": 1, ...x]', '[...x, "a": 1]', '["a": ...x]', '[...x: 1]', '[1, ...x: 1]'].map { code | parse('y := ' ++ code) } .unique, ["... is for lists. To add another map, write ['tea': 3].add_all!(more)"])
+    .test('that in an item', { more := [1, 2]; ['a': [0, ...more], 'b': [...more].size] }(), ['a': [0, 1, 2], 'b': 2])
+    .test('no value', parse('x := ["a": ]'), "There's no value after the :, as in ['tea': 3]")
+    .test('no key', parse('x := [: 3]'), "There's no key before the :, as in ['tea': 3]. An empty map is [:]")
+    .test('two values', parse('x := ["a": 1: 2]'), "A key in [ ] has one value, as in ['tea': 3, 'cake': 5]")
+    .test('an arrow', parse("x := ['a' -> 1]"), "After a key comes a :, as in ['tea': 3, 'cake': 5]")
+    .test('in braces', ["x := \{ 'a': 1 }", "x := \{'a': 1, 'b': 2}", "f(\{\n'a': 1\n})"].map { code | parse(code) } .unique, ["A map is in [ ], as in ['tea': 3, 'cake': 5]. What's in \{ } is a function"])
+    .test('a choice as elsewhere', ["x := y ? 'a' : 'b'", "x := ['a': y ? 1 : 2]"].map { code | parse(code) } .unique, ["Write ! and not : between the two sides, as in x > 5 ? 'a' ! 'b'"])
+    .test('a semicolon', parse('x := ["a": 1; "b": 2]').starts_with?('Write , and not ;'), True)
+    .test('no end', parse('x := ["a": 1'), 'Cannot find ] to close list')
+} .finish

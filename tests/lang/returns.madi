@@ -63,7 +63,7 @@ Tester.new('Returns').do {
         { | n := 0; 5.times { v | v == 2 ? { continue }; n += v }; n }()
         { | n := 0; i := 0; while(i < 5) { i += 1; if(i == 2) { continue }; n += i }; n }()
         { | n := 0; i := 0; loop { i += 1; if(i > 5) { break }; if(i % 2 == 0) { continue }; n += i }; n }()
-        { | n := 0; Map.new([['a', 1], ['b', 2]]).each { k, v | if(k == 'a') { continue }; n += v }; n }()
+        { | n := 0; ['a': 1, 'b': 2].each { k, v | if(k == 'a') { continue }; n += v }; n }()
     ], [8, 13, 9, 2])
     .test('continue in a loop in a loop', { n := 0; [1, 2].each { x | [1, 2, 3].each { y | if(y == 2) { continue }; n += 1 }; n += 10 }; n }(), 24)
     .test('continue in a list', { n := 0; i := 0; while(i < 3) { i += 1; x := [1, continue]; n += 1 }; [n, i] }(), [0, 3])
@@ -138,7 +138,7 @@ Tester.new('Returns').do {
     5.times { n | if(n == 2) { break }; seen.push!(n) }
     'abc'.each { c | if(c == 'b') { break }; seen.push!(c.to_string) }
     Set.new([7, 8]).each { k | seen.push!(k); break }
-    Map.new([['x', 1], ['y', 2]]).each { k, v | if(v == 2) { break }; seen.push!(k) }
+    ['x': 1, 'y': 2].each { k, v | if(v == 2) { break }; seen.push!(k) }
     .test('break in each and times', seen, [1, 2, 4, 1, 0, 1, 'a', 7, 'x'])
     seen = []
     [1, 2].each { a | [1, 2, 3].each { b | if(b == 2) { break }; seen.push!([a, b]) } }

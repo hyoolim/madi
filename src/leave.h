@@ -290,6 +290,9 @@ static madi_scope_t *leave_exec(struct madi_exec *x) {
             if (x->state == STATE_SENDING)
                 s->current = get_last(MADI_INSTR(o->msg->next->v));
 
+            if (x->state == STATE_ITEMS)
+                s->current = get_last(MADI_INSTR(o->msg->v));
+
             if (x->state == STATE_BLOCKS) {
                 for (s->next = MADI_INSTR(o->msg->next->v); s->next->type != MADI_INSTR_TYPE_FUNC;)
                     s->next = s->next->next;

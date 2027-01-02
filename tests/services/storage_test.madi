@@ -1,7 +1,7 @@
 # Requests that are signed for Amazon, with a server that speaks the protocol of S3 and checks each signature
 server := Container.start(Container {
     image = 'versity/versitygw:v1.12.0'; ports = [7070]; args = ['--region', 'eu-west-1', 'posix', '--nometa', '/tmp']
-    environment = Map.new([['ROOT_ACCESS_KEY', 'AKIATEST'], ['ROOT_SECRET_KEY', 'sec/ret+key=']])
+    environment = ['ROOT_ACCESS_KEY': 'AKIATEST', 'ROOT_SECRET_KEY': 'sec/ret+key=']
 })
 site := "http://{server.address}"
 access := Web.access([site], [Web.secret('KEY', site, 'sec/ret+key='), Web.secret('WRONG', site, 'sec/ret+key')])

@@ -27,11 +27,11 @@
 needs(Base64, Connection, Environment, Kafka, MQTT, Mongo, MySQL, Postgres, Rabbit, Redis, SqlServer, VirtualMachine, Web)
 
 # What comes before :// in an address, and the library for it
-Kinds := Map.new([
-    ['postgres', { | Postgres }], ['postgresql', { | Postgres }], ['mysql', { | MySQL }], ['mariadb', { | MySQL }]
-    ['amqp', { | Rabbit }], ['amqps', { | Rabbit }], ['kafka', { | Kafka }], ['kafkas', { | Kafka }], ['mongodb', { | Mongo }], ['mqtt', { | MQTT }], ['mqtts', { | MQTT }], ['redis', { | Redis }], ['rediss', { | Redis }]
-    ['sqlserver', { | SqlServer }], ['sqlservers', { | SqlServer }]
-])
+Kinds := [
+    'postgres': { | Postgres }, 'postgresql': { | Postgres }, 'mysql': { | MySQL }, 'mariadb': { | MySQL }
+    'amqp': { | Rabbit }, 'amqps': { | Rabbit }, 'kafka': { | Kafka }, 'kafkas': { | Kafka }, 'mongodb': { | Mongo }, 'mqtt': { | MQTT }, 'mqtts': { | MQTT }, 'redis': { | Redis }, 'rediss': { | Redis }
+    'sqlserver': { | SqlServer }, 'sqlservers': { | SqlServer }
+]
 
 # What JSON doesn't have: strings that aren't text, infinity, and names
 # that aren't text. In older recordings, JSON had the order of the alphabet, so
@@ -43,16 +43,16 @@ sorts? := { -> Boolean | VirtualMachine._retrieve('old caller')() }
 text? := { value | catch { e | False }; JSON.write(value); True }
 with_marks := { value : Object |
     if(value.is?(String)) {
-        text?(value) ? value ! { Map.new([[text_of_bytes, Base64.write(value)]]) }
+        text?(value) ? value ! { [text_of_bytes: Base64.write(value)] }
     } else if(value.is?(List)) {
         value.map { v | with_marks(v) }
     } else if(value.is?(Map)) {
         made := Map.new
         value.pairs.each { [k, v] | made.set!(k, with_marks(v)) }
         names := value.keys
-        names.any? { k | k.starts_with?('$') || !text?(k) } || (sorts?() && names != names.sort) ? { Map.new([[text_of_map, value.pairs.map { [k, v] | [with_marks(k), with_marks(v)] }]]) } ! made
+        names.any? { k | k.starts_with?('$') || !text?(k) } || (sorts?() && names != names.sort) ? { [text_of_map: value.pairs.map { [k, v] | [with_marks(k), with_marks(v)] }] } ! made
     } else if(value.is?(Float) && !value.finite?) {
-        Map.new([[text_of_number, value.to_string]])
+        [text_of_number: value.to_string]
     } else {
         value
     }

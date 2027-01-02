@@ -34,7 +34,7 @@ log := Kafka.open(addresses.at('log'))
 home := MQTT.open(addresses.at('home'))
 cache := Redis.open(addresses.at('cache'))
 tasks.make_queue('bad')
-tasks.make_queue('orders', Map.new([['x-dead-letter-exchange', ''], ['x-dead-letter-routing-key', 'bad']]))
+tasks.make_queue('orders', ['x-dead-letter-exchange': '', 'x-dead-letter-routing-key': 'bad'])
 log.make_topic('sales')
 
 # Waits until something is so, for at most half a minute
@@ -54,10 +54,10 @@ Directory.temporary { folder |
     # Each of them gets there, and what nobody can use goes to the queue for that
     first := ~run(['record'] ++ options ++ ['shop.madi'])
     wait_until('someone who listens') { cache.publish('news', 'open') > 0 }
-    [[2, 'chai'], [9, 'mint'], [1, 'mint']].each { [count, tea] | tasks.send('orders', Map.new([['count', count], ['tea', tea]])) }
+    [[2, 'chai'], [9, 'mint'], [1, 'mint']].each { [count, tea] | tasks.send('orders', ['count': count, 'tea': tea]) }
     tasks.send('orders', 'nonsense')
     home.publish('kitchen/heat', 20.5)
-    log.send('sales', 'ann', 'chai', Map.new([['a', 'b']]))
+    log.send('sales', 'ann', 'chai', ['a': 'b'])
     wait_until('all of them') { text := recording('shop.gibo'); ['> news open', '> sold 1 mint', '> kitchen/heat 21.5', '> ann chai 0 b'].all? { line | text.contains?(line) } }
     wait_until('the dead letters') { tasks.count('bad') == 2 }
     expect(tasks.count('orders'), 0)
@@ -73,7 +73,7 @@ Directory.temporary { folder |
     # What came while nobody was there comes now, but not with Redis
     home.publish('kitchen/door', 1)
     cache.publish('news', 'lost')
-    tasks.send('orders', Map.new([['count', 3], ['tea', 'late']]))
+    tasks.send('orders', ['count': 3, 'tea': 'late'])
     second := ~run(['record'] ++ options ++ ['shop.madi'])
     wait_until('what came before') { text := recording('shop-2.gibo'); ['> sold 3 late', '> kitchen/door 2', '> bob broken 1', '> fine'].all? { line | text.contains?(line) } }
     expect(['chai', 'lost'].map { t | recording('shop-2.gibo').after('start').contains?(t) }, [False, False])

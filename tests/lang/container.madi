@@ -17,7 +17,7 @@ Tester.new('Container').do {
             }
             Command.run(Command {
                 args = [File.new(DynamicLibrary.program).path] ++ libraries ++ [test]
-                environment = Map.new([['PATH', folder.path]])
+                environment = ['PATH': folder.path]
             })
         }
         missing := run('')

@@ -14,7 +14,7 @@
 #   format.madi   how messages are written
 needs(Bytes, ServiceTools, now, sleep)
 Kafka := type { }
-Kinds := Map.new([['last', -1], ['first', -2]])
+Kinds := ['last': -1, 'first': -2]
 
 # The place of the first message of a part, or the one after the last
 find_place := { servers, topic, part, which |
@@ -244,11 +244,11 @@ Kafka.extend {
     # Its type, for what has more methods than that
     .asking_type := { ask |
         send := { topic, messages |
-            if(messages.size > 0) { ask(Map.new([['do', 'send'], ['topic', topic], ['messages', messages]])) }
+            if(messages.size > 0) { ask(['do': 'send', 'topic': topic, 'messages': messages]) }
             Nil
         }
         make := { topic, parts, copies, settings |
-            ask(Map.new([['do', 'make_topic'], ['topic', topic], ['parts', parts], ['copies', copies], ['settings', settings]]))
+            ask(['do': 'make_topic', 'topic': topic, 'parts': parts, 'copies': copies, 'settings': settings])
             Nil
         }
         text_of := { value | value.nil? ? Nil ! { ServiceTools.to_text(value) } }
@@ -266,7 +266,7 @@ Kafka.extend {
                 ---
                 make(topic, parts, -1, settings)
             }
-            delete_topic := { topic : String | ask(Map.new([['do', 'delete_topic'], ['topic', topic]])); Nil }
+            delete_topic := { topic : String | ask(['do': 'delete_topic', 'topic': topic]); Nil }
 
             # Sends a message: text as it is, others as JSON. Once this is over,
             # Kafka has it.

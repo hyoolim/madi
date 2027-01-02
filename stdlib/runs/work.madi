@@ -71,7 +71,7 @@ Runs.extend {
                 recordings.push!([path, result.at('size'), differs, result.at('unknown'), Nil])
             }
         }
-        Map.new([['counts', counts], ['others', others], ['found', found], ['recordings', recordings], ['lines', .seen_lines]])
+        ['counts': counts, 'others': others, 'found': found, 'recordings': recordings, 'lines': .seen_lines]
     }
 
     # The same, but split over the processors

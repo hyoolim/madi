@@ -28,10 +28,10 @@ Tester.new('Command').do {
     .test('a letter in two parts', Command.read(sh("printf '\\303'; sleep 0.05; printf '\\251'")), 'é')
     .test('folder', Command.read(Command { args = ['pwd']; folder = '/' }), "/\n")
     .test('a folder that is not there', error { Command.run(Command { args = ['pwd']; folder = '/no-such-place' }) }, 'Cannot run something in /no-such-place: No such file or directory')
-    show := Command { args = sh('echo "$TEA $HOME"'); environment = Map.new([['TEA', 'chai'], ['HOME', 'x']]) }
+    show := Command { args = sh('echo "$TEA $HOME"'); environment = ['TEA': 'chai', 'HOME': 'x'] }
     .test('environment', Command.read(show), "chai x\n")
     .test('only for that one', [Environment.at('TEA'), Environment.at('HOME') == 'x'], [Nil, False])
-    .test('a wrong name', error { Command.run(Command { args = ['true']; environment = Map.new([['a=b', 'c']]) }) }, "'a=b' cannot be the name of a variable")
+    .test('a wrong name', error { Command.run(Command { args = ['true']; environment = ['a=b': 'c'] }) }, "'a=b' cannot be the name of a variable")
     .test('text that ends early', error { Command.run(['echo', String.from_bytes([97, 0, 98])]) }, 'What a program gets cannot have a character with the number 0')
 
     # Time

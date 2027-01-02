@@ -223,7 +223,7 @@ number_values := { sql, count |
     parts := []
     from := 0
     at := 0
-    ends := Map.new([["'", "'"], ['"', '"'], ['[', ']'], ['--', "\n"], ['/*', '*/']])
+    ends := ["'": "'", '"': '"', '[': ']', '--': "\n", '/*': '*/']
     while(at < sql.size) {
         one := sql.slice(at, 1)
         two := sql.slice(at, 2)

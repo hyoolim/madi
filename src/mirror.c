@@ -594,6 +594,31 @@ static void loosen_functions_mirror(madi_obj_t *self, madi_scope_t *local) {
     MADI_RETURN(self);
 }
 
+// For code from before maps were written as ['tea': 3]
+static void loosen_maps_mirror(madi_obj_t *self, madi_scope_t *local) {
+    madi_scope_t *scope = check_mirror(self)->scope;
+
+    check_visible(MIRROR, scope);
+
+    if (scope->world != scope)
+        madi_vm_raise_cstr(MADI_VM, "Only a sealed world can show maps as they were");
+
+    scope->has_loose_maps = MADI_VM->has_loose_maps = true;
+    MADI_RETURN(self);
+}
+
+// Whether code like that asked, which can be by way of the library
+static void has_old_maps_vm(madi_obj_t *self, madi_scope_t *local) {
+    bool result = false;
+
+    (void)self;
+
+    for (madi_scope_t *i = MADI_VM->has_loose_maps ? local : NULL; i != NULL && !result; i = i->caller)
+        result = i->world != NULL && i->world->has_loose_maps;
+
+    MADI_RETURN(result ? MADI_TRUE : MADI_FALSE);
+}
+
 // Whether what asked runs in a world with other marks
 static void has_old_marks_vm(madi_obj_t *self, madi_scope_t *local) {
     (void)self;
@@ -638,6 +663,8 @@ void madi_mirror_lib_init(madi_vm_t *vm) {
     madi_obj_set_cfunc_madi(mirror, "loosen", loosen_mirror, NULL);
     madi_obj_set_cfunc_madi(mirror, "loosen_functions", loosen_functions_mirror, NULL);
     madi_obj_set_cfunc_madi(mirror, "loosen_logic", loosen_logic_mirror, NULL);
+    madi_obj_set_cfunc_madi(mirror, "loosen_maps", loosen_maps_mirror, NULL);
+    madi_obj_set_cfunc_madi(MADI_VM_OF(mirror)->t_vm, "old maps", has_old_maps_vm, NULL);
     madi_obj_set_cfunc_madi(mirror, "loosen_marks", loosen_marks_mirror, NULL);
     madi_obj_set_cfunc_madi(MADI_VM_OF(mirror)->t_vm, "old marks", has_old_marks_vm, NULL);
     madi_obj_set_cfunc_madi(mirror, "loosen_text", loosen_text_mirror, NULL);

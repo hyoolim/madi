@@ -47,7 +47,7 @@ Tester.new('Library').do {
     fruit := ['pear', 'fig', 'apple', 'kiwi']
     .test('max_by and min_by', [fruit.max_by { w | w.size }, fruit.min_by { w | w.size }], ['apple', 'fig'])
     .test('sort_by keeps the order of what is equal', fruit.sort_by { w | w.size }, ['fig', 'pear', 'kiwi', 'apple'])
-    .test('group_by', fruit.group_by { w | w.size }, Map.new([[3, ['fig']], [4, ['pear', 'kiwi']], [5, ['apple']]]))
+    .test('group_by', fruit.group_by { w | w.size }, [3: ['fig'], 4: ['pear', 'kiwi'], 5: ['apple']])
     .test('index_of', [l.index_of(2), l.index_of { v | v < 3 }, 'abc'.index_of('c'), l.index_of(8).nil?], [2, 1, 2, True])
     .test('chunk', [l.chunk(3), [].chunk(2)], [[[3, 1, 2], [3]], []])
     .test('chunk of 0', error { l.chunk(0) }, 'chunk needs a size of at least 1')

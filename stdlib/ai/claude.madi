@@ -1,7 +1,7 @@
 # The format of Anthropic, https://platform.claude.com/docs/en/api/messages. Ollama has it too
 
 # The field of a block that each kind of new part belongs to
-Deltas := Map.new([['text_delta', 'text'], ['input_json_delta', 'partial_json'], ['thinking_delta', 'thinking'], ['signature_delta', 'signature']])
+Deltas := ['text_delta': 'text', 'input_json_delta': 'partial_json', 'thinking_delta': 'thinking', 'signature_delta': 'signature']
 
 # One block of an answer as it began, with lists of the parts that came for its fields since
 Block := type { index : Integer?; block : Map; parts := Map.new }
@@ -120,10 +120,10 @@ Claude.extend {
                 kind := if(end.nil?) {
                     'cut off'
                 } else {
-                    Map.new([
-                        ['error', 'busy'], ['schema_enforcement_failed', 'busy'], ['max_tokens', 'too long'], ['model_context_window_exceeded', 'too long']
-                        ['refusal', 'refused'], ['pause_turn', 'again'], ['tool_use', 'tools']
-                    ]).at(end, 'done')
+                    [
+                        'error': 'busy', 'schema_enforcement_failed': 'busy', 'max_tokens': 'too long', 'model_context_window_exceeded': 'too long'
+                        'refusal': 'refused', 'pause_turn': 'again', 'tool_use': 'tools'
+                    ].at(end, 'done')
                 }
                 Said {
                     text = texts.join; last = texts.last ?? ''; end = kind; why = end == 'schema_enforcement_failed' ? 'its answer was not like the type' ! why

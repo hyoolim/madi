@@ -22,7 +22,7 @@ MQTTMessage := type {
 # An error that the server answered with. Its code is a number of MQTT
 MQTTRefused := type(Error) { code : Integer? }
 make_refused := { message, code | MQTTRefused { message = message; code = code } }
-Ports := Map.new([['mqtt', 1883], ['mqtts', 8883]])
+Ports := ['mqtt': 1883, 'mqtts': 8883]
 Most := 256 * 1024 * 1024
 Problems := ['', "The server doesn't speak this version of MQTT", "The server doesn't take this name for the program", 'The server is not available', 'The user or password is wrong', 'The server does not allow this login']
 
@@ -214,7 +214,7 @@ MQTT.extend {
     .asking_type := { ask |
         publish := { topic, value, keep? |
             if(topic == '' || topic.contains?('+') || topic.contains?('#')) { throw("A message needs one topic, without + and #, not '{topic}'") }
-            ask(Map.new([['topic', topic], ['text', ServiceTools.to_text(value)], ['keep', keep?]]))
+            ask(['topic': topic, 'text': ServiceTools.to_text(value), 'keep': keep?])
             Nil
         }
         type {

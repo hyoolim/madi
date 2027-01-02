@@ -2450,6 +2450,33 @@ static madi_list_t *take_list(madi_vm_t *vm, madi_scope_t *self, int start) {
     return list;
 }
 
+static madi_obj_t *finish_items(madi_vm_t *vm, madi_instr_t *instr, madi_list_t *list) {
+    return instr->items == MADI_ITEMS_KEYED ? MADI_OBJ(madi_map_new_from_items(vm, list)) : MADI_OBJ(list);
+}
+
+// Whether everything that has to be a key can be one. If not, it may be a call that's still going on
+static bool are_keys(vec_t *items) {
+    for (int i = 0; VEC_IS_INIT(items) && i < VEC_COUNT(items); i += 2) {
+        if (!madi_map_is_key(VEC_AT_PTR(items, i)))
+            return false;
+    }
+
+    return true;
+}
+
+// Where the first key is that's a call which may not be done yet, or -1. Each key comes before its value
+static int find_waiting_key(madi_vm_t *vm, vec_t *items) {
+    if (!vm->has_calls || !VEC_IS_INIT(items))
+        return -1;
+
+    for (int i = 0; i < VEC_COUNT(items); i += 2) {
+        if (madi_task_of(VEC_AT_PTR(items, i)) != NULL)
+            return i;
+    }
+
+    return -1;
+}
+
 // For what's in an argument list or a list
 static madi_scope_t *start_args(madi_vm_t *vm, madi_scope_t *self, madi_instr_t *instr) {
     madi_scope_t *args = madi_scope_new(vm);
@@ -2702,7 +2729,12 @@ do_at_once(madi_vm_t *vm, madi_scope_t *self, madi_instr_t *first, madi_instr_t 
             if (!do_at_once(vm, self, MADI_INSTR(i->v), NULL, MADI_BORROW_NOTHING))
                 return false;
 
-            result = MADI_OBJ(take_list(vm, self, start));
+            madi_list_t *list = take_list(vm, self, start);
+
+            if (i->items == MADI_ITEMS_KEYED && !are_keys(MADI_SEQ_DATA(list)))
+                return false;
+
+            result = finish_items(vm, i, list);
             break;
         }
 
@@ -3747,8 +3779,9 @@ static madi_scope_t *run_instr(madi_vm_t *vm, madi_scope_t *self, madi_instr_t *
         madi_scope_t *items = start_args(vm, self, instr);
 
         if (instr->type == MADI_INSTR_TYPE_LIST && is_simple(instr)) {
-            if (do_at_once(vm, items, items->first, NULL, MADI_BORROW_NOTHING)) {
-                madi_scope_stack_push(self, MADI_OBJ(madi_scope_stack_to_list(items)));
+            if (do_at_once(vm, items, items->first, NULL, MADI_BORROW_NOTHING) &&
+                (instr->items != MADI_ITEMS_KEYED || are_keys(&items->stack))) {
+                madi_scope_stack_push(self, finish_items(vm, instr, madi_scope_stack_to_list(items)));
                 vm->current_scope = self;
                 return self;
             }
@@ -3781,6 +3814,28 @@ static madi_scope_t *run_instr(madi_vm_t *vm, madi_scope_t *self, madi_instr_t *
     default:
         BUG("Invalid instruction type");
     }
+}
+
+// A map can only have keys that are there. Returns the scope that goes on if one has to wait, and then this runs again
+static madi_scope_t *wait_for_keys(madi_vm_t *vm, madi_scope_t *items) {
+    // What the key before gave, which the call has too
+    if (VEC_IS_INIT(&items->stack) && VEC_COUNT(&items->stack) % 2 != 0)
+        madi_scope_stack_pop(items);
+
+    for (int at; (at = find_waiting_key(vm, &items->stack)) >= 0;) {
+        madi_task_t *t = madi_task_of(VEC_AT_PTR(&items->stack, at));
+
+        vm->current_scope = items;
+
+        madi_obj_t *key = get_done(vm, t);
+
+        if (key == NULL)
+            return madi_task_pause(vm, items, NULL, t);
+
+        vec_ptr_set(&items->stack, at, key);
+    }
+
+    return NULL;
 }
 
 // Hands what a scope made to the one that it returns to, and returns the scope that goes on
@@ -3850,10 +3905,20 @@ static madi_scope_t *end_scope(madi_vm_t *vm, madi_scope_t *ended) {
         madi_scope_finish(ended);
         return self;
 
-    case MADI_SCOPE_TYPE_LIST:
-        madi_scope_stack_push(self, MADI_OBJ(madi_scope_stack_to_list(ended)));
+    case MADI_SCOPE_TYPE_LIST: {
+        if (self->current->items == MADI_ITEMS_KEYED) {
+            madi_scope_t *other = wait_for_keys(vm, ended);
+
+            if (other != NULL)
+                return other;
+        }
+
+        // A mistake in a key is on the line of the [
+        vm->current_instr = self->current;
+        madi_scope_stack_push(self, finish_items(vm, self->current, madi_scope_stack_to_list(ended)));
         vm->current_scope = self;
         return self;
+    }
 
     case MADI_SCOPE_TYPE_APPLY:
         // A mistake from here on is in the call, not in whatever its arguments called last

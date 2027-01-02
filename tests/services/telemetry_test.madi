@@ -19,7 +19,7 @@ service:
 "
 collector := Container.start(Container {
     image = 'otel/opentelemetry-collector-contrib:0.167.0'; ports = [4318]
-    files = Map.new([['/settings.yaml', Settings]]); args = ['--config=/settings.yaml']
+    files = ['/settings.yaml': Settings]; args = ['--config=/settings.yaml']
     ready = 'Everything is ready'
 })
 address := "http://{collector.address(4318)}"
@@ -33,7 +33,7 @@ flat := { thing, service |
 }
 
 # A long line can still be on its way
-read_line := { text | catch { e | Map.new([[text.after('"').before('"'), []]]) }; JSON.read(text) }
+read_line := { text | catch { e | [text.after('"').before('"'): []] }; JSON.read(text) }
 arrived := { kind, scopes, things |
     all := []
     collector.log.lines.filter { l | l.starts_with?("\{\"{kind}") } .each { l |
@@ -76,7 +76,7 @@ pack := one(all, 'pack orders')
 call := one(all, 'call')
 get := one(all, 'GET')
 expect(pack.at('service'), 'shop')
-expect(pack.at('fields'), Map.new([['orders', 5], ['price', 4.25], ['low', -3], ['big', -(2 ** 60)], ['fast?', True], ['who', '차']]))
+expect(pack.at('fields'), ['orders': 5, 'price': 4.25, 'low': -3, 'big': -(2 ** 60), 'fast?': True, 'who': '차'])
 expect([pack.at('parentSpanId') ?? '', call.at('parentSpanId'), get.at('parentSpanId')], ['', pack.at('spanId'), call.at('spanId')])
 expect([call.at('traceId'), get.at('traceId')], [pack.at('traceId'), pack.at('traceId')])
 expect(pack.at('traceId').size, 32)
@@ -91,7 +91,7 @@ failed := one(all, 'fail')
 expect([failed.at('status').at('message'), failed.at('status').at('code'), failed.at('traceId') == pack.at('traceId')], ['No tea', 2, False])
 packed := lines().find { l | l.at('body').at('stringValue') == 'Packed' }
 expect([packed.at('spanId'), packed.at('traceId'), packed.at('severityText'), packed.at('severityNumber')], [pack.at('spanId'), pack.at('traceId'), 'info', 9])
-expect(packed.at('fields'), Map.new([['order', 7]]))
+expect(packed.at('fields'), ['order': 7])
 outside := lines().find { l | l.at('body').at('stringValue') == 'Outside' }
 expect([outside.at('spanId') ?? '', outside.at('severityNumber')], ['', 17])
 

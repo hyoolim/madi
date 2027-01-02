@@ -114,7 +114,7 @@ Tester.new('Made types').do {
     Longer := one_word(text)
     .test('longer text', [Longer == Word, Longer { word = 'abcd' } .word], [False, 'abcd'])
     up_to_a := { m | type { x : Integer.from(0, m.at('a')) } }
-    map := Map.new([['a', 1], ['b', 2]])
+    map := ['a': 1, 'b': 2]
     Small := up_to_a(map)
     .test('the same map', up_to_a(map) == Small, True)
     map('a') = 2

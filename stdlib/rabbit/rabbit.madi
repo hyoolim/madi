@@ -26,7 +26,7 @@ RabbitMessage := type {
 # 404 for a queue that isn't there
 RabbitRefused := type(Error) { code : Integer? }
 make_refused := { message, code | RabbitRefused { message = message; code = code } }
-Ports := Map.new([['amqp', 5672], ['amqps', 5671]])
+Ports := ['amqp': 5672, 'amqps': 5671]
 Zero := String.from_bytes([0])
 FrameEnd := 206
 Most := 128 * 1024 * 1024
@@ -76,8 +76,8 @@ read_table := { in |
 }
 read_field := { in |
     kind := in.take!(1)
-    signed := Map.new([['b', 1], ['s', 2], ['I', 4], ['l', 8], ['L', 8], ['T', 8]])
-    plain := Map.new([['B', 1], ['u', 2], ['i', 4]])
+    signed := ['b': 1, 's': 2, 'I': 4, 'l': 8, 'L': 8, 'T': 8]
+    plain := ['B': 1, 'u': 2, 'i': 4]
     if(signed.contains?(kind)) {
         in.signed!(signed.at(kind))
     } else if(plain.contains?(kind)) {
@@ -219,8 +219,8 @@ speak := { line |
         begin := { place |
             line.write('AMQP' ++ String.from_bytes([0, 0, 9, 1]))
             ._expect('10.10')
-            can := Map.new([['publisher_confirms', True], ['consumer_cancel_notify', True], ['authentication_failure_close', True]])
-            about := write_table(Map.new([['product', 'Madi'], ['capabilities', can]]))
+            can := ['publisher_confirms': True, 'consumer_cancel_notify': True, 'authentication_failure_close': True]
+            about := write_table(['product': 'Madi', 'capabilities': can])
             login := Zero ++ (place.user ?? 'guest') ++ Zero ++ (place.password ?? 'guest')
             .say(10, 11, short(long(short(Bytes.writer.add!(about), 'PLAIN'), login), 'en_US').to_string)
             in := ._expect('10.30')

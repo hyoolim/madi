@@ -133,7 +133,7 @@ new_logins := {
     with_service := { visit, block : Function |
         service := visit.service
         if(!service.authorize.nil?) {
-            return(block(Map.new([['authorization_endpoint', service.authorize], ['token_endpoint', service.token], ['userinfo_endpoint', service.person], ['token_endpoint_auth_methods_supported', ['client_secret_post']]])))
+            return(block(['authorization_endpoint': service.authorize, 'token_endpoint': service.token, 'userinfo_endpoint': service.person, 'token_endpoint_auth_methods_supported': ['client_secret_post']]))
         }
         found := known.at(service.address)
         if(found.nil? ? False ! { now - found.at(0) < 3600 }) { return(block(found.at(1))) }

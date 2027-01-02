@@ -375,7 +375,7 @@ write_for_editor := { args |
     number := args.size == 2 ? { args.at(1).to_integer } ! Nil
     if(!args.size.between?(1, 2) || (args.size == 2 && number.nil?)) { Replay.stop('Usage: madi show --editor recording.gibo [step] < program.madi') }
     code := STDIN.read_all
-    found := Map.new([['steps', []], ['step', 0], ['notes', []], ['broken', []], ['problem', Nil]])
+    found := ['steps': [], 'step': 0, 'notes': [], 'broken': [], 'problem': Nil]
     problem := Replay.attempt {
         past := Replay.past(Replay.text_of(args.at(0))).with_code(code)
         found.set!('steps', ['the start'] ++ past.steps.map { s | (s.kind ++ ' ' ++ s.name).trim })

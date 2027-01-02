@@ -73,7 +73,7 @@ on('undo') \{ seen.clear! }
     thirty := 1.to(30).map { i | 'note' } .to_list
     .test('a list with many differences', compare(code, code.replace('push!(total)', 'push!(total + 1)'), [thirty]).contains?('30 of 30 times'), True)
 
-    table := "prices := Map.new([['tea', 3]])\non('pay') \{ print(prices.at('tea')) }\non('note') \{ last = prices.at('tea') * 2 }\non('more') \{ prices.set!('mug', 1) }\nlast := 0\n"
+    table := "prices := ['tea': 3]\non('pay') \{ print(prices.at('tea')) }\non('note') \{ last = prices.at('tea') * 2 }\non('more') \{ prices.set!('mug', 1) }\nlast := 0\n"
     .test('what a table from the start does', compare(table, table.replace('3', '4'), [['more', 'pay', 'note']]).contains?('   Because of that, later steps differ too: pay (1), note (1)
    For example step 2: pay
        3  →  4
@@ -96,8 +96,8 @@ on('undo') \{ seen.clear! }
     }
     world := { cups, first, more |
         teas := [Tea { name = 'Sencha'; cups = cups }]
-        by_number := Map.new([[first, 'a'], [3 - first, 'b']])
-        by_name := Map.new([[first.to_string, 1.5], [(3 - first).to_string, 1.5]])
+        by_number := [first: 'a', 3 - first: 'b']
+        by_name := [first.to_string: 1.5, (3 - first).to_string: 1.5]
         nobody := more ? Nil ! False
         cook := { | 1 }
         Size := one_of('small', 'large')
@@ -229,15 +229,15 @@ on('help') \{ 'a b c'.words.each \{ w | print(w) } }
     visited := { code, name | file(name, Replay.header('v.madi', code, 1) ++ "start 1\nvisit 2 1 GET /teas/12?a=b\nsent 1 200\n    content-type: text/plain; charset=utf-8\n    \n    ok\nend 3\n") }
     .test('visits', Runs.compare([visited(pages, 'visits.gibo')], file('new.madi', pages.replace("'ok'", "'fine'"))).to_string.replace(top ++ '/', ''), "1 recording with 1 step\n      1 gives something else, in 1 way\n\n1. GET /teas/#, in 1 recording (1 of 1 times)\n   For example visits.gibo, step 1: 1 GET /teas/12?a=b\n           ok  →      fine")
     plain := "on('a') \{ 1 }\n"
-    .test('a recording that is broken', Runs.compare([file('broken.gibo', 'gibo 24')], file('new.madi', plain)).to_string.replace(top ++ '/', ''), "1 recording with 0 steps\n      1 cannot be used\n\nNot used:\n    broken.gibo: This is not a recording that this version of Madi can read")
+    .test('a recording that is broken', Runs.compare([file('broken.gibo', 'gibo 25')], file('new.madi', plain)).to_string.replace(top ++ '/', ''), "1 recording with 0 steps\n      1 cannot be used\n\nNot used:\n    broken.gibo: This is not a recording that this version of Madi can read")
 
     # Values in values
     Mug := type { name : String; count : Integer; tags : List = [] }
     between := { old, new | Runs.value_changes(Map.new, 'x', old, new).pairs.map { [place, c] | place ++ ': ' ++ c.map { v | v.to_string } .join(', ') } }
     .test('records', between(Mug { name = 'a'; count = 1 }, Mug { name = 'b'; count = 1 }), ["x.name: x.name, 'a', 'b', Nil"])
     .test('records in a list', between([Mug { name = 'a'; count = 1 }], [Mug { name = 'a'; count = 4; tags = ['x'] }, 5]), ['x.0.count: x[].count, 1, 4, 3', "x.0.tags.0: x[].tags[], Nil, 'x', Nil", 'x.1: x[], Nil, 5, Nil'])
-    .test('maps', between(Map.new([['a', 1], ['b', 2]]), Map.new([['a', 3], ['c', 2]])), ['x.a: x[], 1, 3, 2', 'x.b: x[], 2, Nil, Nil', 'x.c: x[], Nil, 2, Nil'])
-    .test('something else now', between([1], Map.new([['a', 1]])), ['x: x, [1], { a = 1 }, Nil'])
+    .test('maps', between(['a': 1, 'b': 2], ['a': 3, 'c': 2]), ['x.a: x[], 1, 3, 2', 'x.b: x[], 2, Nil, Nil', 'x.c: x[], Nil, 2, Nil'])
+    .test('something else now', between([1], ['a': 1]), ['x: x, [1], { a = 1 }, Nil'])
     repeated := 1.to(300).map { i | i % 3 == 0 ? 'same' ! { 'line ' ++ i.to_string } } .to_list
     .test('long texts with lines that repeat', Runs.line_changes(repeated, repeated.map { l | l == 'line 100' ? 'other' ! l }), [['line 100', 'other']])
     .test('nothing in common', Runs.line_changes(1.to(120).map { i | 'a' ++ i.to_string } .to_list, 1.to(120).map { i | 'b' ++ i.to_string } .to_list).size, 120)

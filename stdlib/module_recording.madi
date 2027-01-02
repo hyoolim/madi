@@ -188,7 +188,7 @@ ModuleRecording.extend {
             }
 
             # Whether what's in the list is a type, which can be used as it is
-            open_type? := { [v : Object] | !v.nil? && !function?(v) && !scope?(v) && .free?(v) }
+            open_type? := { [v] | @v.nil?.not? && !function?(@v) && !scope?(@v) && .free?(@v) }
             _scope_stand := { scope, thing |
                 result := { | SCOPE }()
                 m := Mirror.of(result)
@@ -257,6 +257,7 @@ ModuleRecording.extend {
                 if(v.is?(String)) { return(quote(v)) }
                 if(v.is?(_Character)) { return(quote(v.to_string)) }
                 if(v.is?(List)) { return('[' ++ v.map { x : Object | more(x) } .join(', ') ++ ']') }
+                # As in older recordings, since these texts get compared
                 if(v.is?(Map)) { return(v.size == 0 ? 'Map.new' ! { 'Map.new([' ++ v.pairs.map { p | more(p) } .join(', ') ++ '])' }) }
                 if(v.is?(Set)) { return('Set.new([' ++ v.to_list.map { x | more(x) } .join(', ') ++ '])') }
                 if(.free?(v)) { return('type_of(' ++ quote(v._CLASS) ++ ')') }

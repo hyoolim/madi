@@ -36,7 +36,7 @@ Tester.new('OpenAPI').do {
     .test('the address', [last().method, last().url, last().body], ['GET', 'http://tea.example/v1/teas', ''])
     .test('the key', last().headers, [['Accept', 'application/json'], ['Authorization', 'Bearer k1']])
     answer(200, '[]')
-    tea.teas_list(Tea.TeasList { page_size = 5; color = ['red', 'dark blue']; ids = [1, 2]; made = Map.new([['gte', 'a&b']]); x_trace = 'x 1'; sold = False })
+    tea.teas_list(Tea.TeasList { page_size = 5; color = ['red', 'dark blue']; ids = [1, 2]; made = ['gte': 'a&b']; x_trace = 'x 1'; sold = False })
     .test('a query', last().url, 'http://tea.example/v1/teas?page%5Bsize%5D=5&color=red&color=dark%20blue&ids=1%2C2&made%5Bgte%5D=a%26b&sold=false')
     .test('a header', last().headers.last, ['X-Trace', 'x 1'])
     .test('strict when it sends', attempt { Tea.NewTea { name = 'x'; color = 'blue' } }, "color of NewTea must be one of 'red', 'green', 'dark blue', not 'blue'")
@@ -112,12 +112,12 @@ Tester.new('OpenAPI').do {
     .test('a secret', last().headers.last, ['Authorization', 'Bearer {secret:KEY}'])
 
     # Changes
-    other := write(OpenAPI.read_spec(path), ['teas_*', 'events'], Map.new([['Tea.price', 'Integer?'], ['events', 'Map']]), True)
+    other := write(OpenAPI.read_spec(path), ['teas_*', 'events'], ['Tea.price': 'Integer?', 'events': 'Map'], True)
     .test('only some', other.calls, 7)
     .test('changed', [other.text.contains?('price : Integer?'), other.text.contains?('events := { -> Map |'), other.text.contains?('added : Time?')], [True, True, True])
     wrong := { only, changes | attempt { write(OpenAPI.read_spec(path), only, changes, False) } }
     .test('no such call', wrong(['teas_lst'], Map.new), 'The spec has no call that fits teas_lst. Did you mean teas_list?')
-    .test('no such field', wrong([], Map.new([['Tea.prize', 'Integer']])), 'There is no Tea.prize, which --field says')
+    .test('no such field', wrong([], ['Tea.prize': 'Integer']), 'There is no Tea.prize, which --field says')
     names := { ...patterns | OpenAPI.operations_of(OpenAPI.read_spec(path)).filter { o | patterns.any? { p | OpenAPI.matches?(p, o) } } .map { o | o.name } }
     .test('patterns', [names('teas/get'), names('*_create'), names('teas/*e'), names('*s_*d'), names('nope*')], [['teas_get'], ['teas_create', 'orders_create'], ['teas_create', 'teas_update', 'teas_delete'], ['teas_sold'], []])
 

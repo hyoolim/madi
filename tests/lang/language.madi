@@ -266,7 +266,7 @@ on('more') \{ port += 1; show \{ server('a') \{ port = port } } }", { text | }, 
         cook := word { name : String | }
         station := word { leads : Map(String, name_of(cook)) }
     }
-    at_work := { name | attempt { Kitchen.tree { cook('Jo'); station { leads = Map.new([['grill', name]]) } } } }
+    at_work := { name | attempt { Kitchen.tree { cook('Jo'); station { leads = ['grill': name] } } } }
     .test('names in a map', at_work('Jo'), 'no error')
     .test('a name in a map that is not there', at_work('Joe').contains?("there is no cook with that name. Did you mean Jo?"), True)
     .test('a word without arguments that gets one', attempt { Kitchen.tree { station(5) { } } }, "station has too much in its parentheses. It looks like station \{ ... }")

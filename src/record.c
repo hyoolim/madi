@@ -2659,7 +2659,7 @@ static bool is_same_default(madi_instr_t *a, madi_instr_t *b) {
         return true;
 
     return a->next == NULL && b->next == NULL && a->type == b->type &&
-           ((a->type == MADI_INSTR_TYPE_LIST && a->v == NULL && b->v == NULL) ||
+           ((a->type == MADI_INSTR_TYPE_LIST && a->v == NULL && b->v == NULL && a->items == b->items) ||
             ((a->type == MADI_INSTR_TYPE_STR || a->type == MADI_INSTR_TYPE_NUM || a->type == MADI_INSTR_TYPE_CHAR) &&
              madi_func_is_match(a->v, b->v)));
 }
@@ -3802,7 +3802,11 @@ static madi_obj_t *get_answer(madi_lfunc_t *block, madi_instr_t *first) {
 }
 
 static madi_obj_t *make_literal(madi_instr_t *first) {
-    return first->type == MADI_INSTR_TYPE_LIST ? MADI_OBJ(madi_list_new(MADI_VM_OF(first))) : madi_obj_clone(first->v);
+    if (first->type != MADI_INSTR_TYPE_LIST)
+        return madi_obj_clone(first->v);
+
+    return first->items == MADI_ITEMS_KEYED ? MADI_OBJ(madi_map_new(MADI_VM_OF(first)))
+                                            : MADI_OBJ(madi_list_new(MADI_VM_OF(first)));
 }
 
 // Names that ask for the call that they're in, which isn't there in steps

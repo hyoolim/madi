@@ -52,7 +52,7 @@ Directory.temporary { folder |
         .test('older form', [right?(rsa, sign(File.read(path('old-rsa')))), right?(ec, sign(old_ec))], [True, True])
         .test('on one line', right?(rsa, sign(rsa.replace(Newline, '\\n'))), True)
         .test('from Windows', right?(ec, sign(ec.replace(Newline, '\r\n'))), True)
-        .test('header', [header(sign(rsa)), header(sign(ec))], [Map.new([['kid', 'K1'], ['alg', 'RS256']]), Map.new([['kid', 'K1'], ['alg', 'ES256']])])
+        .test('header', [header(sign(rsa)), header(sign(ec))], [['kid': 'K1', 'alg': 'RS256'], ['kid': 'K1', 'alg': 'ES256']])
         .test('claims', Base64.read(sign(ec).split('.').at(1)), '{"iss":"jo"}')
         .test('sizes', [Base64.read(sign(rsa).split('.').at(2)).bytes.size, Base64.read(sign(ec).split('.').at(2)).bytes.size], [256, 64])
         for_mac_of := Mirror.of(KeySigner).get('_for_mac')
@@ -83,12 +83,12 @@ Directory.temporary { folder |
         # In a request, where a program never sees the key or the token
         shop := Web.access([site, 'https://other.com'], [Web.secret('RSA', site, rsa), Web.secret('EC', site, ec), Web.secret('NAME', site, 'a&b "c"')], '')
         key := shop.secret('EC')
-        token := key.jwt(Map.new([['iss', 'jo'], ['iat', 5.7], ['exp', 10]]), Map.new([['kid', 'K1']]))
+        token := key.jwt(['iss': 'jo', 'iat': 5.7, 'exp': 10], ['kid': 'K1'])
         .test('what stands for it', token.to_string, '{secret:jwt:' ++ Base64.write_url('{"kid":"K1","typ":"JWT"}') ++ '.' ++ Base64.write_url('{"iss":"jo","iat":5,"exp":10}') ++ ':EC}')
         request := Web.Request {
             url = site ++ '/?token=' ++ token; method = 'POST'
             headers = [['Authorization', 'Bearer ' ++ token], ['Content-Type', 'application/x-www-form-urlencoded']]
-            body = URL.write_query([['name', shop.secret('NAME')], ['assertion', shop.secret('RSA').jwt(Map.new([['a', 1]]))]])
+            body = URL.write_query([['name', shop.secret('NAME')], ['assertion', shop.secret('RSA').jwt(['a': 1])]])
         }
         .test('allowed', error { shop.check(request) }, 'no error')
         .test('another site', error { shop.check(request.with { url = 'https://other.com' }) } .contains?('The secret RSA is for ' ++ site), True)

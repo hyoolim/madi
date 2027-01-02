@@ -742,7 +742,7 @@ check_private := { shape, name, place, line |
 private_to_madi? := { c, name |
     name.at(0) == '_' && name != '_maybe' && !c.on.nil? && !program.looks_inside? && !program.slots.contains?(name) && somewhere?(name)
 }
-inside_names := Map.new([['_CLASS', 'type_name'], ['_id', 'id'], ['_retrieve', 'get(name)'], ['_slots', 'names']])
+inside_names := ['_CLASS': 'type_name', '_id': 'id', '_retrieve': 'get(name)', '_slots': 'names']
 home_of := { shape, name |
     above := shape.parents.filter { p | p.is?(Shape) } .map { p | home_of(p, name) } .reject(Nil).first
     above ?? { shape.fields.contains?(name) || shape.methods.contains?(name) || shape.methods.contains?('.' ++ name) ? { shape } }

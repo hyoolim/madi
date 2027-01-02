@@ -282,17 +282,16 @@ Tester.new('Check').do {
     .test('nothing in the braces', one('"a {}"'), 'Text in double quotes needs a value between { and }. Write \\{ for a plain {')
 
     # Lists taken apart
-    show := 'show := { [name, sum : Number], ...more | "{name} {sum} {more.size}" }\n'
+    show := 'show := { [name, sum], ...more | "{name} {sum} {more.size}" }\n'
     .test('a type that a call makes', one('f := { a : List(Integr)? | a }'), 'Unknown word Integr. Did you mean Integer?')
     .test('two items', check(show ++ "show(['a', 1])\nshow(['a', 2], 3)\nx := ['a']\nshow(x)\nshow([...x, 1])"), [])
     .test('too few items', one(show ++ "show(['a'])"), '[name, sum] in show must be a List with 2 items, not 1 item')
-    .test('type of an item', one(show ++ "show(['a', 'b'])"), "sum in show must be a Number, not 'b'")
     .test('not a list', one(show ++ 'show(5)'), '[name, sum] in show must be a List, not 5')
     .test('at least', one('f := { [a, ...b] | b }\nf([])'), '[a, ...b] in f must be a List with at least 1 item, not 0 items')
     .test('no case', one('f := { [a] | a }\nf += { [] | 0 }\nf([1, 2])').starts_with?('No case of f takes'), True)
     .test('names in a block', check('[[1, 2]].each { [a, [b, ...c]] | print(a, b, c) }'), [])
     .test('misspelled in a block', one('[[1, 2]].each { [left, right] | print(left, rigth) }'), 'Unknown word rigth. Did you mean right?')
-    .test('unknown type of an item', one('f := { [a : Zork] | a }'), 'Unknown word Zork')
+    .test('type of an item', one('f := { [a : Integer] | a }'), "Items can't have a type here. Inside [ ], : is for maps")
 
     # How objects were made before
     gone := 'To make a type, write Dog := type { name : String }'

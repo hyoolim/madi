@@ -265,7 +265,7 @@ add_currencies(2, 'AED AFN ALL AMD AOA ARS AUD AWG AZN BAM BBD BDT BMD BND BOB B
 add_currencies(3, 'BHD IQD JOD KWD LYD OMR TND')
 
 # What's in front of the amount. Others have their code there
-symbols := Map.new([['USD', '$'], ['EUR', '€'], ['GBP', '£'], ['JPY', '¥'], ['KRW', '₩'], ['INR', '₹']])
+symbols := ['USD': '$', 'EUR': '€', 'GBP': '£', 'JPY': '¥', 'KRW': '₩', 'INR': '₹']
 
 Currency := String.where('the code of a currency, such as USD') { code | decimals_of.contains?(code) }
 check_code := { code |

@@ -13,7 +13,7 @@ Tester.new('Text in place').do {
     Cup := type { label : String }
     cup := Cup { label = a }
     list := [a, a]
-    names := Map.new([['x', a]])
+    names := ['x': a]
     cup.label ++= ' cup'
     list(0) ++= ' list'
     names('x') ++= ' map'
