@@ -173,6 +173,8 @@ Column := type {
 Missing := '·'
 Many_values := ['many']
 Group := type {
+    # Two loops that did the same are still two
+    '==' := { other | .same_object?(other) }
     count := 0
     widths := []
     name_width := 0
