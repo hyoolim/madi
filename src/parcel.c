@@ -913,7 +913,8 @@ static madi_list_t *make_place(madi_vm_t *vm, madi_str_t *name, madi_obj_t *path
 static void find_type_parcel_obj_list(madi_obj_t *self, madi_scope_t *local) {
     madi_vm_t *vm = MADI_VM;
     madi_obj_t *type = MADI_ARG(0), *global = MADI_OBJ(vm->global);
-    madi_obj_t *name = type->o.slots != NULL ? find_named(type, MADI_OBJ(vm->str_class)) : NULL;
+    madi_obj_t *name =
+        !MADI_IS_DIRECT(type) && type->o.slots != NULL ? find_named(type, MADI_OBJ(vm->str_class)) : NULL;
 
     if (name == NULL || !MADI_OBJ_IS_TYPE(name, vm->t_str))
         MADI_RETURN(vm->t_nil);
@@ -921,10 +922,16 @@ static void find_type_parcel_obj_list(madi_obj_t *self, madi_scope_t *local) {
     if (find_named(global, name) == type || find_named(MADI_OBJ(vm->core), name) == type)
         MADI_RETURN(make_place(vm, MADI_STR(name), vm->t_nil));
 
-    VEC_EACH_PTR(MADI_SEQ_DATA(MADI_ARG(1)), i, pair, {
-        vec_t *data = MADI_SEQ_DATA(pair);
+    VEC_EACH_PTR(MADI_SEQ_DATA(MADI_ARG(1)), i, item, {
+        madi_obj_t *pair = item;
+        vec_t *data = !MADI_IS_DIRECT(pair) && MADI_OBJ_IS_TYPE(pair, vm->t_list) ? MADI_SEQ_DATA(pair) : NULL;
 
-        if (find_named(VEC_AT_PTR(data, 1), name) == type)
+        if (data == NULL || VEC_COUNT(data) != 2 || MADI_IS_DIRECT(VEC_AT_PTR(data, 1)))
+            madi_vm_raise_cstr(vm, "A module has to be a list with its path and itself");
+
+        madi_obj_t *module = VEC_AT_PTR(data, 1);
+
+        if (module->o.slots != NULL && find_named(module, name) == type)
             MADI_RETURN(make_place(vm, MADI_STR(name), VEC_AT_PTR(data, 0)));
     });
 
