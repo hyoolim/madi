@@ -844,6 +844,7 @@ look_args := { c, place, at, on |
         }
     }
     sides := if(program.round > 1 && program.has_maybes?) { sides_checked(c, place) }
+    if(sides.nil? && strict_now?() && program.checked.size > 0) { c.args.each { v | if(v.kind == 'function') { forget_changes(v, place) } } }
     if(sides.nil?) { c.args.each(@look_one) } else { look_sides(sides, c.args, place, @look_one) }
     if(!at.nil?) { if(c.kind == 'bare') { if(find(place, c.name).kind != 'live') { at.whole? = False } } }
 }

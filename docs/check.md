@@ -268,8 +268,13 @@ This makes things clear:
 | A function that gives different kinds of things | `-> Integer` |
 | What's in a variable with a function | The types of its arguments, where the function is written |
 | A method that only types made from it have | The type itself needs one too, which can just `throw` |
+| What could be `Nil` | `?? 0`, `?? throw('...')`, or `if(!x.nil?) { ... }`, see [below](#what-could-be-nil) |
 
-Some things are still only checked while it runs: conditions of types such as `Integer.from(1, 9)`, positions in lists, dividing by zero, and what comes from outside. Those are errors with a line, as always. So is `Nil` for now. `madi --strict` lets it through, and `madi check --strict` lists where it could be, without running the program:
+Some things are still only checked while it runs: conditions of types such as `Integer.from(1, 9)`, dividing by zero, and what comes from outside. Those are errors with a line, as always.
+
+### What could be Nil
+
+Without `--strict`, `madi check` only reports `Nil` for what's [declared with `?`](#values-that-can-be-nil). `madi --strict` also refuses what the library and your functions may give, such as `teas.at(0)`, which is `Nil` if the list is empty:
 
 ```madi first.madi
 names := ['mint', 'chai']
@@ -277,12 +282,30 @@ print(names.find { n | n.starts_with?('c') }.upper)
 ```
 
 ```console
-$ madi check --strict first.madi
-This could still be Nil when it runs, which madi --strict lets through for now:
-    first.madi:2: find(...) could be Nil
-Everything else is clear, so madi --strict runs it
-No mistakes found in 1 file
+$ madi --strict first.madi 2>&1
+first.madi:2: names.find(...) could be Nil. Say what to do then, as in ?? throw('...')
+first.madi didn't start, with 1 thing that isn't clear
 ```
+
+If there's something else to use then, write that after `??`. If it can't happen, `?? throw('no such tea')` says so, and the error says it too if it does. You don't have to write anything where the code already looked:
+
+```
+if(teas.size > 0) { teas.at(0).name }                             # So it has a first one
+if(teas.size < 2) { return(0) }; teas.at(1).name                  # Here it has at least 2
+while(i < teas.size) { print(teas.at(i).name); i += 1 }           # If i starts at 0 and only goes up
+if(prices.contains?('mint')) { prices.at('mint') + 1 }
+if(!counts.contains?(word)) { counts(word) = 0 }; counts(word) + 1
+prices.keys.sort.each { k | prices.at(k) + 1 }                    # Its own keys, and teas.each { i, t | ... } too
+tea := teas.at(0); if(tea.nil?) { return(0) }; tea.name
+'a-b'.split('-').at(0).upper                                      # There's always a first part
+```
+
+- A list that's written out, such as `sizes := [1, 2]`, has those items as long as nothing takes any out. A map that's written out has a value for each choice of a [`one_of`](types.md#choices-with-one_of), if all of them are in there.
+- Taking something out, or giving the variable another value, means that it has to look again. That also goes for functions and methods that do so, and for another name of the same list.
+- Only conditions that say it count, and not a function of your own such as `blank?(tea)`, or a size in a variable.
+- A list with `Nil` in it is a `List(Integer?)`. `madi --strict` doesn't let it get into a `List(Integer)`, or add up or sort what's in there.
+
+A list that can be reached in several ways, such as from two records, can still lose an item between looking and using it without the check seeing that. Then it's an error with a line.
 
 **What was checked also stays that way.** Once the program is loaded, its functions and types are frozen. Variables, lists and records change as always, but a function can't get another one, and no type can get another method:
 
@@ -302,7 +325,7 @@ greet.madi didn't start, with 1 mistake
 - A function or type that's made in a call belongs to that call, and isn't frozen.
 - If the file changes while the program runs, it goes on with the old code. Without `--strict`, `madi run` [takes the new one](record-and-replay.md#changing-the-code-while-it-runs).
 
-Arguments and options go after the name of the program. Options of `madi run` work with `madi --strict run --web example.com shop.madi`. The first start takes as long as `madi check`, such as 15 seconds for a program with 13,000 lines. After that, it starts right away until something changes: a file of the program, a file or folder that it uses, the library, or Madi itself. Madi compares what's in them, and not their dates. It remembers this in `~/.cache/madi/strict`, or in `madi/strict` in the folder that `XDG_CACHE_HOME` names, and it's fine to delete that.
+Arguments and options go after the name of the program. Options of `madi run` work with `madi --strict run --web example.com shop.madi`. The first start takes longer than `madi check`, such as 30 seconds for a program with 20,000 lines. After that, it starts right away until something changes: a file of the program, a file or folder that it uses, the library, or Madi itself. Madi compares what's in them, and not their dates. It remembers this in `~/.cache/madi/strict`, or in `madi/strict` in the folder that `XDG_CACHE_HOME` names, and it's fine to delete that.
 
 A program that didn't pass is always checked again, so it says what's wrong each time.
 

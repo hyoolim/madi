@@ -54,11 +54,20 @@ find_items := { |
     program.all_places.each { p |
         p.defs.each { n, d | if((d.values.size > 1 || d.values.size == 1 && d.steps.size > 0) && d.type.nil? && d.live.nil? && !d.dirty? && d.values.at(0).at(0).kind != 'function') { again.push!(d) } }
     }
+    program.followed = [defs, again]
+    program.round = before
+    solve_items()
+}
+solve_items := { |
+    if(program.followed.size == 0) { return(Nil) }
+    before := program.round
+    [defs, again] := program.followed
     program.guessing? = True
 
     # Starts as if they stayed empty, and goes on until nothing new comes in. What
     # still changes after that many rounds isn't known
     defs.each { d | d.item = nothing_yet; d.keys = nothing_yet }
+    program.guessed.each { d | d.guess = nothing_yet }
     rounds := 0
     changed? := True
     while(changed? && rounds < 60) {
@@ -408,6 +417,7 @@ note_use := { d, c, place, used? |
         if(args.size == 3) { d.puts.push!(['one', args.at(1), place]) }
         return(Nil)
     }
+    if(has(shrinking, name)) { d.shrinks? = True }
     if(has(harmless, name)) { return(Nil) }
     reads? := name?(name) && name.at(-1) != '!' && (has_slot?(List, name) || has_slot?(Map, name))
     if(!reads? && !['==', '!=', '++', '<=>', '**', '*'].contains?(name)) { d.lost? = True }
@@ -528,6 +538,7 @@ note_block := { c |
     if(c.args.size != (name == 'update!' ? 3 ! 1) || takes.size == 0 || takes.size > 2 || program.added.contains?(name) || takes.any? { p | p.rest? || p.self? || !p.first.nil? }) { return(Nil) }
     takes.each { i, p |
         if(p.type.nil? && p.parts.nil? && !p.name.nil?) { block.place.defs.at(p.name).from = [c.on, block.place.parent, name, i, takes.size] }
+        if(!p.type.nil? && p.parts.nil? && !p.name.nil?) { block.place.defs.at(p.name).typed_from = [c.on, block.place.parent, name, i, takes.size] }
         if(takes.size == 1 && !p.parts.nil?) { note_parts(c.on, p.parts, block.place) }
     }
 }
@@ -577,6 +588,7 @@ type_from := { code, place, name, i, count |
     if(on.nil?) { return(Nil) }
     if(nothing?(on)) { return(on) }
     if(on.kind == 'a') {
+        if(name == 'times') { return(count == 1 && on.of.same_object?(Integer) ? a(Integer) ! Nil) }
         if(on.of.same_object?(String)) { on = text_as_list() } else if(on.of.same_object?(Range)) { on = with_item(a(List), on.item) }
     }
     if(!holds?(on)) { return(Nil) }

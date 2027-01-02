@@ -335,7 +335,7 @@ Money.read('4.50', 'USD').amount            # => 4.5.decimal
 
 `now` is the time in seconds, `random(6)` a whole number from 0 to 5, and `sleep(100.ms)` waits.
 
-What isn't there is `Nil`, as with `at`, `find`, and `max` of an empty list. `to_integer` and `to_number` give `Nil` for text that's no number, and `Integer.read` and `Number.read` throw an error.
+What isn't there is `Nil`, as with `at`, `find`, and `max` of an empty list. `to_integer` and `to_number` give `Nil` for text that's no number, and `Integer.read` and `Number.read` throw an error. `madi --strict` only runs a program that says what to do then, as in `?? 0` or `?? throw('no tea')`, or that looked before, as in `if(list.size > 0)`.
 
 `print(list)` prints the items with spaces. To see what something is, print `value.to_code`.
 

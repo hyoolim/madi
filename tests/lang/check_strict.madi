@@ -12,7 +12,10 @@ Tester.new('Check strict').do {
         both := Check.strictly { Check.find_mistakes('main.madi', lines.join("\n")) }
         both.at(0).size == 0 && both.at(1).holes.size == 0
     }
-    could_be_nil := { lines... | texts(Check.strictly { Check.find_mistakes('main.madi', lines.join("\n")) } .at(1).maybes.values) }
+    could_be_nil := { lines... |
+        said := texts(Check.strictly { Check.find_mistakes('main.madi', lines.join("\n")) } .at(1).holes.values)
+        said.map { t | t.replace(". Say what to do then, as in ?? throw('...')", '') }
+    }
 
     .test('a slot of anything', clear?("f := \{ x : Object | x.foo }", "f(1)"), False)
     .test('a list with a text and a number', clear?("l := []", "l.push!('a')", "l.push!(1)", "print(l.at(0) + 1)"), False)
@@ -184,7 +187,7 @@ Tester.new('Check strict').do {
     .test('a list with Object', said("f := \{ a : List(Object) | a.at(0) + 1 }", "f([2])"), ["1: a doesn't say what's in it. Write List(...)"])
     .test('a part of one', said("f := \{ a : List(Object) | a.filter \{ x | x == 1 } .at(0) + 1 }", "f([2])"), ["1: a doesn't say what's in it. Write List(...)"])
     .test('two lists', said("f := \{ a : List(Object) | ([1] ++ a).first + 1 }", "f([2])"), ["1: a doesn't say what's in it. Write List(...)"])
-    .test('a list in a list', said("f := \{ a : List(List(Object)) | a.at(0).at(0) + 1 }", "f([[2]])"), ["1: a doesn't say what's in it. Write List(...)"])
+    .test('a list in a list', said("f := \{ a : List(List(Object)) | a.at(0).at(0) + 1 }", "f([[2]])"), ["1: a.at(0) could be Nil. Say what to do then, as in ?? throw('...')", "1: a doesn't say what's in it. Write List(...)"])
     .test('keys that can be anything', said("f := \{ a : Map(Object, Integer) | a.each \{ k, v | print(k ++ 'x') } }", "f(Map.new)"), ['1: k can be any key, so give it a type, as in k : String'])
     .test('parts of each', said("l := [[1, 'a']]", "l.each \{ [a, b] | print(a + 1) }"), ['2: a has no type'])
 
@@ -224,16 +227,90 @@ Tester.new('Check strict').do {
     .test('a variable that a function changes to a text', said("x := [1].max", "f := \{ | x = 'a'; x }", "print(x + 1)"), ['1: x gets different kinds of things, so use two variables'])
     .test('the last of several values', said("x := 1", "x = 2", "x = JSON.read('1')", "print(x + 1)"), ["3: read of JSON doesn't say what it gives. Put that into a variable with a type, as in x : Integer = ..."])
 
-    # What could be Nil doesn't stop it
-    .test('an item', could_be_nil("l := [1]", "print(l.at(0) + 1)"), ["2: l.at(0) could be Nil"])
-    .test('one that was looked at', could_be_nil("l := [1]", "x := l.at(0)", "if(!x.nil?) \{ print(x + 1) }"), [])
-    .test('one that was not', could_be_nil("l := [1]", "x := l.at(0)", "print(x + 1)"), ["3: x could be Nil"])
-    .test('with something else', could_be_nil("l := [1]", "x := l.at(0) ?? 2", "print(x + 1)"), [])
+    # What could be Nil
+    .test('an item', could_be_nil("l := [1]", "print(l.at(1) + 1)"), ["2: l.at(1) could be Nil"])
+    .test('one that was looked at', could_be_nil("l := [1]", "x := l.at(1)", "if(!x.nil?) \{ print(x + 1) }"), [])
+    .test('one that was not', could_be_nil("l := [1]", "x := l.at(1)", "print(x + 1)"), ["3: x could be Nil"])
+    .test('with something else', could_be_nil("l := [1]", "x := l.at(1) ?? 2", "print(x + 1)"), [])
 
-    .test('a function that says so', could_be_nil("m := \{ 'a' => 1 }", "f := \{ -> Integer? | m.at('a') }", "f()"), [])
-    .test('an argument that could', could_be_nil("f := \{ x : Integer | x }", "l := [1]", "f(l.at(0))"), ['3: l.at(0) could be Nil'])
-    .test('one that may be Nil', could_be_nil("f := \{ x : Integer? | x }", "l := [1]", "f(l.at(0))"), [])
-    .test('on the other side', could_be_nil("l := [1]", "print(2 - l.at(0))"), ['2: l.at(0) could be Nil'])
+    .test('a function that says so', could_be_nil("m := Map.new([['a', 1]])", "f := \{ k : String -> Integer? | m.at(k) }", "f('b')"), [])
+    .test('an argument that could', could_be_nil("f := \{ x : Integer | x }", "l := [1]", "f(l.at(1))"), ['3: l.at(1) could be Nil'])
+    .test('one that may be Nil', could_be_nil("f := \{ x : Integer? | x }", "l := [1]", "f(l.at(1))"), [])
+    .test('on the other side', could_be_nil("l := [1]", "print(2 - l.at(1))"), ['2: l.at(1) could be Nil'])
+
+    # What's in a list that's written there, as long as nothing is taken out of it
+    .test('an item that\'s there', could_be_nil("l := [1, 2]", "print(l.at(0) + l.at(-2) + l.first + l.max)"), [])
+    .test('one that isn\'t', could_be_nil("l := [1, 2]", "print(l.at(2) + 1)", "print(l.at(-3) + 1)"), ['2: l.at(2) could be Nil', '3: l.at(...) could be Nil'])
+    .test('one of a list that gets shorter', could_be_nil("l := [1, 2]", "l.pop!", "print(l.at(0) + 1)"), ['3: l.at(0) could be Nil'])
+    .test('one of a list that is another one later', could_be_nil("l := [1]", "l = []", "print(l.at(0) + 1)"), ['3: l.at(0) could be Nil'])
+    .test('one that a function makes another one', could_be_nil("l := [1]", "f := \{ | l = [] }", "f()", "print(l.at(0) + 1)"), ['4: l.at(0) could be Nil'])
+    .test('the first part of a text', could_be_nil("print('a-b'.split('-').at(0).upper)", "print('a-b'.split('-').at(1).upper)"), ["2: 'a-b'.split('-').at(1) could be Nil"])
+    .test('the largest of some', could_be_nil("print([1, 2].filter \{ x | x > 3 } .max + 1)"), ['1: max(...) could be Nil'])
+
+    # After looking at the size
+    .test('more than 0', could_be_nil("f := \{ l : List(Integer) -> Integer | l.size > 0 ? l.at(0) + l.max ! 0 }", "f([])"), [])
+    .test('the other way around', could_be_nil("f := \{ l : List(Integer) -> Integer | 0 < l.size && 2 <= l.size ? l.at(1) + l.last ! 0 }", "f([])"), [])
+    .test('not empty', could_be_nil("f := \{ l : List(Integer), s : String -> Integer | if(l == [] || s == '') \{ return(0) }; l.at(0) + s.at(0).size }", "f([], '')"), [])
+    .test('leaving if there are too few', could_be_nil("f := \{ l : List(Integer) -> Integer | if(l.size < 2) \{ return(0) }; l.at(1) + l.last }", "f([])"), [])
+    .test('one more than that', could_be_nil("f := \{ l : List(Integer) -> Integer | if(l.size < 2) \{ return(0) }; l.at(2) }", "f([])"), ['1: l.at(2) could be Nil'])
+    .test('from the end', could_be_nil("f := \{ l : List(Integer) | if(l.size > 0) \{ print(l.at(l.size - 1) + 1); print(l.at(l.size - 2) + 1) } }", "f([])"), ['1: l.at(...) could be Nil'])
+    .test('while there are some', could_be_nil("f := \{ l : List(Integer) | while(l.size > 0) \{ x := l.pop!; print(x + 1) } }", "f([1])"), [])
+    .test('counting up to it', could_be_nil("f := \{ l : List(Integer) | i := 0; while(i < l.size) \{ print(l.at(i) + 1); i += 1 } }", "f([1])"), [])
+    .test('counting from before it', could_be_nil("f := \{ l : List(Integer) | i := -3; while(i < l.size) \{ print(l.at(i) + 1); i += 1 } }", "f([1])"), ['1: l.at(i) could be Nil'])
+    .test('going back in between', could_be_nil("f := \{ l : List(Integer) | i := 0; while(i < l.size) \{ i -= 2; print(l.at(i) + 1) } }", "f([1])"), ['1: l.at(i) could be Nil'])
+    .test('counting before looking', could_be_nil("f := \{ l : List(Integer) | i := 0; while(i < l.size) \{ i += 1; print(l.at(i) + 1) } }", "f([1])"), ['1: l.at(i) could be Nil'])
+    .test('counting up to a size that it may have Nil in', could_be_nil("f := \{ l : List(Integer?) | i := 0; while(i < l.size) \{ print(l.at(i) + 1); i += 1 } }", "f([1])"), ['1: l.at(i) could be Nil'])
+    .test('as many times', could_be_nil("f := \{ l : List(Integer) | l.size.times \{ i | print(l.at(i) + 1) }; 3.times \{ i | print(l.at(i) + 1) } }", "f([1])"), ['1: l.at(i) could be Nil'])
+    .test('each place in it', could_be_nil("l := [3, 4]", "m := [5, 6]", "l.pop!", "m.pop!", "l.each \{ i, x | print(l.at(i) + x) }", "l.each \{ i, x | print(m.at(i) + x) }"), ['6: m.at(i) could be Nil'])
+    .test('after adding one', could_be_nil("f := \{ l : List(Integer) -> Integer | l.push!(3); l.at(0) }", "f([])"), [])
+
+    # What takes something out after that
+    .test('the list itself', could_be_nil("f := \{ l : List(Integer) -> Integer | if(l.size < 2) \{ return(0) }; l.pop!; l.at(1) }", "f([])"), ['1: l.at(1) could be Nil'])
+    .test('under another name', could_be_nil("f := \{ l : List(Integer) -> Integer | if(l.size == 0) \{ return(0) }; other := l; other.clear!; l.at(0) }", "f([1])"), ['1: l.at(0) could be Nil'])
+    .test('a function that gets it', could_be_nil("wipe := \{ l : List(Integer) | l.clear! }", "count := \{ l : List(Integer) | l.size }", "f := \{ l : List(Integer) | if(l.size > 0) \{ count(l); print(l.at(0) + 1); wipe(l); print(l.at(0) + 2) } }", "f([1])"), ['3: l.at(0) could be Nil'])
+    .test('a function that gets it and gives it to another one', could_be_nil("wipe := \{ l : List(Integer) | l.clear! }", "pass := \{ l : List(Integer) | wipe(l) }", "f := \{ l : List(Integer) | if(l.size > 0) \{ pass(l); print(l.at(0) + 1) } }", "f([1])"), ['3: l.at(0) could be Nil'])
+    .test('a function that knows it', could_be_nil("l := [1]", "wipe := \{ | l.clear! }", "if(l.size > 0) \{ wipe(); print(l.at(0) + 1) }"), ['3: l.at(0) could be Nil'])
+    .test('a function that calls one', could_be_nil("l := [1]", "wipe := \{ | l.clear! }", "other := \{ | wipe() }", "if(l.size > 0) \{ other(); print(l.at(0) + 1) }"), ['4: l.at(0) could be Nil'])
+    .test('the last time around', could_be_nil("l := [1]", "if(l.size > 0) \{ [1, 2].each \{ | print(l.at(0) + 1); l.clear! } }"), ['2: l.at(0) could be Nil'])
+    .test('a function the last time around', could_be_nil("l := [1]", "wipe := \{ | l.clear! }", "if(l.size > 0) \{ [1, 2].each \{ i | print(l.at(0) + i); wipe() } }", "i := 0", "if(l.size > 0) \{ while(i < 2) \{ print(l.at(0) + i); i += 1; wipe() } }"), ['3: l.at(0) could be Nil', '5: l.at(0) could be Nil'])
+    .test('a function that does something else', could_be_nil("l := [1]", "l.pop!", "say := \{ s : String | print(s) }", "if(l.size > 0) \{ [1, 2].each \{ i | print(l.at(0) + i); say('a') } }"), [])
+    .test('another method', could_be_nil("T := type \{ l : List(Integer) = []; wipe! := \{ | .l.clear! }; a! := \{ -> Integer | if(.l.size == 0) \{ return(0) }; .wipe!; .l.at(0) } }", "T \{ l = [1] } .a!"), ['1: .l.at(0) could be Nil'])
+    .test('a method from outside', could_be_nil("T := type \{ l : List(Integer) = []; wipe! := \{ | .l.clear! } }", "t := T \{ l = [1] }", "if(t.l.size > 0) \{ t.wipe!; print(t.l.at(0) + 1) }"), ['3: t.l.at(0) could be Nil'])
+    .test('a method that gets it', could_be_nil("T := type \{ wipe := \{ l : List(Integer) | l.clear! }; count := \{ l : List(Integer) | l.size } }", "t := T \{ }", "f := \{ l : List(Integer) | if(l.size > 0) \{ t.count(l); print(l.at(0) + 1); t.wipe(l); print(l.at(0) + 2) } }", "f([1])"), ['3: l.at(0) could be Nil'])
+
+    # Keys of a map
+    .test('one that was looked for', could_be_nil("f := \{ m : Map(String, Integer), k : String -> Integer | m.contains?(k) ? m.at(k) + m(k) ! 0 }", "f(Map.new, 'a')"), [])
+    .test('one that\'s filled in', could_be_nil("f := \{ m : Map(String, Integer), k : String -> Integer | if(!m.contains?(k)) \{ m(k) = 1 }; m(k) + 1 }", "f(Map.new, 'a')"), [])
+    .test('one that\'s taken out', could_be_nil("f := \{ m : Map(String, Integer), k : String -> Integer | if(!m.contains?(k)) \{ return(0) }; m.remove!(k); m(k) + 1 }", "f(Map.new, 'a')"), ['1: m(k) could be Nil'])
+    .test('another key', could_be_nil("f := \{ m : Map(String, Integer), k : String | if(m.contains?(k)) \{ k = 'b'; print(m.at(k) + 1) } }", "f(Map.new, 'a')"), ['1: m.at(k) could be Nil'])
+    .test('each of them', could_be_nil("f := \{ m : Map(String, Integer) | m.keys.sort_by \{ k | -m.at(k) } .each \{ k | print(m(k) + 1) }; m.each \{ k : String, v | print(m.at(k) + v) } }", "f(Map.new)"), [])
+    .test('each of them under another name', could_be_nil("f := \{ m : Map(String, Integer) | names := m.keys.sort; names.each \{ k | print(m.at(k) + 1) } }", "f(Map.new)"), [])
+    .test('each of them while it\'s emptied', could_be_nil("f := \{ m : Map(String, Integer) | m.keys.each \{ k | m.clear!; print(m.at(k) + 1) } }", "f(Map.new)"), ['1: m.at(k) could be Nil'])
+    .test('the keys of another one', could_be_nil("f := \{ m : Map(String, Integer), o : Map(String, Integer) | m.keys.each \{ k | print(o.at(k) + 1) } }", "f(Map.new, Map.new)"), ['1: o.at(k) could be Nil'])
+    .test('making what isn\'t there yet', could_be_nil("Box := type \{ n := 0 }", "boxes := Map.new", "['a', 'b'].each \{ k | box := boxes.at(k); if(box.nil?) \{ box = Box \{ }; boxes.set!(k, box) }; box.n += 1 }", "boxes.values.each \{ b | print(b.n + 1) }"), [])
+    .test('a table with each of a few choices', could_be_nil("Size := one_of('a', 'b')", "All := Map.new([['a', 1], ['b', 2]])", "Some := Map.new([['a', 1]])", "f := \{ s : Size -> Integer | All.at(s) + 1 }", "g := \{ s : Size -> Integer | Some.at(s) + 1 }", "f('a')", "g('a')"), ['5: Some.at(s) could be Nil'])
+    .test('a choice that a function gives', could_be_nil("Size := one_of('a', 'b')", "All := Map.new([['a', 1], ['b', 2]])", "size_of := \{ n : Integer -> Size | n > 1 ? 'a' ! 'b' }", "print(All.at(size_of(1)) + 1)"), [])
+
+    # Variables and fields
+    .test('throw if there\'s nothing', could_be_nil("x := [1, 2].filter \{ x | x > 1 } .at(0) ?? throw('none')", "print(x + 1)"), [])
+    .test('filled in if there\'s nothing', could_be_nil("x := [1, 2].filter \{ x | x > 1 } .at(0)", "if(x.nil?) \{ x = 3 }", "print(x + 1)"), [])
+    .test('looking only once with ??', could_be_nil("f := \{ x : Integer? | y := x ?? 2; print(x + y) }", "f(1)"), ['1: x could be Nil'])
+    .test('a variable that\'s Nil the next time around', could_be_nil("x : String? = 'a'", "if(!x.nil?) \{ 3.times \{ | print(x.upper); x = Nil } }"), ['2: x could be Nil'])
+    .test('a variable that\'s Nil the next time in while', could_be_nil("x : String? = 'a'", "if(!x.nil?) \{ while(True) \{ print(x.upper); x = Nil } }"), ['2: x could be Nil'])
+    .test('a variable that a function sets to Nil', could_be_nil("x : String? = 'a'", "go := \{ | x = Nil }", "if(!x.nil?) \{ go(); print(x.upper) }"), ['3: x could be Nil'])
+    .test('a condition that only has it in it', could_be_nil("fine? := \{ s : String?, n : Integer -> Boolean | n > 1 }", "f := \{ x : String? | if(fine?(x, 1)) \{ print(x.upper) } }", "f('a')"), ['2: x could be Nil'])
+    .test('a field', could_be_nil("T := type \{ a : Integer? }", "t := T \{ }", "print(t.a + 1)", "if(!t.a.nil?) \{ print(t.a + 2); t.a = Nil; print(t.a + 3) }"), ['3: t.a could be Nil', '4: t.a could be Nil'])
+    .test('what a function gives', could_be_nil("f := \{ n : Integer -> Integer? | n > 1 ? n ! Nil }", "g := \{ n : Integer | if(n > 1) \{ n } }", "print(f(1) + 1)", "print(g(1) + 1)"), ['3: f(1) could be Nil', '4: g(1) could be Nil'])
+    .test('digits', could_be_nil("n := '12'", "print(n.to_integer + 1)"), ['2: n.to_integer could be Nil'])
+    .test('one of two', could_be_nil("print((3 > 2 ? [1].at(5) ! 2) + 1)"), ['1: What this gives could be Nil'])
+
+    # Lists with Nil in them
+    .test('from a block that may give nothing', could_be_nil("t := ['1'].map \{ s | s.to_integer }", "print(t.sum)", "print(t.sort)", "f := \{ l : List(Integer) | l.size }", "f(t)"), ['2: There could be Nil in t', '3: There could be Nil in t', '5: There could be Nil in t'])
+    .test('from one that always gives something', could_be_nil("print(['1'].map \{ s | s.to_integer ?? 0 } .sum)"), [])
+    .test('one that says so', could_be_nil("l : List(Integer?) = [Nil]", "if(l.size > 0) \{ print(l.at(0) + 1) }", "l.each \{ x | print(x + 1) }", "l.each \{ x | if(!x.nil?) \{ print(x + 1) } }"), ['2: l.at(0) could be Nil', '3: x could be Nil'])
+    .test('a map that says so', could_be_nil("m : Map(String, Integer?) = Map.new", "m.set!('a', Nil)", "if(m.contains?('a')) \{ print(m.at('a') + 1) }"), ["3: m.at('a') could be Nil"])
+    .test('a list that gets something that may be Nil', could_be_nil("l : List(Integer?) = []", "l.push!('1'.to_integer)", "t : List(Integer) = []", "t.push!('1'.to_integer)"), ["4: '1'.to_integer could be Nil"])
+    .test('a list that gets it without saying so', could_be_nil("l := []", "l.push!('1'.to_integer)", "l.each \{ n | print(n + 1) }"), ['3: n could be Nil'])
 
     # A method that changes its own object needs a !, also if it takes a way around
     changes := { body, strict? |

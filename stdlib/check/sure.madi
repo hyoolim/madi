@@ -1,0 +1,449 @@
+# Why something can't be Nil although what gives it could, such as at(0) of a list
+# after its size was checked. Only --strict needs that, since it refuses the rest.
+#
+# What a condition found out is in program.checked with the values that were looked
+# at, as items.size>=#1. So it's gone as soon as something changes the list.
+needs(List, Map)
+
+# These can leave less in a list or map than before
+shrinking := set_of(words_in('clear! take! drop! rest! slice! remove! pop! shift! filter! reject! unique!'))
+
+# These leave everything in there, but not where it was
+moving := set_of(words_in('push! unshift! insert! add! add_all! set! update! sort! sort_by! reverse! shuffle! swap! fill! map! ++= += -= *='))
+
+# These give as many as there are
+as_many := set_of(words_in('sort sort_by map reverse to_list keys values clone'))
+at_least_one := set_of(words_in('unique group_by'))
+same_order := set_of(words_in('sort sort_by reverse to_list filter reject unique take drop slice'))
+sizes := set_of(['>', '<', '>=', '<=', '==', '!='])
+
+# m(k) is short for m.at(k), and one of them says the same about the other
+same_texts := { c |
+    text := source_of(c)
+    if(text.nil?) { return([]) }
+    args := c.args ?? []
+    if(args.size != 1) { return([text]) }
+    key := source_of(args.at(0))
+    if(c.kind == 'dot' && c.name == 'at') { return(c.on.args.nil? ? [text, "{source_of(c.on)}({key})"] ! [text]) }
+    [text, "{text.take(text.size - key.size - 2)}.at({key})"]
+}
+at_least := { text, count | "{text}.size>=#{count}" }
+
+# Whether something can't be Nil here, although its type says that it can
+sure? := { c, place |
+    if(surely_checked?(c)) { return(True) }
+    at := c._retrieve('sure_in')
+    if(!at.nil?) { if(at.at(0) == program.round) { return(at.at(1)) } }
+    if(!strict? || c.kind != 'dot' && c.args.nil?) { return(False) }
+    args := c.args ?? []
+    if(program.added.contains?(c.name)) { return(False) }
+    if(c.kind == 'dot' && c.name != 'at') {
+        if(args.size == 0 && has(gives_item, c.name) || args.size == 1 && has(picks_item, c.name) && c.name.ends_with?('_by')) { return(no_nil_in?(c.on, place) && least(c.on, place, 0) > 0) }
+        return(False)
+    }
+    if(args.size != 1) { return(False) }
+    on := c.kind == 'dot' ? c.on ! { Callee { kind = c.kind; name = c.name; line = c.line } }
+    no_nil_in?(on, place) && (in_range?(args.at(0), on, place) || key_of?(args.at(0), on, place) || in_table?(args.at(0), on, place))
+}
+
+# Whether there's no Nil among what's in a list, map or text
+no_nil_in? := { c, place |
+    type := type_of(c, place)
+    if(type.nil? || type.loose? || type.kind != 'a') { return(False) }
+    if(type.of.same_object?(String)) { return(True) }
+    holds?(type) && !type.item.nil? && !type.item.loose? && !(type.item.kind == 'a' && type.item.of.nil?)
+}
+in_range? := { c, on, place |
+    type := type_of(on, place)
+    if(type.of.same_object?(Map)) { return(False) }
+
+    # teas.at(teas.size - 1)
+    if(c.kind == 'dot' && c.name == '-' && count_of(c.args) == 1 && c.on.kind == 'dot' && c.on.name == 'size' && c.on.args.nil?) {
+        text := source_of(on)
+        back := literal(c.args.at(0))
+        if(text.nil? || back.nil? || source_of(c.on.on) != text) { return(False) }
+        return(back.at(0).is?(Integer) && back.at(0) > 0 && least(on, place, 0) >= back.at(0))
+    }
+    negative? := c.kind == 'dot' && c.name == '-' && (c.args ?? []).size == 0
+    at := literal(negative? ? c.on ! c)
+    if(at.nil?) { return(False) }
+    if(!at.at(0).is?(Integer)) { return(False) }
+    at = negative? ? { -at.at(0) } ! { at.at(0) }
+    least(on, place, 0) >= (at < 0 ? { -at } ! { at + 1 })
+}
+
+# How many there surely are
+least := { c, place, steps |
+    if(steps > 8) { return(0) }
+    text := source_of(c)
+    if(!text.nil?) {
+        start := text ++ '.size>=#'
+        found := program.checked.filter { t | t.starts_with?(start) } .map { t | Integer.read(t.drop(start.size)) }
+        if(found.size > 0) { return(found.max) }
+    }
+    least_in(c, place, steps) { on | least(on, place, steps + 1) }
+}
+
+# The same only from how it's made, which is true at any time
+least_made := { c, place, steps | steps > 8 ? 0 ! { least_in(c, place, steps) { on | least_made(on, place, steps + 1) } } }
+least_in := { c, place, steps, next |
+    if(c.kind == 'list') { return(c.args.count { v | !spread?(v) }) }
+    if(c.kind == 'text') { return(c.value.size) }
+    if(c.kind == 'dot' && !program.added.contains?(c.name)) {
+        type := type_of(c.on, place)
+        if(type.nil?) { return(0) }
+        if(type.kind != 'a' || type.of.nil?) { return(0) }
+        if(c.name == 'split' && type.of.same_object?(String) && count_of(c.args) == 1) { return(1) }
+        if(!holds?(type)) { return(0) }
+        count := count_of(c.args)
+        if(count.nil?) { return(0) }
+        block? := count == 1 && c.args.at(0).kind == 'function'
+        if(count == 0 || block?) {
+            if(has(as_many, c.name)) { return(next(c.on)) }
+            if(has(at_least_one, c.name)) { return(next(c.on).min(1)) }
+        }
+        if(c.name == '++' && count == 1) { return(next(c.on) + next(c.args.at(0))) }
+    }
+    d := variable(c, place)
+    if(d.nil?) { return(0) }
+    same_all_along?(d) && !shrinks?(d, []) ? { least_made(d.values.at(0).at(0), d.values.at(0).at(1), steps + 1) } ! 0
+}
+
+# Whether a variable has the same list or map all the time
+same_all_along? := { d | !d.param? && d.values.size == 1 && !d.dirty? && !d.changed? && d.live.nil? && d.from.nil? }
+
+# Whether something may take anything out of it
+shrinks? := { d, seen |
+    if(d.lost? || d.shrinks? || d.goes_out? && d.kept? || !d.live.nil? || changed_outside?(d) || d.place.open? || d.place.shared?) { return(True) }
+    if(seen.any? { s | s.same_object?(d) }) { return(False) }
+    seen.push!(d)
+    d.goes_to.any? { other | shrinks?(other, seen) }
+}
+
+# Whether it's a key of that map, as in stock.keys.each { k | stock.at(k) }, or a place
+# in that list, as in teas.each { i, t | teas.at(i) }
+key_of? := { c, on, place |
+    if(c.kind != 'bare' || !c.args.nil?) { return(False) }
+    f := find(place, c.name)
+    if(f.kind != 'def' || !f.sure?) { return(False) }
+    d := f.def
+    where := d.from ?? d.typed_from
+    if(!d.param? || d.changed? || where.nil?) { return(False) }
+    [from, from_place, name, i, count] := where
+    text := source_of(on)
+    if(text.nil?) { return(False) }
+    same? := { one | source_of(one) == text && same_variable?(one, from_place, on, place) }
+    if(changes_in(d.place.code).any? { [t, _] | about?(text, t) }) { return(False) }
+    map? := type_of(on, place).of.same_object?(Map)
+    if(name == 'times' && count == 1) { return(!map? && from.kind == 'dot' && from.name == 'size' && from.args.nil? && same?(from.on)) }
+    while(from.kind == 'dot' && has(same_order, from.name) && !program.added.contains?(from.name)) { from = from.on }
+    if(count == 2 && i == 0 && !has(two_items, name)) {
+        if(from.kind == 'dot' && !map?) { return(False) }
+        return(same?(from) && (map? ? ['each', 'map', 'filter', 'reject'].contains?(name) ! name == 'each'))
+    }
+    if(!map? || !(has(only_one, name) && count == 1 || has(two_items, name) || name == 'each')) { return(False) }
+
+    # The keys can have a name of their own
+    named := variable(from, from_place)
+    if(!named.nil?) {
+        m := variable(on, place)
+        if(!same_all_along?(named) || shrinks?(named, []) && named.puts.size > 0 || named.puts.size > 0 || m.nil?) { return(False) }
+        if(shrinks?(m, []) || m.changed?) { return(False) }
+        from = named.values.at(0).at(0)
+        from_place = named.values.at(0).at(1)
+        while(from.kind == 'dot' && has(same_order, from.name) && !program.added.contains?(from.name)) { from = from.on }
+    }
+    from.kind == 'dot' && from.name == 'keys' && count_of(from.args) == 0 && same?(from.on)
+}
+same_variable? := { one, one_place, two, two_place |
+    if(one.kind == 'dot' && two.kind == 'dot') { return(same_variable?(one.on, one_place, two.on, two_place)) }
+    if(one.kind != 'bare' || two.kind != 'bare') { return(one.kind == two.kind) }
+    a := find(one_place, one.name).def
+    b := find(two_place, two.name).def
+    !a.nil? && !b.nil? && a.same_object?(b)
+}
+
+# Whether the map has something for each value that the key can have, as in
+# Map.new([['small', 1], ['large', 2]]).at(size)
+in_table? := { c, on, place |
+    d := variable(on, place)
+    table := d.nil? ? on ! { same_all_along?(d) && !shrinks?(d, []) ? { d.values.at(0).at(0) } ! Nil }
+    if(table.nil?) { return(False) }
+    if(!(table.kind == 'dot' && table.name == 'new' && count_of(table.args) == 1)) { return(False) }
+    if(!(table.on.kind == 'bare' && table.on.name == 'Map') || table.args.at(0).kind != 'list') { return(False) }
+    keys := []
+    table.args.at(0).args.each { pair |
+        key := pair.kind == 'list' && pair.args.size == 2 ? { literal(pair.args.at(0)) } ! Nil
+        if(!key.nil?) { keys.push!(key.at(0)) }
+    }
+    given := literal(c)
+    if(!given.nil?) { return(keys.contains?(given.at(0))) }
+    needed := choices_of(c, place, 0)
+    needed.size > 0 && needed.all? { o | v := literal(o); !v.nil? && keys.contains?(v.at(0)) }
+}
+choices_of := { c, place, steps |
+    found := options_of(c, place)
+    if(found.size > 0 || steps > 5) { return(found) }
+    if(c.kind == 'self' && c.args.nil?) {
+        on := self_in(place)
+        field := on.nil? ? Nil ! { on.of.fields.at(c.name) }
+        if(field.nil?) { return([]) }
+        return(field.type.nil? ? [] ! { within(on.of) { options_in(field.type, field._retrieve('place') ?? on.of.place) } })
+    }
+    if(c.kind == 'dot' && c.args.nil?) {
+        on := type_of(c.on, place)
+        if(on.nil? || program.slots.contains?(c.name)) { return([]) }
+        field := on.kind == 'record' && !on.loose? ? { on.of.fields.at(c.name) } ! Nil
+        return(field.nil? || field.maybe? || field.type.nil? ? [] ! { within(on.of) { options_in(field.type, field._retrieve('place') ?? on.of.place) } })
+    }
+    if(c.kind != 'bare') { return([]) }
+    f := find(place, c.name)
+    if(f.kind != 'def' || !f.sure?) { return([]) }
+    d := f.def
+    if(c.args.nil? && d.type.nil? && same_all_along?(d) && d.values.at(0).at(0).kind != 'function') {
+        return(choices_of(d.values.at(0).at(0), d.values.at(0).at(1), steps + 1))
+    }
+
+    # What a function gives
+    if(d.values.size != 1 || d.dirty? || d.changed? || !d.live.nil?) { return([]) }
+    code := d.values.at(0).at(0)
+    code.kind != 'function' || code.gives.nil? ? [] ! { options_in(code.gives, code.place.parent) }
+}
+
+# What the answer of a condition says, where learn in nil.madi only guesses
+learn_exactly := { c, place, answer |
+    if(c.kind != 'dot') { return([]) }
+    args := c.args ?? []
+    name := c.name
+    if(name == 'nil?' && args.size == 0) { return(answer ? [] ! { same_texts(c.on) }) }
+    if(args.size != 1) { return([]) }
+    other := args.at(0)
+    if(name == 'is?') { return(answer ? { same_texts(c.on) ++ kinds_in(c, place) } ! []) }
+    if(answer && (name == 'any?' || name == 'contains?')) {
+        type := type_of(c.on, place)
+        text := source_of(c.on)
+        if(type.nil? || text.nil?) { return([]) }
+        if(!holds?(type)) { return([]) }
+        if(type.of.same_object?(List) || name == 'any?') { return([at_least(text, 1)]) }
+        key := source_of(other)
+        return(key.nil? || !no_nil_in?(c.on, place) ? [] ! { same_texts(Callee { kind = 'dot'; name = 'at'; on = c.on; args = [other]; line = c.line }) })
+    }
+    if(!has(sizes, name) && name != 'same_object?') { return([]) }
+    if(answer && name == '<' && counts_up?(c.on, place)) { return(place_in(c.on, other, place)) }
+    if(answer && name == '>' && counts_up?(other, place)) { return(place_in(other, c.on, place)) }
+    found := learn_size(c.on, name, other, place, answer) ++ learn_size(other, flipped.at(name) ?? name, c.on, place, answer)
+    if(name == '==' || name == '!=' || name == 'same_object?') {
+        same? := answer == (name != '!=')
+        [[c.on, other], [other, c.on]].each { [one, two] |
+            nil? := two.kind == 'bare' && two.name == 'Nil'
+            if(same? ? { !nil? && never_nil?(two, place) } ! nil?) { found = found ++ same_texts(one) }
+        }
+    }
+    found
+}
+# The i in while(i < teas.size) { ... }, which starts at 0 or more and only goes up
+counts_up? := { c, place |
+    d := variable(c, place)
+    if(d.nil? || c.kind != 'bare') { return(False) }
+    up? := { v | at := literal(v); at.nil? ? False ! { at.at(0).is?(Integer) && at.at(0) >= 0 } }
+    !d.param? && !d.dirty? && d.live.nil? && d.values.size > 0 && d.values.all? { v | up?(v.at(0)) } && d.steps.all? { s | s.at(0) == '+=' && up?(s.at(1)) }
+}
+place_in := { c, size, place |
+    if(size.kind != 'dot' || size.name != 'size' || !size.args.nil? || source_of(size.on).nil? || !no_nil_in?(size.on, place)) { return([]) }
+    same_texts(Callee { kind = 'dot'; name = 'at'; on = size.on; args = [c]; line = c.line })
+}
+flipped := Map.new([['<', '>'], ['>', '<'], ['<=', '>='], ['>=', '<=']])
+never_nil? := { c, place |
+    value := literal(c)
+    if(!value.nil?) { return(!value.at(0).nil?) }
+    type := type_of(c, place)
+    if(type.nil?) { return(False) }
+    !(type.kind == 'a' && type.of.nil?) && (!type.loose? || sure?(c, place))
+}
+
+# Also for name != '' and list != []
+learn_size := { c, name, other, place, answer |
+    empty? := other.kind == 'text' && other.value.size == 0 || other.kind == 'list' && other.args.size == 0
+    if(empty? && (name == '==' || name == '!=')) {
+        text := source_of(c)
+        return(text.nil? || answer == (name == '==') || !whole_type?(c, place) ? [] ! [at_least(text, 1)])
+    }
+    if(c.kind != 'dot' || c.name != 'size' || !c.args.nil?) { return([]) }
+    text := source_of(c.on)
+    number := literal(other)
+    if(text.nil? || number.nil?) { return([]) }
+    n := number.at(0)
+    if(!n.is?(Integer)) { return([]) }
+    count := if(answer) {
+        if(name == '>') { n + 1 } else if(name == '>=' || name == '==') { n } else if(name == '!=' && n == 0) { 1 } else { 0 }
+    } else {
+        if(name == '<') { n } else if(name == '<=') { n + 1 } else if(name == '!=') { n } else if(name == '==' && n == 0) { 1 } else { 0 }
+    }
+    count > 0 ? [at_least(text, count)] ! []
+}
+whole_type? := { c, place | type := type_of(c, place); !type.nil? && !type.loose? && type.kind == 'a' && !type.of.nil? }
+
+# What some code sets or takes something out of, as texts, and whether it's another one then
+changes_in := { c |
+    if(!c._retrieve('changes').nil?) { return(c.changes) }
+    found := []
+    args := c.args ?? []
+    if(c.kind == 'function') {
+        c.body.each { v | found = found ++ changes_in(v) }
+    } else {
+        if((c.name == '=' || c.name == ':=') && args.size > 1 && c.kind != 'dot') {
+            if(args.at(0).kind == 'text' && c.name == '=') { found.push!([(c.kind == 'self' ? '.' ! '') ++ args.at(0).value, True]) }
+        } else if(c.kind == 'self') {
+            if(name?(c.name) && changes_it?(c.name)) { found.push!(['', False]) }
+        } else if(c.kind == 'dot') {
+            text := source_of(c.on)
+            if(!text.nil?) {
+                if(c.name == '=' && args.size > 1) { if(args.at(0).kind == 'text') { found.push!(["{text}.{args.at(0).value}", True]) } } else if(changes_it?(c.name)) { found.push!([text, False]) }
+            }
+        }
+        if(!c.on.nil?) { found = found ++ changes_in(c.on) }
+        args.each { v | found = found ++ changes_in(v) }
+    }
+    c.changes := found
+    found
+}
+changes_it? := { name | name.at(-1) == '!' && name != '!' || has(moving, name) }
+forget_changes := { c, place |
+    if(program.checked.size == 0) { return(Nil) }
+    forget_all(changes_in(c))
+    calls_in(c, place).each { [c, place] | d := named(c, place); if(!d.nil?) { forget_called(d) } }
+}
+forget_all := { list | list.each { [text, other?] | if(text == '') { forget_own() } else if(other?) { forget_value(text) } else { forget_inside(text, 'clear!') } } }
+
+# The list is still the same one, but with something else in it
+forget_inside := { text, name |
+    forget_in(text, name)
+    (program.same_lists.at(text) ?? []).each { other | forget_in(other, name) }
+}
+
+# After other := items, taking something out of one takes it out of both
+note_same := { text, value, place |
+    other := literal(value).nil? ? { source_of(value) }
+    if(other.nil? || other == text) { return(Nil) }
+    type := type_of(value, place)
+    if(type.nil? ? False ! { type.kind == 'a' && !holds?(type) && type.item.nil? }) { return(Nil) }
+    [[text, other], [other, text]].each { [a, b] |
+        if(!program.same_lists.contains?(a)) { program.same_lists.set!(a, []) }
+        if(!program.same_lists.at(a).contains?(b)) { program.same_lists.at(a).push!(b) }
+    }
+}
+forget_in := { text, name |
+    moved? := has(moving, name)
+    program.checked = program.checked.reject { t | t != text && about?(t, text) && !(moved? && t.starts_with?(text ++ '.size>=#')) }
+}
+
+# After something such as items.push!(x)
+note_changed := { c, place |
+    if(!strict_now?() || !changes_it?(c.name) || program.checked.size == 0 && c.name != 'set!' && c.name != 'push!') { return(Nil) }
+    text := source_of(c.on)
+    if(text.nil?) { return(Nil) }
+    args := c.args ?? []
+    type := type_of(c.on, place)
+    holds? := type.nil? ? False ! { holds?(type) }
+
+    # Another key doesn't change what's known about the others
+    if(!(holds? && c.name == 'set!')) { forget_inside(text, holds? ? c.name ! 'clear!') }
+    if(!holds? || args.size == 0 || has_spread?(args)) { return(Nil) }
+    if(c.name == 'set!' && args.size == 2) {
+        at := same_texts(Callee { kind = 'dot'; name = 'at'; on = c.on; args = [args.at(0)]; line = c.line })
+        at.each(@forget_value)
+        if(at.size > 0 && never_nil?(args.at(1), place)) { program.checked = adding(program.checked, at) }
+    }
+    if(c.name == 'push!' || c.name == 'unshift!') { program.checked = adding(program.checked, [at_least(text, 1)]) }
+}
+
+# Each code is only in one place, so what was sure there is so each time. Types use
+# that from the next round on, such as those of what the code puts in a list
+note_sure := { c, place |
+    type := type_of(c, place)
+    if(type.nil?) { return(Nil) }
+    if(!type.loose?) { return(Nil) }
+    before := c._retrieve('sure_in')
+    if(before.nil?) { c.sure_in := [0, False] }
+    again? := c.sure_in.at(0) == program.round
+    if(again? && !c.sure_in.at(1)) { return(Nil) }
+    c.sure_in = [0, False]
+    now? := sure?(c, place)
+    c.sure_in = [program.round, now?]
+    if(now?) { program.more_sure? = True }
+}
+known_sure? := { c | at := c._retrieve('sure_in'); at.nil? ? False ! { at.at(1) } }
+
+# After looking at some code, which is when it runs
+after_look := { c, place |
+    if(!strict_now?()) { return(Nil) }
+    note_sure(c, place)
+    if(c.kind == 'dot') { note_changed(c, place) }
+    if(program.checked.size == 0) { return(Nil) }
+    if(c.kind == 'self' && name?(c.name) && changes_it?(c.name)) { forget_own() }
+
+    # What's given to a function can be changed there
+    if(has_spread?(c.args ?? [])) { return(Nil) }
+    d := c.kind == 'bare' ? { named(c, place) } ! { in_module?(c, place) ? { type_of(c.on, place).of.defs.at(c.name) } ! Nil }
+    if(!d.nil?) { forget_called(d) }
+    (c.args ?? []).each { i, v |
+        text := v.kind == 'function' || !literal(v).nil? ? Nil ! { source_of(v) }
+        if(!text.nil?) {
+            codes := d.nil? ? { c.kind == 'bare' ? [] ! { program.method_code.at(c.name) ?? [] } } ! { d.values.map { v | v.at(0) } }
+            if(codes.any? { code | shrinks_argument?(code, i) }) { forget_inside(text, 'clear!') }
+        }
+    }
+}
+forget_own := { | program.checked = program.checked.reject { t | t.starts_with?('.') || t.contains?('(.') } }
+shrinks_argument? := { code, i |
+    if(code.kind != 'function') { return(False) }
+    if(i >= code.takes.size) { return(False) }
+    name := code.takes.at(i).name
+    name.nil? ? False ! { shrinks?(code.place.defs.at(name), []) && !code.place.defs.at(name).lost? }
+}
+
+# What a function sets or takes something out of, also by calling others
+forget_called := { d |
+    if(d.all_changes.nil?) {
+        found := []
+        seen := []
+        add := { d |
+            if(seen.any? { s | s.same_object?(d) }) { return(Nil) }
+            seen.push!(d)
+            d.values.each { v |
+                code := v.at(0)
+                if(code.kind == 'function') {
+                    found = found ++ changes_in(code)
+                    calls_in(code, code.place).each { [c, place] | other := named(c, place); if(!other.nil?) { add(other) } }
+                }
+            }
+        }
+        add(d)
+        d.all_changes = Map.new
+        found.unique.each { change |
+            root := parts_in(change.at(0)).at(0) ?? ''
+            if(!d.all_changes.contains?(root)) { d.all_changes.set!(root, []) }
+            d.all_changes.at(root).push!(change)
+        }
+    }
+    if(d.all_changes.size == 0 || program.checked.size == 0) { return(Nil) }
+    if(d.all_changes.contains?('')) { forget_own() }
+
+    # Mostly there's a lot that it changes, and little that's known
+    program.checked.map { t | parts_in(t) } .flatten(1).unique.each { name | if(d.all_changes.contains?(name)) { forget_all(d.all_changes.at(name)) } }
+}
+parts_in := { text | text.replace('(', '.').replace(')', '.').replace(', ', '.').split('.').reject('') }
+calls_in := { code, place |
+    if(!code._retrieve('calls_in').nil?) { return(code.calls_in) }
+    found := []
+    look := { c, place |
+        if(c.kind == 'function') { c.body.each { v | look(v, c.place) } } else {
+            if(c.kind == 'bare') { if(find(place, c.name).kind == 'def') { found.push!([c, place]) } }
+            if(!c.on.nil?) { look(c.on, place) }
+            (c.args ?? []).each { v | look(v, place) }
+        }
+    }
+    look(code, place)
+    code.calls_in := found
+    found
+}

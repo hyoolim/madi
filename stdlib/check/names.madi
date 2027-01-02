@@ -625,6 +625,10 @@ define := { c, name, place |
         add_slot_value(name, value, place)
         add_quiet_method(name, value)
         program.methods.push!([name, place, c.line, args.size == 3 || (c.name == ':') ? { args.at(1) } ! Nil, program.file])
+        if(!value.nil? && value.kind == 'function') {
+            if(!program.method_code.contains?(name)) { program.method_code.set!(name, []) }
+            program.method_code.at(name).push!(value)
+        }
         if(c.kind == 'dot') {
             if(c.on.kind == 'bare') {
                 if(c.on.name == 'Global' || (c.on.name == 'Core')) {

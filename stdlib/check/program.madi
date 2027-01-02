@@ -51,6 +51,9 @@ Program := type {
     slot_values := Map.new
     methods := []
 
+    # The functions of methods by name
+    method_code := Map.new
+
     # Methods whose names promise that they don't change their object
     quiet_methods := []
 
@@ -149,6 +152,14 @@ Program := type {
 
     # The types in value.is?(Map), which checked has as value.is?#0
     kinds := []
+
+    # Whether it's clear now that something isn't Nil, which wasn't in the round before.
+    # And what each variable with a list is, to find out again what's in there
+    more_sure? := False
+
+    # Other names for the same list, by name
+    same_lists := Map.new
+    followed := []
 
     # What the last block knew when it ended
     at_end : Object?

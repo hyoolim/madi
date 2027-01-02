@@ -20,7 +20,13 @@ source_of := { c |
     if(args.any? { t | t.nil? }) { return(Nil) }
     on ++ (c.kind == 'bare' ? '' ! '.') ++ c.name ++ (args.size == 0 ? '' ! { '(' ++ args.join(', ') ++ ')' })
 }
-name_of_value := { c | source_of(c) ?? ((c.name ?? 'it') ++ '(...)') }
+name_of_value := { c |
+    if(c.kind == 'dot' && !c.args.nil? && name?(c.name)) {
+        on := source_of(c.on)
+        if(!on.nil?) { return(source_of(c) ?? "{on}.{c.name}(...)") }
+    }
+    source_of(c) ?? ((c.name ?? 'it') ++ '(...)')
+}
 remember := { c |
     text := source_of(c)
     if(!text.nil?) { program.checked = adding(program.checked, [text]) }
@@ -44,19 +50,18 @@ adding := { list, more |
 # that has to be known. Otherwise it only counts if it surely can
 set_value := { on, name, value, place, declared? |
     if(on.nil? || program.checked.size == 0 && !nil_name?(name)) { return(Nil) }
+    if(strict?) { note_same(on ++ name, value, place) }
     nil? := !nil_name?(name)
     if(!nil?) {
         type := type_of(value, place)
-        nil? = type.nil? || type.loose? ? { (declared? || strict?) && !surely_checked?(value) || can_be_nil?(value, place) } ! { type.kind == 'a' && type.of.nil? }
+        nil? = type.nil? || type.loose? ? { (declared? || strict?) && !(strict? ? sure?(value, place) ! surely_checked?(value)) || can_be_nil?(value, place) } ! { type.kind == 'a' && type.of.nil? }
     }
+    count := strict? && !nil? ? { least(value, place, 0) } ! 0
     forget_value(on ++ name)
-
-    # One that surely isn't Nil needs no note. Without --strict, only names that
-    # can be Nil get here
-    only_strict? := strict? && !has(program.nil_names, name) ? { type := type_of(value, place); !type.nil? && !type.loose? } ! False
+    if(count > 0) { program.checked = adding(program.checked, [at_least(on ++ name, count)]) }
 
     # A function isn't Nil, but what it gives can be, which has the same name
-    if(!nil? && !only_strict? && value.kind != 'function') { program.checked = adding(program.checked, [on ++ name]) }
+    if(!nil? && value.kind != 'function') { program.checked = adding(program.checked, [on ++ name]) }
 }
 surely_checked? := { c |
     text := source_of(c)
@@ -67,7 +72,7 @@ surely_checked? := { c |
 can_be_nil? := { c, place |
     if(!program.has_maybes? || !has(with_names, c.kind)) { return(False) }
     if(!nil_name?(c.name)) { return(False) }
-    declared_nil?(c, place, 0) && !surely_checked?(c)
+    declared_nil?(c, place, 0) && !(strict? ? sure?(c, place) ! surely_checked?(c))
 }
 nil_type? := { code, place |
     if(code.nil?) { return(False) }
@@ -115,6 +120,9 @@ entering := { c, later? |
             program.checked = program.checked.reject { t | defs.contains?(root_of(t)) || t.contains?('(') && defs.keys.any? { name | about?(t, name) } }
         }
         if(later? || !c._retrieve('called').nil?) {
+
+            # Until then, something else may have changed what's in there
+            if(strict?) { program.checked = program.checked.filter { t | root_of(t) == t } }
             program.checked = program.checked.reject { t |
                 root := root_of(t)
                 f := if(root != '') { find(c.place, root) }
@@ -148,6 +156,7 @@ learn := { c, place, answer |
             second := learn(c.on, place, !answer) ++ learn(args.at(0), place, answer)
             return(first.filter { t | second.contains?(t) })
         }
+        if(strict?) { return(learn_exactly(c, place, answer)) }
         if(name == 'nil?' && args.size == 0) { return(answer ? [] ! { texts_in([c.on]) }) }
         if(args.size == 1 && (name == '==' || name == '!=' || name == 'same_object?')) {
             same? := answer == (name != '!=')
@@ -158,7 +167,7 @@ learn := { c, place, answer |
     }
 
     # Something else that may have looked
-    texts_in([c])
+    strict? ? [] ! texts_in([c])
 }
 texts_in := { list |
     found := []
@@ -196,12 +205,13 @@ sides_checked := { c, place |
         if(name == '?' && args.size == 2) { return([[yes(), no()], Nil, 0]) }
         if(name == '?' || name == '&&') { return([[yes()], no(), 0]) }
         if(name == '||') { return([[no()], yes(), 0]) }
-        if(name == '??') { return([[program.checked], adding(program.checked, texts_in([c.on])), 0]) }
+        if(name == '??') { return([[program.checked], adding(program.checked, strict? ? same_texts(c.on) ! texts_in([c.on])), 0]) }
         return(Nil)
     }
     if(c.kind != 'bare' || args.size < 2) { return(Nil) }
     if(!(name == 'if' || name == 'while')) { return(Nil) }
     if(find(place, name).kind != 'live') { return(Nil) }
+    if(strict? && name == 'while') { forget_changes(c, place) }
     yes := adding(program.checked, learn(args.at(0), place, True))
     no := adding(program.checked, learn(args.at(0), place, False))
 

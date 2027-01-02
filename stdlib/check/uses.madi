@@ -16,10 +16,10 @@ fresh := { block |
 look_all := { list, place, at | list.each { c | look(c, place, at) } }
 look := { c, place, at |
     kind := c.kind
-    if(kind == 'bare') { look_bare(c, place, at); return(Nil) }
-    if(kind == 'dot') { look_dot(c, place, at); return(Nil) }
+    if(kind == 'bare') { look_bare(c, place, at); if(strict?) { after_look(c, place) }; return(Nil) }
+    if(kind == 'dot') { look_dot(c, place, at); if(strict?) { after_look(c, place) }; return(Nil) }
     if(has(plain_kinds, kind)) { return(Nil) }
-    if(kind == 'self') { look_self(c, place, at); return(Nil) }
+    if(kind == 'self') { look_self(c, place, at); if(strict?) { after_look(c, place) }; return(Nil) }
     if(kind == 'get') { look_name(c, place, at); return(Nil) }
     if(kind == 'slot') { look_slot(c, place, at); return(Nil) }
     if(kind == 'function') { look_function(c, lost(at)); return(Nil) }
@@ -687,7 +687,7 @@ check_private := { shape, name, place, line |
 
 # Those of Madi are only for the library, and for a program that tests it with Mirror.look_inside
 private_to_madi? := { c, name |
-    name.at(0) == '_' && !c.on.nil? && !program.looks_inside? && !program.slots.contains?(name) && somewhere?(name)
+    name.at(0) == '_' && name != '_maybe' && !c.on.nil? && !program.looks_inside? && !program.slots.contains?(name) && somewhere?(name)
 }
 inside_names := Map.new([['_CLASS', 'type_name'], ['_id', 'id'], ['_retrieve', 'get(name)'], ['_slots', 'names']])
 home_of := { shape, name |

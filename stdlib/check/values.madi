@@ -16,6 +16,7 @@ type_of := { c, place |
     if(c.known.at(1) == now && c.known.at(2).same_object?(place)) { return(c.known.at(0)) }
     found := kind == 'bare' ? { type_of_bare(c, place) } ! { kind == 'dot' ? { type_of_dot(c, place) } ! { type_of_self(c, place) } }
     if(nothing?(found) && !program.guessing?) { found = Nil }
+    if(strict? && !found.nil?) { if(found.loose? && known_sure?(c)) { found = surely(found) } }
     c.known = [found, now, place]
     found
 }
@@ -167,7 +168,7 @@ type_of_def := { d, c, args, place |
             if(d.values.all? { v | !v.at(0)._retrieve('named').nil? }) { return(known) }
             if(d.values.all? { v | function?(type_of(v.at(0), v.at(1))) }) { return(result_of(d.values, c, place)) }
         }
-        if(!bare_holder?(d.type)) { return(args.nil? ? known ! Nil) }
+        if(!bare_holder?(d.type)) { return(args.nil? ? known ! { holds?(known) ? value_in(known, args, place) ! Nil }) }
         known = with_keys(with_item(known, d.item), d.keys)
         return(args.nil? ? known ! { value_in(known, args, place) })
     }

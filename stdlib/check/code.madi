@@ -126,6 +126,10 @@ Def := type {
     goes_to := []
     lost? := False
 
+    # Whether something takes anything out of it. For a function, what it changes
+    shrinks? := False
+    all_changes : Map?
+
     # Whether a function gives it, and something that runs later uses it
     goes_out? := False
     kept? := False
@@ -134,6 +138,9 @@ Def := type {
     called_as := []
     owner : Object?
     from : Object?
+
+    # The same for one with a type
+    typed_from : Object?
 }
 Param := type {
     name : String?

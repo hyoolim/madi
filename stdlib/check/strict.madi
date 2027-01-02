@@ -6,10 +6,10 @@
 # the line where it would become clear, such as the argument that has no type.
 needs(STDERR)
 strict? := False
-Hole := type { file : String?; line : Integer; text : String; count := 0 }
+Hole := type { file : String?; line : Integer; text : String; count := 0; can_be_nil? := False }
 
-# What was found. Maybes are values that could be Nil, which is let through for now
-Doubts := type { holes := Map.new; uses := Map.new; maybes := Map.new }
+# What was found, and what each of it was found for
+Doubts := type { holes := Map.new; uses := Map.new }
 doubts := Nil
 
 # Runs a check, and returns its mistakes and the doubts
@@ -19,6 +19,12 @@ strictly := { check : Function |
     catch { e | strict? = False; throw(e) }
     mistakes := check()
     strict? = False
+
+    # Something declared with ? is a mistake already
+    doubts.holes.keys.each { key |
+        h := doubts.holes.at(key)
+        if(h.can_be_nil? && mistakes.any? { m | m.file == h.file && m.line == h.line && m.text.contains?("{h.text.before(' could be')} can be Nil") }) { doubts.holes.remove!(key) }
+    }
     [mistakes, doubts]
 }
 
@@ -36,14 +42,10 @@ show_hole := { h | "{h.file}:{h.line}: {h.text}{h.count > 1 ? ". That's for {h.c
 
 # For madi check --strict
 show_doubts := { found : Doubts, mistakes : Integer |
-    others := found.maybes.values
-    if(others.size > 0) {
-        print('This could still be Nil when it runs, which madi --strict lets through for now:')
-        in_order(others).each { h | print("    {h.file}:{h.line}: {h.text}") }
+    if(found.holes.size == 0) {
+        if(mistakes == 0) { print('Everything is clear, so madi --strict runs it') }
+        return(Nil)
     }
-    if(found.holes.size == 0 && mistakes > 0) { return(Nil) }
-    if(found.holes.size == 0) { print("Everything {others.size > 0 ? 'else ' ! ''}is clear, so madi --strict runs it"); return(Nil) }
-    if(others.size > 0) { print("This has to be clear before madi --strict runs it:") }
     in_order(found.holes.values).each { h | print(show_hole(h)) }
 }
 
@@ -76,6 +78,20 @@ hole := { file, line, text, at, from |
     if(!doubts.holes.contains?(key)) { doubts.holes.set!(key, Hole { file = file; line = line; text = text }) }
     used := "{key}|{program.file}|{at}|{from}"
     if(!doubts.uses.contains?(used)) { doubts.uses.set!(used, True); doubts.holes.at(key).count += 1 }
+}
+
+# The files where something could be Nil, which aren't clear for another reason then
+take_out_nil! := { earlier |
+    files := []
+    doubts.holes.keys.each { key |
+        h := doubts.holes.at(key)
+        if(h.can_be_nil? && !earlier.contains?(key)) {
+            doubts.holes.remove!(key)
+            files.push!(h.file)
+            doubts.uses.keys.each { used | if(used.starts_with?(key)) { doubts.uses.remove!(used) } }
+        }
+    }
+    files.unique
 }
 
 # What code gives has to be known
@@ -251,7 +267,7 @@ check_library_use := { c, on, name, place |
             is := what_is(v, place)
             if(literal(v).nil? && !(v.kind == 'bare' && has(leavers, v.name))) {
                 must_know(v, is, place, c.line)
-                note_maybe(v, is, place, c.line)
+                if(!kinds.any? { t | t.kind == 'maybe' }) { note_maybe(v, is, place, c.line) }
                 if(!is.nil? && !kinds.any? { t | surely_a?(is, t) }) { may_not_fit(v, is, kinds, place, c.line) }
             } else if(literal(v).nil?.not? && !kinds.any? { t | surely_a?(is, t) }) {
                 may_not_fit(v, is, kinds, place, c.line)
@@ -273,7 +289,7 @@ check_library_use := { c, on, name, place |
             if(is.kind == 'a') { the(is.of) } else if(is.kind == 'record') { Known { kind = 'type'; of = is.of } } else if(is.kind == 'some') { Known { kind = 'open'; of = is.of } }
         }
         kind := type_for(on.item)
-        if(!kind.nil? && !on.item.of.nil?) { want([kind], put) }
+        if(!kind.nil? && !on.item.of.nil?) { want([on.item.loose? ? { Known { kind = 'maybe'; of = kind } } ! kind], put) }
         if(name == 'set!' && !on.keys.nil? && !nothing?(on.keys)) {
             kind = type_for(on.keys)
             if(!kind.nil? && !on.keys.of.nil?) { want([kind], args.take(1)) }
@@ -296,6 +312,8 @@ check_order := { c, on, name, place |
     if(count_of(c.args) == 0 && (has(needs_order, name) || name == 'sum')) {
         if(on.item.nil?) {
             hole_in(c.on, place, c.line)
+        } else if(could_hold_nil?(on)) {
+            nil_hole("There could be Nil in {name_of_value(c.on)}", c.line, c.on)
         } else if(!nothing?(on.item)) {
             need := name == 'sum' ? '+' ! '<=>'
             item := on.item
@@ -306,14 +324,20 @@ check_order := { c, on, name, place |
         }
     }
 }
-note_doubt := { map, line, text |
-    key := "{program.file}|{line}|{text}"
-    if(!map.contains?(key)) { map.set!(key, Hole { file = program.file; line = line; text = text }) }
+
+nil_hole := { text, line, code |
+    hole(program.file, line, text, line, code._id)
+    doubts.holes.at("{program.file}|{line}|{text}").can_be_nil? = True
 }
+could_hold_nil? := { type | type.item.nil? ? False ! { type.item.loose? || type.item.kind == 'a' && type.item.of.nil? } }
 
 # What's used as if it can't be Nil
 note_maybe := { code, type, place, line |
-    if(strict_now?() && !type.nil? && type.loose? && !surely_checked?(code)) { note_doubt(doubts.maybes, line, "{name_of_value(code)} could be Nil") }
+    if(strict_now?() && !type.nil? && type.loose? && !sure?(code, place)) {
+        name := code.name.nil? || !name?(code.name) ? 'What this gives' ! name_of_value(code)
+        nil_hole("{name} could be Nil. Say what to do then, as in ?? throw('...')", line, code)
+        remember(code)
+    }
 }
 # Whether code always gives what's needed. In a list that's written there, it
 # goes for each item
@@ -338,7 +362,7 @@ surely_fits? := { value, place, want |
 surely_a? := { is, want |
     if(is.nil? || want.nil?) { return(False) }
     if(nothing?(is)) { return(True) }
-    if(want.kind == 'maybe') { return(surely_a?(is, want.of)) }
+    if(want.kind == 'maybe') { return(only_nil?(is) || surely_a?(is, want.of)) }
     if(want.kind == 'where') { return(surely_a?(is, type_of(want.of.at(0), want.of.at(1)))) }
     if(want.kind == 'limit') { return(is.kind == 'a' && !is.of.nil? && is.of.is?(limit_base(want.of))) }
     if(want.kind == 'choice') {
@@ -348,7 +372,9 @@ surely_a? := { is, want |
     if(want.kind == 'items') {
         if(is.kind != 'a' || is.of.nil? || !is.of.same_object?(want.of.at(0))) { return(False) }
         if(!want.of.at(3).nil? && !surely_a?(is.keys, declared(want.of.at(3), want.of.at(2)))) { return(False) }
-        return(surely_a?(is.item, declared(want.of.at(1), want.of.at(2))))
+        item := declared(want.of.at(1), want.of.at(2))
+        if(!is.item.nil? && !item.nil?) { if(could_hold_nil?(is) && item.kind != 'maybe' && !(item.kind == 'the' && item.of.same_object?(Object))) { return(False) } }
+        return(surely_a?(is.item, item))
     }
     if(want.kind == 'open') { return(is.kind == 'some' && is.of.same_object?(want.of)) }
     if(is.kind == 'some') { return(want.kind == 'the' && want.of.same_object?(Object)) }
@@ -403,6 +429,7 @@ may_not_fit := { value, is, wants, place, line |
     if(holds?(is) && is.item.nil? && wants.any? { w | w.nil? ? False ! { w.kind == 'items' } }) {
         return(hole_in(value, place, line))
     }
+    if(holds?(is) && could_hold_nil?(is)) { return(nil_hole("There could be Nil in {name_of_value(value)}", line, value)) }
     hole(program.file, line, "{name_of_value(value)} is {describe(value, is)}, which may not be the kind that's needed here", line, value._id)
 }
 empty? := { c | c.kind == 'list' && c.args.size == 0 || c.kind == 'dot' && c.name == 'new' && (c.args ?? []).size == 0 }

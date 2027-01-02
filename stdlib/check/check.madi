@@ -355,16 +355,26 @@ look_through := {
     # Which blocks can have more names isn't clear until all of them
     # were looked at, so only the second round counts
     found := program.mistakes.clone
-    [program.mistakes, found].each { list |
+    again := Nil
+    earlier := strict? ? doubts.holes.clone ! Nil
+    (strict? ? [program.mistakes, found, found] ! [program.mistakes, found]).each { list |
+
+        # With --strict, a third one looks again at files where something could be Nil,
+        # since now it's known which values surely aren't
+        if(program.round == 2) {
+            again = program.more_sure? ? { take_out_nil!(earlier) } ! []
+            if(again.size == 0) { break }
+        }
         program.mistakes = list
         program.round += 1
         if(program.round == 2) { look_at_setters(); fill_others(); find_items() }
+        if(program.round == 3) { solve_items() }
         program.all_places.each { p | p.defs.each { n, d | d.seen? = d.param? } }
         [program.world, around].each { p | p.defs.each { n, d | d.seen? = True } }
         program.roots.each { i, r |
             program.file = r.at(0)
             program.checked = []
-            if(i >= program.first_file) {
+            if(i >= program.first_file && (again.nil? || again.contains?(r.at(0)))) {
                 code_to_look_at(r.at(0), r.at(1)).each { c | program.statement = c; look(c, r.at(2), Nil) }
                 if(program.round > 1 && only.nil?) { check_idle(r.at(1), r.at(2)) }
             }
