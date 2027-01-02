@@ -406,14 +406,17 @@ shrinks_argument? := { code, i |
 forget_called := { d |
     if(d.all_changes.nil?) {
         found := []
-        seen := []
+        seen := Set.new
         add := { d |
-            if(seen.any? { s | s.same_object?(d) }) { return(Nil) }
-            seen.push!(d)
+            if(seen.contains?(d._id)) { return(Nil) }
+            seen.add!(d._id)
+
+            # That has everything from the functions that it calls
+            if(!d.all_changes.nil?) { d.all_changes.values.each { list | list.each { one | found.push!(one) } }; return(Nil) }
             d.values.each { v |
                 code := v.at(0)
                 if(code.kind == 'function') {
-                    found = found ++ changes_in(code)
+                    changes_in(code).each { one | found.push!(one) }
                     calls_in(code, code.place).each { [c, place] | other := named(c, place); if(!other.nil?) { add(other) } }
                 }
             }
