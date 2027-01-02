@@ -1747,7 +1747,8 @@ static bool read_member(madi_instr_t *i, struct madi_member *self) {
 
             madi_instr_t *last = self->value->next;
 
-            while (last != NULL && (last->type == MADI_INSTR_TYPE_APPLY || last->type == MADI_INSTR_TYPE_APPLY_MSG))
+            while (last != NULL && (last->type == MADI_INSTR_TYPE_APPLY || last->type == MADI_INSTR_TYPE_APPLY_MSG ||
+                                    last->type == MADI_INSTR_TYPE_SLOT_MSG))
                 last = last->next;
 
             if (last != NULL) {

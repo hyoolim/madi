@@ -196,6 +196,8 @@ Tester.new('Type').do {
     .test('large letter', attempt { type { X : Number } }, 'The name of a field starts with a small letter')
     .test('not a type', attempt { type { x : bee } }, "x needs a type, which isn't what bee is")
     .test('unknown type', attempt { t := type { x : Nothing }; t { x = 1 } }, "x needs a type, and there's no Nothing")
+    .test('a method of a parent', attempt { A := type { hi := { | 1 } }; B := type(A) { old := A@hi }; B { } }, "old needs a type, as in old : String?, since its value doesn't say which")
+    .test('a field of an object', { A := type { n := 1 }; a := A { }; type { old := a@n } { } .old }(), 1)
     Button := type { action : Function }
     button := Button { action = { | 5 } }
     .test('a function in a field runs when it is called', button.action(), 5)
