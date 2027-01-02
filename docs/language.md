@@ -719,7 +719,7 @@ all.join(', ')                      # => 'hot tea, hot cake, hot pie'
 `@tea` is the call itself instead of its value. That goes for fields too, as in `order@tea.done?`.
 
 - A call runs right away until it has to wait. Others only get a turn when something waits, so nothing changes in the middle of `total = total + 1`.
-- `sleep`, `Web.fetch`, and `sleep` and `fetch` in a [recorded program](record-and-replay.md) let others go on. Everything else, such as reading a file or a line, holds up the whole program.
+- `sleep`, `Web.fetch`, `Connection`, `Command`, and `sleep` and `fetch` in a [recorded program](record-and-replay.md) let others go on. Most of the rest, such as reading a file or a line, holds up the [whole program](limits.md#language).
 - The `~` goes right in front of what it starts: `shop~load(x)`, not `~shop.load(x)`, which is an error.
 - `~x` for a plain value is that value. Only a function around it can start something that repeats, such as `while`.
 

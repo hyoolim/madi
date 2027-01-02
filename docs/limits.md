@@ -1,6 +1,6 @@
 # Known limits
 
-Madi is in early development and changes often. This is what's missing or surprising as of December 2026. Each item was checked by running it.
+Madi is in early development and changes often. This is what's missing or surprising as of January 2, 2027. Each item was checked by running it.
 
 ## Language
 
@@ -9,10 +9,12 @@ Madi is in early development and changes often. This is what's missing or surpri
 - **`else` has to follow the `}` on the same line.** On a line of its own it's `Unknown word else`, since a new line starts a new call. That goes for all [words between blocks](language.md#words-between-blocks).
 - **A multi-line comment can't be the first thing in a file**, since a first line with `#` is skipped.
 - **`count(3)` runs `count` before it fails, if that takes no arguments.** The 3 could be for an item of what it gives.
-- **Only sleeping, web requests, `Connection`, `Command` and `accept` of a `Socket` let calls that were started with `~` take turns.** Reading a file, a line, a `Pipe` or from a socket holds up all of them.
+- **Only sleeping, web requests, `Connection`, `Command`, `accept` of a `Socket` and calls of an [isolate](language.md#several-cores) let calls that were started with `~` take turns.** Reading a file, a line, a `Pipe` or from a socket holds up all of them.
 - **`total = total + load(x)` can undo what another call did to `total` while `load` waited.** `+=` throws an error then.
-- **Waiting for two records that are being made at the same time can fail**, if the values of both have to wait. The error says to put the value in a variable first.
-- There's no `super`, no `finally`, and no way to write a map. Arguments have no names in a call, so to give a later one that has a default, give those before it too. `[a, b] := list` only makes variables, and there's no `[a, b] = list` to change some.
+- **A field can't always wait for another record that's still being made**, as in `Tea { price = other.price }`, if a field of `other` waits for something too. The error says to put the value in a variable first.
+- **A function that calls itself forever isn't an error.** It takes more and more memory, until there's none left and the program ends. `catch` can't stop that, but [`madi try`](try.md) finds it.
+- **A list or map that changes isn't asked again about its `where`.** With `List.where('at most 2') { l | l.size <= 2 }`, a third `push!` works. The types of its items are always checked.
+- There's no `super`, and no way to write a map. For the method of a parent that a type replaced, write [`.as(Animal).speak`](language.md#parents). Arguments have no names in a call, so to give a later one that has a default, give those before it too. `[a, b] := list` only makes variables, and there's no `[a, b] = list` to change some.
 - Syntax errors only show up when the program gets to them. [`madi check`](check.md) reports them all before that.
 
 ## Comparing
@@ -30,31 +32,38 @@ Madi is in early development and changes often. This is what's missing or surpri
 ## Library
 
 - JSON is read and written all at once.
-- CSV is read and written all at once too. 100,000 rows with five cells take about 6 seconds with a type, and less than one with `CSV.rows`.
-- Web requests can't send files, or keep a connection open. A reply can have up to 32 MB, and is there all at once.
+- CSV is read and written all at once too. 100,000 rows with five cells take about 3 seconds with a type, and less than one with `CSV.rows`.
+- Web requests have nothing for sending files as a form does, and make a new connection each time. A reply can have up to 32 MB, and is there all at once, except with [`Web.stream`](library.md#replies-bit-by-bit).
 - [Websites](websites.md#whats-missing) don't limit how often someone tries to log in, and have no HTTPS of their own.
 - A [`Decimal`](library.md#decimal) has at most 18 digits. What needs more is an error.
-- Records can't be the key of a map, or in a `Set`.
+- Records with a `==` of their own can't be the key of a map, or in a `Set`.
+- A type with a [private field](language.md#private-names) can't be written as JSON, unless it has a `to_json`.
 - The names of months and days are only there in English. Time zones are those of the version of Madi, since a recording has to replay the same everywhere. A country that changes its clocks needs a new version.
 - A recorded program can't read files.
 - Ranges of letters such as `'a'.to('z')` don't work.
 - A [database](library.md#database) gives all the rows it finds at once. A recording of a program with one has everything that was in it at the start, and can't be made with `--last`.
-- `madi check` takes about 2 seconds for a file with a thousand lines, and less for a thousand lines in smaller files.
+
+## What madi check leaves out
+
+- It only reports what it's sure about, so no mistakes found doesn't mean that there are none. See [what it can't know](check.md#what-it-cant-know).
+- What the library may give, such as `Nil` from `list.at(0)`, is only reported by [`madi --strict`](check.md#what-could-be-nil).
+- `madi --strict` can miss that a list lost an item between looking and using it, if something else changes it by way of another record. That's an error while it runs then.
+- `madi check` takes about a second for a file with a thousand lines. The first start with `madi --strict` takes longer, most of all with long chains of functions: a thousand lines where each function calls the one before took 13 seconds.
 
 ## What madi compare leaves out
 
-- For [many recordings](record-and-replay.md#many-recordings), only the first 100 differences of the variables in a step count.
+- For [many recordings](record-and-replay.md#many-recordings), only the first 200 places where a variable differs in a step count.
 - A step that the old code refused, or that the new one has no `on` for, is still a step. What people would have done after it isn't known.
 - Reasons after "Only when" are about one thing at a time. "More than 5 teas on a Sunday" isn't found.
 
 ## What madi show leaves out
 
 - It keeps the first 10,000 statements and calls, and the first 200 times of the same one.
-- A value is cut after 160 characters, and a line has at most 20 variables.
-- It only looks at the file it's given, and not at modules or a folder.
+- A value is cut after 60 characters, or 30 if the line ran more than once, and a line has at most 20 variables.
+- For a program, it only looks at the file it's given, and not at modules or a folder. A step of a recording has the modules too.
 - A program that calls `exit` ends before anything is shown.
 - Recordings from the playground need `CSS` and other words that the command line doesn't have.
-- Slots of objects are only shown where the object itself is in a variable.
+- Fields of objects are only shown where the object itself is in a variable.
 
 ## Speed
 
