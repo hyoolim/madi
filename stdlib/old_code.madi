@@ -4,6 +4,17 @@
 # This reads the code by itself instead of asking Madi how it reads it, since
 # old code stays the way it was when Madi changes.
 OldCode := type { }
+
+# Where a | is between two types, as far as the code can be read
+unions_in := { code |
+    found := Map.new
+    at := 0
+    Madi._parts(code).at(0).each { [kind, text] |
+        if(kind == 'sign' && text == '|') { found.set!(at, True) }
+        at += text.size
+    }
+    found
+}
 space := ' \t' ++ String.from_code(11) ++ String.from_code(12)
 blank := space ++ "\n\r"
 letters := '_ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
@@ -1074,6 +1085,9 @@ OldCode.extend {
         catch { | code }
         reader := .reader(code, True)
         changes := []
+
+        # The | in Integer | String, which older recordings don't have
+        in_types := tidy? && code.contains?('|') ? { unions_in(code) } ! { Map.new }
         change := { at, old, new | if(old != new) { changes.push!([at, at + old.size, new]) } }
 
         # What's between two brackets, from the outside to the inside
@@ -1094,6 +1108,7 @@ OldCode.extend {
             kind := reader.next
             if(kind.nil?) { break }
             text := code.slice(from, reader.at - from)
+            if(in_types.contains?(from)) { kind = 'sign' }
             if(kind == 'space') {
                 if(reader.line_over? && !needs_value?) { in.type? = False }
             } else {

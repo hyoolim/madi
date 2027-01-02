@@ -43,12 +43,17 @@ type_of_called := { c, kind, place |
         type := made_at_once(c, place)
         if(!type.nil?) { return(Known { kind = 'record'; of = type.of }) }
         on := type_of(c.on, place)
+        if(like?(on)) { return(result_of_like(on)) }
         return(on.nil? || !holds?(on) || on.loose? ? Nil ! { value_in(on, c.args, place) })
     }
     if(kind == 'slot') { return(Nil) }
     f := find(place, c.name)
     if(f.sure?.not? || (f.kind != 'def')) { return(Nil) }
     d := f.def
+    if(!d.type.nil?) {
+        known := type_of_def(d, Callee { name = c.name; line = c.line }, Nil, place)
+        return(like?(known) ? known)
+    }
     function? := d.dirty?.not? && (d.type.nil?) && (d.live.nil?) && (d.values.size > 0) && (d.values.all? { v | function?(type_of(v.at(0), v.at(1))) })
     function? ? { a(Function) } ! Nil
 }
@@ -115,6 +120,10 @@ type_of_bare := { c, place |
         if(args.size != (name == 'List' ? 1 ! 2) || args.any? { v | v.kind == 'function' || spread?(v) }) { return(Nil) }
         return(Known { kind = 'items'; of = [name == 'List' ? List ! Map, fixed(args.last, place), place, name == 'List' ? Nil ! { fixed(args.at(0), place) }] })
     }
+    if(name == 'Function' && !args.nil?) {
+        if(args.size != 2 || args.at(0).kind != 'list' || (args.at(0).args ++ args).any? { v | v.kind == 'function' || spread?(v) }) { return(Nil) }
+        return(Known { kind = 'func'; of = [args.at(0).args.map { v | fixed(v, place) }, fixed(args.at(1), place), place] })
+    }
     if(name == 'text_of' && args.nil?.not?) { return(type_of_text(args)) }
     if(name == 'if' && (args.nil?.not?)) {
         if(args.size == 3) { return(type_of_sides(args.last(2), place)) }
@@ -156,12 +165,13 @@ stays? := { c, d |
 
 # What a variable is, or what calling it gives if it's a function
 type_of_def := { d, c, args, place |
-    if(!d.given.nil?) { return(args.nil? ? d.given ! Nil) }
+    if(!d.given.nil?) { return(args.nil? ? d.given ! { result_of_like(d.given) }) }
     if(d.as_type?) { return(args.nil? ? { Known { kind = 'open'; of = d } } ! Nil) }
     if(!d.type.nil?) {
         type := type_of(d.type, d.param? ? { d.place.parent } ! { d.place })
         if(type.nil?) { return(Nil) }
         known := instance_of(type)
+        if(like?(known)) { return(args.nil? ? known ! { result_of_like(known) }) }
 
         # What a function behind the name gives is what the name gives. With Function, the name only gives the function
         if(!args.nil? && !d.param? && d.values.size > 0 && !program.changes.any? { ch | ch.at(1) == d.name }) {
@@ -172,16 +182,25 @@ type_of_def := { d, c, args, place |
         known = with_keys(with_item(known, d.item), d.keys)
         return(args.nil? ? known ! { value_in(known, args, place) })
     }
+    wanted := d.param? && !d.changed? ? { wanted_of_param(d) } ! Nil
+    if(!wanted.nil?) {
+        if(args.nil?) { return(wanted) }
+        return(holds?(wanted) ? { value_in(wanted, args, place) } ! { result_of_like(wanted) })
+    }
     if(!d.first_type.nil?) {
         if(args.nil?.not? || (program.changes.any? { ch | ch.at(1) == d.name })) { return(Nil) }
         type := type_of(d.first_type, d.place.parent)
         return(type.nil? ? Nil ! { instance_of(type) })
     }
-    if(!d.from.nil? && !d.changed?) { return(args.nil? ? { type_from_items(d) } ! Nil) }
+    if(!d.from.nil? && !d.changed?) {
+        known := type_from_items(d)
+        return(args.nil? ? known ! { result_of_like(known) })
+    }
     if(d.dirty? || (program.has_setters? && program.has_movers?)) { return(Nil) }
     if(!d.live.nil?) { return(d.busy? ? Nil ! { type_of_given(d, args) }) }
     known := d.busy? ? { guess_of(d) } ! { type_of_values(d) }
     if(known.nil? || nothing?(known)) { return(known) }
+    if(like?(known) && !d.values.all? { v | v.at(0).kind == 'function' }) { return(result_of_like(known)) }
     if(known.kind == 'a') { if(known.of.same_object?(Function)) { return(result_of(d.values, c, place)) } }
     if(args.nil?) { return(known) }
 
@@ -334,7 +353,7 @@ exit_through := { value, place, given, steps |
     type_of(value, place)
 }
 note_call := { shape, c | if(!shape.calls.any? { o | o.same_object?(c) }) { shape.calls.push!(c) } }
-made_kinds := set_of(words_in('type record choice items limit where maybe open some'))
+made_kinds := set_of(words_in('type record choice items limit where maybe open some func'))
 depends? := { type |
     if(type.nil?) { return(False) }
     has(made_kinds, type.kind) || type.kind == 'a' && (depends?(type.item) || depends?(type.keys))
@@ -437,13 +456,16 @@ key_of_type := { type |
         keys := of.at(3).nil? ? '' ! { ' by ' ++ key_of_type(type_of(of.at(3), of.at(2))) }
         return('items ' ++ of.at(0)._CLASS ++ ' of ' ++ key_of_type(type_of(of.at(1), of.at(2))) ++ keys)
     }
+    if(kind == 'func') { return(key_of_like(type.of)) }
     if(kind == 'where') { return('where ' ++ key_of_type(type_of(type.of.at(0), type.of.at(1))) ++ ' ' ++ (literal(type.of.at(2)) ?? ['']).at(0).to_string) }
     if(kind == 'choice') {
         if(type.options.nil?) { return('choice') }
         return('choice ' ++ type.options.at(0).map { o | v := literal(o); v.nil? ? { key_of_type(type_of(o, type.options.at(1))) } ! { show(v.at(0)) } } .join(' or '))
     }
+    if(!type.like.nil?) { return('a ' ++ key_of_like(type.like) ++ (type.loose? ? '?' ! '')) }
     type.kind ++ (type.of.nil? ? '' ! { type.of._id.to_string }) ++ (type.loose? ? '?' ! '') ++ (type.item.nil? ? '' ! { ' of ' ++ key_of_type(type.item) }) ++ (type.keys.nil? ? '' ! { ' by ' ++ key_of_type(type.keys) })
 }
+key_of_like := { [takes, gives, place] | 'function ' ++ (takes ++ [gives]).map { code | key_of_type(type_of(code, place)) } .join(' to ') }
 set_call := { place, call |
     place.call = call
     place.inner.each { p | set_call(p, call) }
@@ -545,7 +567,7 @@ declared_result := { code |
 # The same, or Nil
 loosen := { type |
     if(type.nil? || type.loose? || nothing?(type)) { return(type) }
-    copy := Known { kind = type.kind; of = type.of; item = type.item; options = type.options }
+    copy := Known { kind = type.kind; of = type.of; item = type.item; options = type.options; like = type.like }
     copy.loose? = True
     copy
 }
@@ -560,6 +582,10 @@ join := { one, two |
     if(only_nil?(two)) { return(loosen(one)) }
     if(one.kind != two.kind) { return(Nil) }
     more := two.loose? ? two ! one
+    if((like?(one) || like?(two)) && function?(one) && function?(two)) {
+        same? := like?(one) && like?(two) ? { key_of_like(one.like) == key_of_like(two.like) } ! False
+        if(!same?) { return(Known { kind = 'a'; of = Function; loose? = more.loose? }) }
+    }
     if(one.of.same_object?(two.of)) { return(holds?(one) ? { with_keys(with_item(more, join(one.item, two.item)), join(one.keys, two.keys)) } ! more) }
     if(one.kind != 'a' || !one.of.is?(Number) || !two.of.is?(Number)) { return(Nil) }
     found := a(Number)
@@ -578,6 +604,7 @@ instance_of := { type |
         inside := { code | type_of(code, type.of.at(2)).then(@instance_of) }
         return(with_keys(with_item(a(type.of.at(0)), inside(type.of.at(1))), type.of.at(3).nil? ? Nil ! { inside(type.of.at(3)) }))
     }
+    if(type.kind == 'func') { return(Known { kind = 'a'; of = Function; like = type.of }) }
     if(type.kind == 'limit') { return(a(limit_base(type.of))) }
     if(type.kind == 'where') {
         before := type_of(type.of.at(0), type.of.at(1))
@@ -929,7 +956,10 @@ type_of_member := { on, c, place |
     shape := on.of
     field := shape.fields.at(c.name)
     if(!field.nil?) {
-        if(!c.args.nil?) { return(Nil) }
+        if(!c.args.nil?) {
+            known := type_of_member(on, Callee { kind = c.kind; name = c.name; on = c.on; line = c.line }, place)
+            return(result_of_like(known))
+        }
         now := program.guessing? ? -1 ! program.round
         if(shape.given.size > 0 && shape.found.contains?(c.name)) { if(shape.found.at(c.name).at(1) == now) { return(shape.found.at(c.name).at(0)) } }
         found := within(shape) {
@@ -1087,7 +1117,12 @@ short_name := { type |
     if(type.nil?) { return(Nil) }
     if(type.kind == 'the') { return(type.of._CLASS) }
     if(type.kind == 'type') { return(name_of(type.of)) }
-    if(type.kind == 'maybe') { return(short_name(type.of).then { name | name ++ '?' }) }
+    if(type.kind == 'maybe') { return(short_name(type.of).then { name | (type.of.kind == 'func' ? '(' ++ name ++ ')' ! name) ++ '?' }) }
+    if(type.kind == 'func') {
+        [takes, gives, place] := type.of
+        names := (takes ++ [gives]).map { code | short_name(type_of(code, place)) }
+        return(names.any? { n | n.nil? } ? Nil ! { '[' ++ names.take(takes.size).join(', ') ++ '] -> ' ++ names.last })
+    }
     if(type.kind != 'items') { return(Nil) }
     of := type.of
     parts := (of.at(3).nil? ? [] ! [of.at(3)]) ++ [of.at(1)]
@@ -1115,6 +1150,21 @@ phrase_of := { type |
     if(type.kind == 'the') { return(with_a(type.of._CLASS)) }
     if(type.kind == 'type') { return(with_a(name_of(type.of))) }
     if(type.kind == 'limit') { return(type.of._phrase) }
+    if(type.kind == 'maybe') {
+        phrase := phrase_of(type.of)
+        return(phrase.nil? ? Nil ! { type.of.kind == 'func' ? 'Nil or ' ++ phrase ! phrase ++ ' or Nil' })
+    }
+    if(type.kind == 'func') { return(phrase_of_function(type)) }
+    if(type.kind == 'choice' && type.of.nil? && !type.options.nil?) {
+        choices := choices_in(type)
+        if(choices.nil? || choices.any? { c | c.at(0).nil? && phrase_of(c.at(1)).nil? }) { return(Nil) }
+        if(choices.all? { c | c.at(0).nil? }) {
+            # At the end a function can't look as if it gave the others too
+            kinds := choices.map { c | c.at(1) }
+            return(join_all((kinds.reject { k | k.kind == 'func' } ++ kinds.filter { k | k.kind == 'func' }).map { k | phrase_of(k) }, 'or'))
+        }
+        return('one of ' ++ choices.map { c | c.at(0) ?? "the type {short_name(c.at(1)) ?? phrase_of(c.at(1))}" } .join(', '))
+    }
     if(type.kind == 'choice' && !type.of.nil?) { return('one of ' ++ type.of.map { o | show(o) } .join(', ')) }
     if(type.kind == 'items') {
         item := phrase_of(type_of(type.of.at(1), type.of.at(2)))
@@ -1130,6 +1180,84 @@ phrase_of := { type |
     if(phrase.nil?) { return(Nil) }
     between := before.kind == 'where' ? ' and ' ! { ['choice', 'items'].contains?(before.kind) ? ', with ' ! ' with ' }
     phrase ++ between ++ type.of.at(2).value
+}
+
+# What one_of can be, also in another one: how a plain value is written, or Nil and a type
+choices_in := { type |
+    found := []
+    if(type.options.nil?) { return(Nil) }
+    [options, place] := type.options
+    options.each { o |
+        v := literal(o)
+        kind := v.nil? ? { type_of(o, place) } ! Nil
+        if(v.nil? && kind.nil?) { return(Nil) }
+        if(!v.nil?) { found.push!([show(v.at(0)), Nil]) } else if(kind.kind == 'choice') {
+            inner := choices_in(kind)
+            if(inner.nil?) { return(Nil) }
+            found = found ++ inner
+        } else { found.push!([Nil, kind]) }
+    }
+    found
+}
+phrase_of_function := { type |
+    [takes, gives, place] := type.of
+    names := takes.map { code | phrase_of(type_of(code, place)) }
+    what := type_of(gives, place)
+    any? := !what.nil? && what.kind == 'the' && what.of.same_object?(Object)
+    last := any? ? 'anything' ! { phrase_of(what) }
+    if(last.nil? || names.any? { n | n.nil? }) { return(Nil) }
+    'a Function that takes ' ++ (names.size == 0 ? 'nothing' ! { join_all(names, 'and') }) ++ (names.size > 1 ? ', and gives ' ! ' and gives ') ++ last
+}
+
+# Why a function isn't one of that type, or Nil if it is or if that isn't known
+function_problem := { value, place, is, type |
+    [takes, gives, home] := type.of
+    count := takes.size
+    takes_others := { number | 'takes ' ++ (number == 0 ? 'nothing' ! { plural(number, 'argument') }) }
+    itself := { code, home | Option { name = 'it'; is = type_in_place(code, home); line = value.line } }
+    if(!is.like.nil?) {
+        [own, result, there] := is.like
+        if(own.size != count) { return(takes_others(own.size)) }
+        own.each { i, code |
+            if(!misfit(itself(takes.at(i), home), place, code, there).nil?) {
+                phrase := phrase_of(type_of(code, there))
+                return(phrase.nil? ? Nil ! { 'takes ' ++ phrase })
+            }
+        }
+        if(misfit(itself(result, there), place, gives, home).nil?) { return(Nil) }
+        phrase := phrase_of(type_of(result, there))
+        return(phrase.nil? ? Nil ! { 'gives ' ++ phrase })
+    }
+    codes := value.kind == 'function' ? [value] ! { functions_behind(value, place) }
+    if(codes.size == 0) { return(Nil) }
+    fitting := codes.filter { code | takes_count?(code, count) }
+    if(fitting.size == 0) { return(takes_others(codes.at(0).takes.size)) }
+    if(codes.size > 1) { return(Nil) }
+    code := fitting.at(0)
+    params_for(code.takes, count).each { i, p |
+        if(!p.type.nil? && !p.rest? && i < count) {
+            if(!misfit(itself(takes.at(i), home), place, p.type, code.place.parent).nil?) {
+                phrase := phrase_of(type_of(p.type, code.place.parent))
+                return(phrase.nil? ? Nil ! { 'takes ' ++ phrase })
+            }
+        }
+    }
+    if(code.gives.nil? || code.gives.kind == 'answer') { return(Nil) }
+    if(misfit(itself(code.gives, code.place.parent), place, gives, home).nil?) { return(Nil) }
+    phrase := phrase_of(type_of(code.gives, code.place.parent))
+    phrase.nil? ? Nil ! { 'gives ' ++ phrase }
+}
+type_in_place := { code, place | type := type_of(code, place); type.nil? ? Nil ! { instance_of(type) } }
+
+# The functions that @price can be, if it's always one of those
+functions_behind := { value, place |
+    if(value.kind != 'get') { return([]) }
+    f := find(place, value.name)
+    if(f.kind != 'def' || !f.sure?) { return([]) }
+    d := f.def
+    if(d.dirty? || d.param? || !d.type.nil? || !d.live.nil?) { return([]) }
+    codes := d.values.map { v | v.at(0) }
+    codes.all? { code | code.kind == 'function' } ? codes ! []
 }
 
 # Runs a condition or a rule for values that are written in the
@@ -1237,6 +1365,24 @@ misfit += {
     if(is.nil?) { return(Nil) }
     if(maybe? && is.kind == 'a') { if(is.of.nil?) { return(Nil) } }
     not_that := { what | what ++ (maybe? ? ' or Nil' ! '') ++ ', not ' ++ describe(value, is) }
+    if(type.kind == 'func') {
+        phrase := phrase_of(type)
+        if(phrase.nil?) { return(Nil) }
+        full := maybe? ? 'Nil or ' ++ phrase ! phrase
+        if(!function?(is)) {
+            other? := is.kind == 'record' || is.kind == 'a' && (plain?(is.of) || shape?(is.of))
+            return(other? ? full ++ ', not ' ++ describe(value, is))
+        }
+        problem := function_problem(value, place, is, type)
+        return(problem.nil? ? Nil ! full ++ ', not one that ' ++ problem)
+    }
+    if(type.kind == 'choice' && type.of.nil?) {
+        if(type.options.nil?) { return(Nil) }
+        [options, home] := type.options
+        if(!options.all? { o | fits_no_option?(value, place, o, home) }) { return(Nil) }
+        phrase := phrase_of(type)
+        return(phrase.nil? ? Nil ! { not_that(phrase) })
+    }
     if(type.kind == 'choice') {
         if(type.of.nil? || (v.nil?)) { return(Nil) }
         if(!v.at(0).nil?) { if(type.of.any? { o | o == v.at(0) }) { return(Nil) } }
@@ -1299,6 +1445,18 @@ misfit += {
         }
     }
     Nil
+}
+
+# A plain value in one_of('none', Integer) is only ruled out by another one, or by something of another kind
+fits_no_option? := { value, place, option, home |
+    wanted := literal(option)
+    if(wanted.nil?) { return(!misfit(value, place, option, home).nil?) }
+    v := literal(value)
+    if(!v.nil?) { return(v.at(0) != wanted.at(0)) }
+    is := type_of(value, place)
+    kind := type_of(option, home)
+    if(is.nil? || is.loose? || kind.nil? || kind.of.nil?) { return(False) }
+    is.kind == 'record' || is.kind == 'a' && !is.of.nil? && plain?(is.of) && !is.of.is?(kind.of) && !kind.of.is?(is.of)
 }
 
 # The keys and values in Map.new([['tea', 3]]), as code

@@ -178,7 +178,7 @@ Tester.new('JSON').do {
     misfit := { text, type | catch { e | e.message }; JSON.read(text, type); 'no error' }
     .test('wrong in the one that is meant', misfit('{"kind": "made", "tea": 5, "at": "2026-12-31T09:30:00Z"}', one_of(Sold, Made)), "tea in the JSON must be a String, not 5")
     .test('the only record', misfit('{"name": 5}', one_of(Shop, Nil)), 'name in the JSON must be a String, not 5')
-    .test('none of them', misfit('{"size": 5}', one_of(Sold, Made)), 'The JSON must be one of the type Sold, the type Made, not a Map')
+    .test('none of them', misfit('{"size": 5}', one_of(Sold, Made)), 'The JSON must be a Sold or a Made, not a Map')
     .test('a list or one', [JSON.read('[{"name": "a"}]', one_of(Shop, List(Shop))).size, JSON.read('{"name": "a"}', one_of(Shop, List(Shop))).name], [1, 'a'])
     .test('a map for the others', JSON.read('{"kind": "lost"}', one_of(Sold, Made, Map)).at('kind'), 'lost')
     .test('numbers in one_of', JSON.read('[1, "a", 2.5]', List(one_of(Integer, String, Number))), [1, 'a', 2.5])

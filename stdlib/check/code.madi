@@ -168,6 +168,7 @@ Answer := type { kind := 'answer'; name := 'Boolean'; args : List?; on : Object?
 #   items     a type such as List(Integer), where of has List or Map, the
 #             code and place of the type of what's in it, and the code of
 #             the type of the keys
+#   func      a type such as [Tea] -> Boolean, see like below
 #   limit     a type made with from, which is in of
 #   where     a type with a condition, where of has the code and place
 #             of the type before it, its text and the condition
@@ -183,7 +184,10 @@ Answer := type { kind := 'answer'; name := 'Boolean'; args : List?; on : Object?
 #
 # The item is what's in a list or map, with what its keys are for a map. It's loose if it can also be Nil,
 # such as something that was looked up
-Known := type { kind : String; of : Object?; item : Object?; keys : Object?; loose? := False; options : List? }
+#
+# For a function with a declared type it's known what that is like, which is the of of its type: the code of
+# what it takes, in a list, the code of what it gives, and the place of both
+Known := type { kind : String; of : Object?; item : Object?; keys : Object?; loose? := False; options : List?; like : List? }
 
 # The fields of a record type
 Field := type {

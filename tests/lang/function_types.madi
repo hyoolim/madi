@@ -1,0 +1,78 @@
+Tester := use('tester').Tester
+# Types of functions, such as [Tea] -> Boolean
+Tester.new('Function types').do {
+    attempt := { block | catch { e | e.message }; block(); 'no error' }
+    parse := { ...code |
+        catch { e | e.message }
+        Madi.parse(code.join("\n")).in(Scope.sealed(Core))
+        'no error'
+    }
+    Tea := type { name : String; price : Integer }
+    chai := Tea { name = 'Chai'; price = 5 }
+    Filter := type {
+        test : [Tea] -> Boolean
+        make : Function([], Tea) = { chai }
+    }
+
+    # What it takes and gives
+    f := Filter { test = { tea | tea.price < 10 } }
+    wanted := 'test of Filter must be a Function that takes a Tea and gives a Boolean, not one that '
+    .test('a field', [f.test(chai), f.make().name], [True, 'Chai'])
+    .test('takes nothing', attempt { Filter { test = { 5 } } }, wanted ++ 'takes nothing')
+    .test('takes more', attempt { Filter { test = { a, b | True } } }, wanted ++ 'takes 2 arguments')
+    .test('takes something else', attempt { Filter { test = { a : Integer | True } } }, wanted ++ 'takes an Integer')
+    .test('gives something else', attempt { Filter { test = { a : Tea -> String | 'x' } } }, wanted ++ 'takes a Tea and gives a String')
+    .test('no function', attempt { Filter { test = 5 } }, 'test of Filter must be a Function that takes a Tea and gives a Boolean, not 5')
+    .test('only known when it runs', attempt { Filter { test = { tea | tea.name } } .test(chai) }, "test must give a Boolean, not 'Chai'")
+    .test('the other way is the same', [[Tea] -> Boolean == Function([Tea], Boolean), [Tea] -> Boolean == [Tea] -> String], [True, False])
+
+    # In arguments
+    count := {
+        teas : List(Tea)
+        test? : [Tea] -> Boolean
+        -> Integer
+        ---
+        teas.filter(@test?).size
+    }
+    twice := { f : ([Integer] -> Integer), n | f(f(n)) }
+    .test('over several lines', [count([chai]) { t | t.price > 2 }, count([chai]) { t | t.price > 7 }], [1, 0])
+    .test('with parentheses', [twice({ n | n * 2 }, 3), attempt { twice({ n | 'x' }, 3) }], [12, "f must give an Integer, not 'x'"])
+    adder := { n : Integer -> ([Integer] -> Integer) | { x | x + n } }
+    .test('what a function gives', adder(3)(4), 7)
+    .test('what a function gives, wrong', attempt { bad := { -> ([Integer] -> Integer) | { 5 } }; bad() }, 'bad must give a Function that takes an Integer and gives an Integer, not one that takes nothing')
+    sum := { [a, b] -> Integer | a + b }
+    sized := { x : List = [] -> Integer | x.size }
+    .test('-> after a list is still what a function gives', [sum([1, 2]), sized(), sized([1])], [3, 0, 1])
+
+    # Variables, lists and maps
+    change : ([Integer] -> Integer)? = Nil
+    .test('with ?', attempt { change = { a, b | 1 } }, 'change must be Nil or a Function that takes an Integer and gives an Integer, not one that takes 2 arguments')
+    change = { a | a + 1 }
+    .test('the name is the function', [change.is?(Function), change(4)], [True, 5])
+    handlers : List([Integer] -> Integer) = []
+    add_one := { n | n + 1 }
+    handlers.push!(@add_one)
+    .test('in a list', [handlers.at(0)(1), handlers.at(0) == @add_one, attempt { handlers.push! { 'a' } }], [2, True, 'handlers can only hold a Function that takes an Integer and gives an Integer, not one that takes nothing'])
+    named : Map(String, [Integer] -> Integer) = Map.new
+    named.set!('a') { x | x * 2 }
+    .test('in a map', named.at('a')(3), 6)
+    says_hi : [] -> Object = { 'hi' }
+    .test('anything', says_hi(), 'hi')
+    Number_to_integer := [Number] -> Integer
+    first : Number_to_integer = { x : Number -> Integer | 1 }
+    second : [Integer] -> Number = @first
+    .test('one that takes more and gives less', [second(1), attempt { third : Number_to_integer = { x : String -> Number | 1 } } .after('not one that ')], [1, 'takes a String and gives a Number'])
+    nested : [Integer] -> [Integer] -> Integer = { a | { b | a + b } }
+    .test('a function that gives one', nested(1)(2), 3)
+    .test('as text', List([Tea?] -> List(Integer?)).to_string, 'a List where each is a Function that takes a Tea or Nil and gives a List where each is an Integer or Nil')
+
+    # Wrong types
+    .test('wrong Function', [attempt { Function(Tea, Integer) }, attempt { Function(Tea) }, attempt { | x := [1] -> Integer }, attempt { | x := [Tea] -> Nil }], [
+        'What a function takes is a list of types, as in Function([String], Integer), not the type Tea'
+        'Function needs a list of what it takes and then what it gives, as in Function([String], Integer)'
+        'What a function takes has to be types, as in [String] -> Integer, not 1'
+        'A function that gives nothing to use has Object there, as in [String] -> Object, and not Nil'
+    ])
+    .test('no parentheses', parse("f := \{ test : [Integer] -> Boolean | test(1) }"), 'Before a |, a type with -> needs parentheses, as in { test : ([Integer] -> Boolean) | ... }. Without them, -> says what the function around it gives')
+    .finish
+}

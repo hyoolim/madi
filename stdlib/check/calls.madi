@@ -4,6 +4,7 @@ needs(GenericFunction, Language, Mirror, Scope)
 check_call := { c, place |
     args := c.args
     if(args.nil?) { args = [] }
+    if(c.name == 'Function' && find(place, c.name).kind == 'live') { return(Nil) }
     if(has_spread?(args)) { if(strict? && find(place, c.name).kind == 'def') { note_spread(c) }; return(Nil) }
     cases := []
 
@@ -14,6 +15,13 @@ check_call := { c, place |
         if(!f.sure?) { return(Nil) }
         if(f.kind == 'def') {
             d := f.def
+            if(cases.size == 0) {
+                like := like_of_def(d)
+                if(!like.nil?) {
+                    check_like(like, Callee { name = c.name; line = c.line }, c.name, args, place, c.line)
+                    return(Nil)
+                }
+            }
             if(!know_cases!(d, c.name)) { if(strict?) { check_functions(c, d, place) }; return(Nil) }
             cases = cases ++ d.cases
             at = f.place.parent
@@ -50,11 +58,34 @@ know_cases! := { d, name |
     True
 }
 
+# What's called has a type such as [Tea] -> Boolean, so that says what it takes
+check_like := { known, code, name, args, place, line |
+    if(!like?(known) || args.nil?) { return(Nil) }
+    if(has_spread?(args)) { if(strict?) { note_spread(Callee { name = name; line = line }) }; return(Nil) }
+    if(strict?) { note_maybe(code, known, place, line) }
+    [takes, _, home] := known.like
+    if(args.size != takes.size) {
+        report(line, name ++ ' takes ' ++ (takes.size == 0 ? 'nothing' ! { plural(takes.size, 'argument') }) ++ ', not ' ++ plural(args.size, 'argument'))
+        return(Nil)
+    }
+    args.each { i, v | check_fit(v, place, takes.at(i), home, False, line) { problem | name ++ ' takes ' ++ problem } }
+}
+
+# What a variable is if it's a function with such a type
+like_of_def := { d |
+    if(d.type.nil? && d.from.nil? && d.values.all? { v | v.at(0).kind == 'function' } && !d.param?) { return(Nil) }
+    if(d.type.nil? && (d.dirty? || d.busy? || !d.live.nil?)) { return(Nil) }
+    known := !d.type.nil? || d.param? || !d.from.nil? && !d.changed? ? { type_of_def(d, Callee { name = d.name; line = d.line }, Nil, d.place) } ! { type_of_values(d) }
+    like?(known) ? known
+}
+
 # The same for shop.price('tea'), where shop is a module or another scope
 check_call_in := { c, inside, place |
     args := c.args ?? []
     d := inside.defs.at(c.name)
     if(d.nil? || has_spread?(args)) { if(strict? && !d.nil?) { note_spread(c) }; return(Nil) }
+    like := d.nil? || c.args.nil? ? Nil ! { like_of_def(d) }
+    if(!like.nil?) { check_like(like, Callee { kind = 'dot'; name = c.name; on = c.on; line = c.line }, c.name, args, place, c.line); return(Nil) }
     if(d.param? || !know_cases!(d, c.name)) { if(strict? && !c.args.nil?) { check_functions(c, d, place) }; return(Nil) }
     check_cases(c.name, d.cases, args, place, c.line)
 }
@@ -66,6 +97,14 @@ every_record_has? := { name | has_slot?(Record, name) && !['+', '-', '*', '/', '
 # And for a method of a type in the program
 check_method_call := { c, shape, place |
     args := c.args ?? []
+    if(shape.fields.contains?(c.name) && !c.args.nil?) {
+        on := Callee { kind = c.kind; name = c.name; on = c.on; line = c.line }
+        like := type_of_field(shape, c.name)
+        if(like?(like)) {
+            within(shape) { check_like(like, on, c.name, args.map { v | outer(shape, v, place) }, place, c.line) }
+            return(Nil)
+        }
+    }
     if(strict? && shape.fields.contains?(c.name) && args.size > 0) { check_field_item(c, shape, place) }
     if(shape.fields.contains?(c.name) || every_record_has?(c.name)) { return(Nil) }
     if(has_spread?(args)) { if(strict?) { note_spread(c) }; return(Nil) }

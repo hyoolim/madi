@@ -9,7 +9,7 @@
 Port := Integer.from(1, 65535)
 
 # A text that it prints, a command in the container that has to work, or a function that gives True
-Ready := one_of(String, List(String), Function)
+Ready := String | List(String) | Function
 Global.Container := type {
     image : String.where('the name of an image') { s | s != '' && !s.starts_with?('-') }
     ports : List(Port) = []

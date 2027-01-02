@@ -350,5 +350,12 @@ Tester.new('Check strict').do {
 
     # Without --strict, all of that is fine
     .test('no mistakes', Check.find_mistakes('main.madi', 'f := \{ n | n + 1 }').size, 0)
+
+    # Types of functions say what those take and give
+    .test('a function with a type', clear?("f := \{ g : ([Integer] -> String), n : Integer | g(n).upper }", "print(f(\{ x | x.to_string }, 1))", "T := type \{ test : [Integer] -> Boolean }", "print(T \{ test = \{ n | n > 3 } } .test(4))"), True)
+    .test('one with a name', [clear?("f := \{ g : ([Integer] -> Integer) | g(1) }", "h := \{ n : Integer | n + 1 }", "f(@h)"), clear?("f := \{ g : ([Integer] -> Integer) | g(1) }", "h := \{ n : Object -> Object | n }", "f(@h)")], [True, False])
+    .test('a result that is not clear', clear?("f := \{ g : ([Object] -> Integer) | g(1) }", "f \{ x | x }"), False)
+    .test('one that can be Nil', could_be_nil("f := \{ g : ([Integer] -> Integer)? | g(1) }", "f(Nil)"), ['1: g could be Nil'])
+    .test('Integer | String', clear?("show := \{ x : Integer | 'n' }", "show += \{ x : String | x }", "x : Integer | String = 5", "print(show(x))", "f := \{ y : (Integer | String) | show(y) }", "print(f('a'))"), True)
     .finish
 }

@@ -349,7 +349,7 @@ run(@hello)                       # => 'hi'
 run { | 'from a block' }          # => 'from a block'
 ```
 
-With the type `Function`, a name gives the function, and only parentheses call it. That's how to keep one that you get:
+With the type `Function`, or one that also says [what it takes and gives](types.md#types-of-functions), a name gives the function, and only parentheses call it. That's how to keep one that you get:
 
 ```madi
 waiting := []

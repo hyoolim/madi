@@ -1,0 +1,61 @@
+Tester := use('tester').Tester
+
+# Types joined with |, such as Integer | String
+Tester.new('Types with |').do {
+    attempt := { block | catch { e | e.message }; block(); 'no error' }
+    parse := { ...code |
+        catch { e | e.message }
+        Madi.parse(code.join("\n")).in(Scope.sealed(Core))
+        'no error'
+    }
+    Id := Integer | String
+    Tea := type { id : Integer | String; more : String | List(Integer) = []; on : ([Integer] -> Integer) | Integer = 1 }
+    .test('fields', [Tea { id = 'b' } .id, Tea { id = 1; more = [5]; on = { a | a } } .on(3)], ['b', 3])
+    .test('wrong', attempt { Tea { id = 1.5 } }, 'id of Tea must be an Integer or a String, not 1.5')
+    .test('with a function', attempt { Tea { id = 1; on = 'x' } }, "on of Tea must be an Integer or a Function that takes an Integer and gives an Integer, not 'x'")
+    .test('is one_of', [Id == one_of(Integer, String), (Integer | String | Tea) == one_of(Integer, String, Tea)], [True, True])
+    .test('values stay one_of', [one_of('a', 'b') | Integer == one_of('a', 'b', Integer), attempt { | x : one_of('a', 1) | String = 2 }], [True, "x must be one of 'a', 1, the type String, not 2"])
+    either := {
+        a : Integer | String
+        b : Integer |
+            String = 5
+        -> Integer | String
+        ---
+        b == 5 ? a ! b
+    }
+    .test('over several lines', [either(1), either('x', 'y'), attempt { either(1.5) }], [1, 'y', 'a in either must be an Integer or a String, not 1.5'])
+    short := {
+        a : (Integer | String)
+        b : (Integer | String)?
+        ---
+        b ?? a
+    }
+    .test('with parentheses', [short(1, Nil), short(1, 'b')], [1, 'b'])
+
+    # A | on a line of its own arguments can also be the one after them
+    plain := {
+        a : Integer | a + 1
+    }
+    .test('the | after the arguments', plain(1), 2)
+    .test('with ?', [List(Integer)? | String, String | List(Integer)?].map { t | [Nil, [1], 'a'].all? { v | v.is?(t) } }, [True, True])
+    .test('as text', List((Integer | String)?).to_string, 'a List where each is an Integer or a String or Nil')
+    .test('-> comes after |', [Integer | String] -> Integer | String == Function([one_of(Integer, String)], one_of(Integer, String)), True)
+    .test('from JSON', JSON.read('[1, "a"]', List(Id)), [1, 'a'])
+    .test('a function that gives a type', { | Integer | String }() == Id, True)
+
+    # Only for types
+    only := '| is only for types, as in Integer | String, and not for '
+    for_values := ". For values, write one_of('a', 'b')"
+    .test('values', [attempt { | 1 | 2 }, attempt { | Integer | 'a' }], [only ++ '1' ++ for_values, only ++ "'a'" ++ for_values])
+    .test('Nil', [attempt { | String | Nil }, attempt { | Nil | String }].unique, ['A type that can also be Nil has a ? after it, as in String? and not String | Nil'])
+
+    # Forgotten parentheses, and arguments as in Ruby
+    loose := 'Before the | after the arguments, a type with | needs parentheses, as in { x : (Integer | String) | ... }'
+    .test('no parentheses', ["f := \{ x : Integer | String | x }", "f := \{ x -> Integer | String | x }", "f := \{ x : Integer | String, y | x }", "f := \{ x : Integer | String = 5; x }"].map { c | parse(c) } .unique, [loose])
+    ruby := 'Arguments have a | after them and none in front, as in { v | v * 2 } or { a, b | a + b }'
+    .test('as in Ruby', ["[1].map \{ |v| v * 2 }", "[1].reduce(0) \{ |a, b| a + b }", "[1].map \{ | v | v * 2 }", "[1].reduce(0) \{ | a, b | a + b }"].map { c | parse(c) } .unique, [ruby])
+    .test('a line with | first', parse("f := \{", "    x : Integer", "    | String", "    ---", "    x", '}'), 'The arguments of a function have only one | or --- after them, as in { a, b | a + b }. A | between two types can\'t start a line')
+    .test('nothing after it', parse('x := Integer |'), 'A | needs a type after it, as in Integer | String')
+    .test('text about code', "\{ a | b }", '{ a | b }')
+    .finish
+}

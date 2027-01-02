@@ -95,10 +95,12 @@ read := { found -> List |
                     if(in_text.pop!) { kind = 'end' }
                 }
                 if(new? || kind == 'next' || kind == 'bar' || (kind == 'sign' && text.ends_with?('='))) { in_type.set!(-1, False) }
-                if(kind == 'arrow' || (kind == 'sign' && text == ':')) { in_type.set!(-1, True) }
+                if(kind == 'arrow' || (kind == 'sign' && [':', '|', '->'].contains?(text))) { in_type.set!(-1, True) }
 
                 # Right before the end of an argument it can't be a condition, as in Map(String, List(Integer)?)
-                ends? := i + 1 < found.size && [')', ','].contains?(found.at(i + 1).at(1))
+                next := found.at(i + 1)
+                if(!next.nil?) { if(next.at(0) == 'space') { next = found.at(i + 2) } }
+                ends? := next.nil? ? False ! { [')', ']', ',', '|', '->'].contains?(next.at(1)) }
                 maybe? := kind == 'sign' && text == '?' && !needs_value? && (in_type.last || ends?)
                 part := Part {
                     kind = kind

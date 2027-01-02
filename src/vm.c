@@ -2028,7 +2028,7 @@ static bool load_with(madi_vm_t *vm, madi_scope_t *self, madi_str_t *hook, madi_
     return madi_scope_stack_peek(result) == vm->t_true;
 }
 
-// List(Integer) and Map(String, Integer)
+// List(Integer), Map(String, Integer) and Function([Integer], String)
 static madi_scope_t *make_items(madi_vm_t *vm, madi_scope_t *self, madi_obj_t *holder, madi_scope_t *args) {
     madi_obj_t *type = madi_check_make_items(holder, args);
 
@@ -2172,7 +2172,7 @@ send_to(madi_vm_t *vm, madi_scope_t *self, madi_scope_t *args, madi_obj_t *recv,
     if (msg == NULL && MADI_OBJ_IS_CALLABLE(recv))
         return call_value(vm, self, recv, args);
 
-    if (msg == NULL && args != NULL && (recv == vm->t_list || recv == vm->t_map))
+    if (msg == NULL && args != NULL && (recv == vm->t_list || recv == vm->t_map || recv == vm->t_func))
         return make_items(vm, self, recv, args);
 
     bool is_get = msg != NULL && MADI_HAS_OPTION(msg->opts, MADI_INSTR_IS_GET);
@@ -2358,7 +2358,7 @@ send_to(madi_vm_t *vm, madi_scope_t *self, madi_scope_t *args, madi_obj_t *recv,
             return self;
         }
 
-        if (item != NULL && (item == vm->t_list || item == vm->t_map))
+        if (item != NULL && (item == vm->t_list || item == vm->t_map || item == vm->t_func))
             return make_items(vm, self, item, args);
 
         if (item != NULL) {

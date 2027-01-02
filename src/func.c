@@ -148,6 +148,13 @@ static void addB_f_f(madi_obj_t *self, madi_scope_t *local) {
 
 // rex@bark is a new one every time, but it's still the same as another rex@bark
 static bool is_same(madi_func_t *self, madi_func_t *other) {
+    // So is one that got a type from where it was put
+    while (self->cf.bound == NULL && self->cf.origin != NULL)
+        self = self->cf.origin;
+
+    while (other->cf.bound == NULL && other->cf.origin != NULL)
+        other = other->cf.origin;
+
     if (self == other)
         return true;
 
@@ -440,6 +447,76 @@ madi_func_t *madi_func_make_giving(madi_func_t *self, madi_obj_t *check, madi_st
         MADI_LFUNC(giving)->is_relay_known = false;
 
     return giving;
+}
+
+// For keep : [Tea] -> Integer. What the function gives has to fit too, each time. One in C says what it gives, or else
+// nobody knows before it's called
+static madi_func_t *make_typed(madi_func_t *self, madi_limit_t *limit, madi_str_t *name) {
+    madi_vm_t *vm = MADI_VM_OF(self);
+    madi_obj_t *result = self->cf.result;
+    uint32_t last = vec_str_get(MADI_SEQ_DATA(name), -1);
+    bool is_question = last == '?';
+
+    if (MADI_OBJ_IS_CFUNC(MADI_OBJ(self)) || limit->gives == vm->t_obj ||
+        (result != NULL && madi_check_is_within(result, limit->gives) &&
+         (!is_question || MADI_HAS_OPTION(self->cf.opts, MADI_FUNC_IS_ASKING))))
+        return self;
+
+    bool is_cases = MADI_OBJ_IS_GFUNC(MADI_OBJ(self));
+    int count = VEC_COUNT(MADI_SEQ_DATA(limit->takes));
+    bool is_changed = false;
+
+    // Most of the time there are none to change
+    if (is_cases) {
+        VEC_EACH_PTR(MADI_GFUNC(self)->funcs, i, f, {
+            if (madi_func_takes(f, count) && make_typed(f, limit, name) != f)
+                is_changed = true;
+        });
+
+        if (!is_changed)
+            return self;
+    }
+
+    madi_func_t *typed = MADI_FUNC(madi_obj_clone(MADI_OBJ(self)));
+
+    typed->cf.doc = self->cf.doc;
+
+    if (typed->cf.bound == NULL)
+        typed->cf.origin = self;
+
+    if (is_cases) {
+        // The others are for something else
+        VEC_EACH_PTR(MADI_GFUNC(typed)->funcs, i, f, {
+            if (madi_func_takes(f, count)) {
+                madi_func_t *one = make_typed(f, limit, name);
+
+                vec_ptr_set(MADI_GFUNC(typed)->funcs, i, madi_obj_add_ref(MADI_OBJ(typed), MADI_OBJ(one)));
+            }
+        });
+
+        return typed;
+    }
+
+    if (result == NULL || madi_check_is_within(limit->gives, result))
+        typed->cf.result = madi_obj_add_ref(MADI_OBJ(typed), limit->gives);
+
+    if (is_question)
+        MADI_SET_OPTION(typed->cf.opts, MADI_FUNC_IS_ASKING);
+
+    // It may only have been fast because it could give anything
+    if (MADI_OBJ_IS_LFUNC(MADI_OBJ(typed)))
+        MADI_LFUNC(typed)->is_relay_known = false;
+
+    return typed;
+}
+
+// Does that if the name has such a type and the value is a function
+madi_obj_t *madi_func_give_type(madi_obj_t *check, madi_str_t *name, madi_obj_t *v) {
+    if (check == NULL || !MADI_OBJ_IS_LIMIT(check) || !MADI_OBJ_IS_CALLABLE(v) || madi_task_of(v) != NULL)
+        return v;
+
+    madi_limit_t *limit = madi_check_get_func(check);
+    return limit != NULL ? MADI_OBJ(make_typed(MADI_FUNC(v), limit, name)) : v;
 }
 
 // Returns the same function, but one that has to give True or False, and can only change what it made. Other names for
@@ -815,7 +892,8 @@ static bool bind_quickly(madi_scope_t *args, madi_sig_t *sig, madi_obj_t *arg) {
 
     // The arguments fit already, but a plain value isn't what the variable is checked for
     if (name->first != other->first || VEC_COUNT(name) != VEC_COUNT(other) || at == slots->capacity ||
-        (sig->check != NULL && (!sig->is_type || sig->check == MADI_VM_OF(args)->t_answer)))
+        (sig->check != NULL &&
+         (!sig->is_type || sig->check == MADI_VM_OF(args)->t_answer || madi_check_get_func(sig->check) != NULL)))
         return false;
 
     slots->items[at] = (struct madi_slot){.type_and_option = madi_sig_get_options(sig),

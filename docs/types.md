@@ -6,11 +6,13 @@ Types in Madi are optional, and are checked while the program runs. There are fo
 - [Results](#results)
 - [Variables](#variables)
 - [Functions behind a name](#functions-behind-a-name)
+- [Types of functions](#types-of-functions)
 - [Names with ?](#names-with-)
 - [read_only](#read_only)
 - [Records](#records)
 - [Methods and operators](#methods-and-operators)
 - [Choices with one_of](#choices-with-one_of)
+- [One type or another](#one-type-or-another)
 - [Ranges](#ranges)
 - [Text with text_of](#text-with-text_of)
 - [Any condition with where](#any-condition-with-where)
@@ -156,6 +158,46 @@ handlers.at(0)()            # => 'hi'
 - `@handler` always gives it without calling it.
 - For an argument that can be anything and is only kept or compared, write `: Object`.
 - [`madi check`](check.md) finds most of these before the program runs.
+
+## Types of functions
+
+`Function` is for any function. `[Tea] -> Boolean` is for one that takes a `Tea` and gives a `Boolean`:
+
+```madi
+Tea := type { name : String; price : Integer }
+Offer := type {
+    fits? : [Tea] -> Boolean
+    label : [Tea] -> String = { tea | tea.name }
+}
+chai := Tea { name = 'Chai'; price = 5 }
+cheap := Offer { fits? = { tea | tea.price < 10 } }
+cheap.fits?(chai)                   # => True
+
+Offer { fits? = { a, b | True } }   # Error: fits? of Offer must be a Function that takes a Tea and gives a Boolean, not one that takes 2 arguments
+```
+
+It's short for `Function([Tea], Boolean)`, which does the same. What the function takes is always a list, so `[] -> Tea` takes nothing and `[Tea, Integer] -> Tea` takes two things. If it gives nothing that matters, write `Object`, as in `[Tea] -> Object`.
+
+In front of a `|`, such a type needs parentheses, since `->` without them says what the function around it gives. With a line for each argument and `---` after them, it doesn't:
+
+```madi
+twice := { f : ([Integer] -> Integer), n : Integer | f(f(n)) }
+twice({ n | n * 2 }, 3)             # => 12
+
+count := {
+    numbers : List(Integer)
+    test? : [Integer] -> Boolean
+    -> Integer
+    ---
+    numbers.filter(@test?).size
+}
+count([5, 20]) { n | n > 9 }        # => 1
+```
+
+- What it takes is looked at once, when the function goes in there. An argument of it without a type fits everything.
+- What it gives is checked each time it's called. `cheap` with `{ tea | tea.name }` is only an error once `fits?` is called, or before that with [`madi check`](check.md#functions-that-are-passed-on).
+- It can be in other types, as in `List([Tea] -> Boolean)`. A `?` is for what's right before it, so `([Tea] -> Boolean)?` can be `Nil`, and `[Tea] -> Boolean?` is a function that can give it.
+- `[Integer] -> [Integer] -> Integer` gives a function.
 
 ## Names with ?
 
@@ -361,7 +403,36 @@ Category.values             # => ['Groceries', 'Fun']
 'Fun'.is?(Category)         # => True
 ```
 
-The choices can be types too, as in `Stage := one_of(Browsing, Paying)`. [`madi check`](check.md#forgotten-cases) finds functions that forget one of them.
+## One type or another
+
+A `|` between types allows each of them:
+
+```madi
+Order := type { id : Integer | String; teas : List(String) }
+Order { id = 5; teas = [] } .id         # => 5
+Order { id = 'A5'; teas = [] } .id      # => 'A5'
+Order { id = 5.5; teas = [] }           # Error: id of Order must be an Integer or a String, not 5.5
+```
+
+With your own types, each can have a [case](language.md#cases). [`madi check`](check.md#forgotten-cases) finds functions that forget one:
+
+```madi
+Browsing := type { items : Integer }
+Paying := type { total : Number }
+Stage := Browsing | Paying
+
+show := { b : Browsing | "{b.items} items" }
+show += { p : Paying | "{p.total} dollars" }
+next := { s : (Browsing | Paying) | show(s) }
+next(Paying { total = 9 })              # => '9 dollars'
+```
+
+On the same line as the `|` after the arguments, it needs parentheses, as in `next`. Leaving them out is an error that says so. With `---` after the arguments, it doesn't need any.
+
+- It's short for `one_of(Integer, String)`, and only for types. For values, write `one_of('small', 'large')`.
+- For a type that can be `Nil`, write `String?` and not `String | Nil`. A `?` is only for the type right before it, so `(Integer | String)?` has parentheses too.
+- `[Tea] -> Integer | String` is a [function](#types-of-functions) that gives one of the two, and `([Tea] -> Integer) | String` is a function or a text.
+- `List(Integer | String)` can have both in it, and `List(Integer) | List(String)` is a list with only one of them.
 
 ## Ranges
 
@@ -577,7 +648,7 @@ ages.set!(40, 'Hyoo')                       # Error: ages needs a key that is a 
 - Lists inside of lists remember theirs too, as in `List(List(Integer))`. With `List(Integer?)`, some of the items can be `Nil`.
 - Something new made from it, such as with `clone`, `map` or `++`, is an ordinary list again, until it's put somewhere with a type.
 - An argument is checked, but doesn't change the list. So a function can take any list that fits.
-- If a type like `one_of(List(Integer), List(String))` allows more than one kind, and a list such as `[]` fits several of them, it stays an ordinary one.
+- If a type like `List(Integer) | List(String)` allows more than one kind, and a list such as `[]` fits several of them, it stays an ordinary one.
 - A key is a text, a number, `True`, `False` or a list of those. In JSON, all of them are texts.
 
 Everything in a list is looked at when it's put into a field or passed as an argument, which takes longer for longer lists. One that remembers a type that fits is only looked at once.

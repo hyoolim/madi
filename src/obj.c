@@ -59,7 +59,9 @@ static bool is_called_by_name(madi_scope_t *local, madi_obj_t *check, bool is_ke
     if (check == vm->t_answer || madi_obj_has_loose_functions(vm, local) || (madi_task_of(v) != NULL && !is_kept))
         return true;
 
-    return check == NULL || check == vm->t_obj ? !is_kept : !madi_check_fits(v, check);
+    // With [Tea] -> Boolean it's always about the function
+    return check == NULL || check == vm->t_obj ? !is_kept
+                                               : madi_check_get_func(check) == NULL && !madi_check_fits(v, check);
 }
 
 // Same function, with what the type of its name says about what it gives
@@ -966,6 +968,10 @@ static void set_value(madi_obj_t *self, struct madi_slot *slot, madi_obj_t *v, b
         // One that was started with ~ is about what it gives
         if (slot->check == vm->t_answer && MADI_OBJ_IS_FUNC(v) && madi_task_of(v) == NULL)
             v = MADI_OBJ(madi_func_make_answer(MADI_FUNC(v)));
+
+        else if (slot->check != NULL && MADI_OBJ_IS_LIMIT(slot->check) && self->o.slots != NULL)
+            v = madi_func_give_type(
+                slot->check, MADI_STR(self->o.slots->layout->names[slot - self->o.slots->items].name), v);
 
         // Nothing has changed yet if one of them breaks
         if (MADI_OBJ_IS_INSTANCE(self))

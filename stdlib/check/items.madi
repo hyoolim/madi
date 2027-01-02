@@ -28,7 +28,7 @@ with_keys := { type, keys |
 taken_out := { type |
     item := type.item
     if(item.nil? || nothing?(item)) { return(item) }
-    copy := Known { kind = item.kind; of = item.of; item = item.item; keys = item.keys }
+    copy := Known { kind = item.kind; of = item.of; item = item.item; keys = item.keys; like = item.like }
     copy.loose? = True
     copy
 }
@@ -522,7 +522,7 @@ puts_items := set_of(words_in('push! unshift! set! insert! map! fill! update! ad
 # With ?? after it, there's something else for Nil
 surely := { type |
     if(!type.loose?) { return(type) }
-    with_item(Known { kind = type.kind; of = type.of; keys = type.keys }, type.item)
+    with_item(Known { kind = type.kind; of = type.of; keys = type.keys; like = type.like }, type.item)
 }
 type_of_list := { c, place |
     found := nothing_yet

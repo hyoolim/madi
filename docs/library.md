@@ -629,7 +629,7 @@ With `one_of`, something can be one of several records. The one that has the mos
 ```madi
 Sold := type { kind : one_of('sold'); tea : String }
 Added := type { kind : one_of('added'); tea : String; count : Integer }
-Events := List(one_of(Sold, Added))
+Events := List(Sold | Added)
 events := JSON.read('[{"kind": "added", "tea": "chai", "count": 2}, {"kind": "sold", "tea": "chai"}]', Events)
 events.map { e | e.is?(Sold) }      # => [False, True]
 ```

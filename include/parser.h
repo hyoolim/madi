@@ -27,8 +27,15 @@ struct madi_parser {
     int first_line; // Of the text, or 0 for the usual 1
     int column;
     int ops_length;
+    int arrow_line; // Of a type such as [Tea] -> Boolean without parentheses around it, or 0
+    int func_line;  // Where the { of the function is that's read
     bool is_terminated;
-    bool is_result;   // Right behind ->, where a ? belongs to the type
+    bool is_result; // Right behind ->, where a ? belongs to the type
+    bool is_header; // Between { and |, if there's one. There a -> can say what the function gives
+    bool is_shape;  // In the block of a type, which has no arguments. So a | there is always for types
+    bool is_next_shape;
+    char next_part;   // What the next expression follows, if a | in it is likely a mistake. See raise_if_loose
+    char part;        // The same for the one that's read, and 0 inside of it
     bool is_lenient;  // Leaves a } without a { to whoever asked for the code
     bool is_counted;  // Whether source is wanted without MADI_COVERAGE
     bool allows_idle; // Lines can do nothing, as in old recordings. See allow_idle in old_code.madi

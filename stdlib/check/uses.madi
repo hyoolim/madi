@@ -28,7 +28,10 @@ look := { c, place, at |
     type := kind == 'value' ? { made_at_once(c, place) } ! Nil
     if(!type.nil?) { look_fields(c, type.of, True, place, at, True); return(Nil) }
     if(!c.args.nil?) { look_args(c, place, at, Nil) }
-    if(strict? && kind == 'value') { check_called(c, place) }
+    if(kind == 'value') {
+        if(program.round > 1) { check_like(type_of(c.on, place), c.on, name_of_called(c.on), c.args, place, c.line) }
+        if(strict?) { check_called(c, place) }
+    }
 }
 
 # rex@bark, which gives Nil if there's none
@@ -60,6 +63,10 @@ look_function += { c, at, later? |
                 report(c.line, "{c.named} has to give {what} by its name alone, and this function needs arguments. Write its type with ->, as in {c.named} := \{ a -> Integer | ... }, or {c.named} : Function to keep it")
             }
         }
+    } else if(program.round > 1) {
+        wanted := wanted_of(c)
+        like := wanted.nil? ? Nil ! { wanted.at(0).like }
+        if(like.nil? ? False ! { takes_count?(c, like.at(0).size) }) { check_gives(c, like.at(1), like.at(2), wanted.at(1)) }
     }
     program.at_end = program.checked
     program.checked = before
@@ -71,17 +78,33 @@ check_answer += { name, type_code, place, line, what |
     if(program.round == 1 || (question?(name).not?)) { return(Nil) }
     v := literal(type_code)
     type := type_of(type_code, place)
+
+    # Like keep? : [Tea] -> Boolean, where keep?(tea) is the answer
+    if(!type.nil? && type.kind == 'func') {
+        check_answer(name, type.of.at(1), type.of.at(2), line, ' has to give a Boolean')
+        return(Nil)
+    }
     wrong? := if(!v.nil?) { !v.at(0).is?(Boolean) } else if(type.nil?) { False } else { type.kind != 'the' || !type.of.same_object?(Boolean) }
     if(wrong?) { report(line, name ++ what ++ ', since its name ends with ?') }
 }
 
 # Whether a function can give something else than what's after its ->
-check_gives := { c |
-    check_given(c, c.body.size == 0 ? { Nothing { line = c.line } } ! { c.body.last }, c.place)
-    check_returns(c, c.body, c.place)
+check_gives := { c | check_gives(c, c.gives, c.place.parent, name_of_code(c)) }
+check_gives += { c, type_code, type_place, name |
+    check := { value, place | check_given(value, place, type_code, type_place, name) }
+    check(c.body.size == 0 ? { Nothing { line = c.line } } ! { c.body.last }, c.place)
+
+    # In a block that's given to something, a return leaves the function around it
+    if(!c.gives.nil? || !c._retrieve('called').nil?) { check_returns(c.body, c.place, @check) }
 }
 name_of_code := { c | name := c._retrieve('called') ?? c._retrieve('named'); name.nil? ? 'The function' ! name }
-check_given := { c, value, place |
+check_given := {
+    value
+    place
+    type_code
+    type_place
+    name
+    ---
 
     # Each side of a condition is a way out of its own
     sides := sides_of(value, place)
@@ -91,16 +114,16 @@ check_given := { c, value, place |
         sides.each { i, s |
             if(s.kind == 'function') {
                 program.checked = s._retrieve('checked') ?? program.checked
-                check_given(c, s.body.last ?? Nothing { line = s.line }, s.place)
+                check_given(s.body.last ?? Nothing { line = s.line }, s.place, type_code, type_place, name)
             } else {
                 if(!known.nil?) { program.checked = known.at(0).at(i + known.at(2)) }
-                check_given(c, s, place)
+                check_given(s, place, type_code, type_place, name)
             }
             program.checked = before
         }
         return(Nil)
     }
-    check_fit(value, place, c.gives, c.place.parent, False, value.line) { problem | name_of_code(c) ++ ' must give ' ++ problem }
+    check_fit(value, place, type_code, type_place, False, value.line) { problem | name ++ ' must give ' ++ problem }
 }
 
 # Whether a return or break there would leave a finally
@@ -133,18 +156,18 @@ in_loop? := { place |
 
 # A return in a block leaves the function that has a name, so one in
 # there with its own name isn't about this one
-check_returns := { c, list, place |
+check_returns := { list, place, check : Function |
     list.each { v |
         if(v.kind == 'function') {
-            if(v._retrieve('called').nil?) { check_returns(c, v.body, v.place) }
+            if(v._retrieve('called').nil?) { check_returns(v.body, v.place, @check) }
         } else {
-            if(!v.on.nil?) { check_returns(c, [v.on], place) }
-            if(!v.args.nil?) { check_returns(c, v.args, place) }
+            if(!v.on.nil?) { check_returns([v.on], place, @check) }
+            if(!v.args.nil?) { check_returns(v.args, place, @check) }
             if(v.kind == 'bare' && v.name == 'return' && find(place, 'return').kind == 'live') {
                 if((count_of(v.args) ?? 2) < 2) {
                     before := program.checked
                     program.checked = v._retrieve('checked') ?? program.checked
-                    check_given(c, count_of(v.args) == 1 ? { v.args.at(0) } ! { Nothing { line = v.line } }, place)
+                    check(count_of(v.args) == 1 ? { v.args.at(0) } ! { Nothing { line = v.line } }, place)
                     program.checked = before
                 }
             }
@@ -256,7 +279,8 @@ look_bare := { c, place, at |
     if(f.kind == 'word') { look_word(c, place, at, f); return(Nil) }
     call := making(c, place)
     if(!call.nil?) { look_making(c, call, place, at); return(Nil) }
-    if(f.kind == 'live' && (name == 'List' || name == 'Map') && !args.nil? && program.round > 1) { check_holder(c) }
+    if(f.kind == 'live' && (name == 'List' || name == 'Map' || name == 'Function') && !args.nil? && program.round > 1) { check_holder(c) }
+    if(c.word == '|' && program.round > 1) { check_union(c) }
     type := args.nil? || f.sure?.not? || has(defining, name) ? Nil ! { type_of(callee(c), place) }
     making? := type.nil? ? False ! { type.kind == 'type' || (type.kind == 'the' ? { shape?(type.of) } ! False) }
     if(making?) { look_fields(c, type.of, type.kind == 'type', place, at, True); return(Nil) }
@@ -291,6 +315,31 @@ check_holder := { c |
         report(c.line, "List needs one type for what's in it, as in List(Integer). A list itself is written as [1, 2]")
     } else if(c.name == 'Map' && args.size != 2) {
         report(c.line, 'Map needs a type for its keys and one for its values, as in Map(String, Integer)')
+    } else if(c.name == 'Function') {
+        if(args.size != 2) {
+            report(c.line, 'Function needs a list of what it takes and then what it gives, as in Function([String], Integer)')
+        } else if(!literal(args.at(0)).nil? && args.at(0).kind != 'list') {
+            report(c.line, 'What a function takes is a list of types, as in Function([String], Integer), not ' ++ show(literal(args.at(0)).at(0)))
+        } else if(args.at(0).kind == 'list') {
+            other := args.at(0).args.find { v | !literal(v).nil? }
+            if(!other.nil?) {
+                report(c.line, 'What a function takes has to be types, as in [String] -> Integer, not ' ++ show(literal(other).at(0)))
+            } else if(!literal(args.at(1)).nil?) {
+                value := literal(args.at(1)).at(0)
+                report(c.line, value.nil? ? 'A function that gives nothing to use has Object there, as in [String] -> Object, and not Nil' ! { 'What a function gives has to be a type, as in [String] -> Integer, not ' ++ show(value) })
+            }
+        }
+    }
+}
+
+# Integer | String
+check_union := { c |
+    c.args.each { v |
+        value := literal(v)
+        if(!value.nil?) {
+            report(c.line, value.at(0).nil? ? 'A type that can also be Nil has a ? after it, as in String? and not String | Nil' ! { "| is only for types, as in Integer | String, and not for {show(value.at(0))}. For values, write one_of('a', 'b')" })
+            return(Nil)
+        }
     }
 }
 
@@ -429,7 +478,7 @@ check_value += {
     # What it gives is checked there, see say_what_it_gives
     if(!value._retrieve('named').nil?) { return(Nil) }
     is := type_of(value, place)
-    if(function?(is) && !misfit(value, place, type_code, type_place).nil?) {
+    if(function?(is) && !like?(function_for(type_code, type_place)) && !misfit(value, place, type_code, type_place).nil?) {
         given := result_of([[value, place]], Nil, place)
         if(given.nil?) { return(Nil) }
         value = Option { name = what; is = given; line = line }

@@ -168,10 +168,11 @@ check_called := { c, place |
     if(!strict_now?() || c.args.nil?) { return(Nil) }
     type := type_of(c.on, place)
     if(makes_one?(type, c)) { return(Nil) }
+    if(like?(type)) { return(Nil) }
     if(any_function?(type)) { check_each(functions_of(c.on, place, 0), name_of_called(c.on), c, place) } else { check_item(c.on, type, c, place) }
 }
 makes_one? := { type, c | !type.nil? && (type.kind == 'type' || type.kind == 'the') && c.args.size == 1 ? { c.args.at(0).kind == 'function' } ! False }
-any_function? := { type | type.nil? || type.kind == 'type' || type.kind == 'the' || type.kind == 'a' && !type.of.nil? && type.of.same_object?(Function) }
+any_function? := { type | type.nil? || like?(type) || type.kind == 'type' || type.kind == 'the' || type.kind == 'a' && !type.of.nil? && type.of.same_object?(Function) }
 name_of_called := { c | c.kind == 'function' ? 'the function' ! { name_of_value(c) } }
 
 # teas(1) is short for teas.at(1)
@@ -354,7 +355,39 @@ surely_fits? := { value, place, want |
             return(pairs.args.all? { p | p.kind == 'list' && p.args.size == 2 && key?(p.args.at(0)) && fits?(p.args.at(1)) })
         }
     }
-    surely_a?(what_is(value, place), want)
+    is := what_is(value, place)
+    if(want.kind == 'func' && !like?(is) && (is.nil? || function?(is))) {
+        functions := functions_of(value, place, 0)
+        return(functions.nil? ? False ! { functions.size > 0 && functions.all? { code | surely_such?(code, want.of) } })
+    }
+    surely_a?(is, want)
+}
+
+surely_all? := { list, place, wanted, home |
+    list.each { i, code | if(!surely_a?(type_in_place(code, place), declared(wanted.at(i), home))) { return(False) } }
+    True
+}
+
+# Whether a function without a type of its own always takes and gives that
+surely_such? := { code, like |
+    [takes, gives, home] := like
+    if(!takes_count?(code, takes.size)) { return(False) }
+    params := params_for(code.takes, takes.size)
+    given := []
+    params.each { i, p |
+        if(p.rest?) { return(False) }
+        is := type_in_place(takes.at(i), home)
+        if(!p.type.nil?) {
+            if(!surely_a?(is, declared(p.type, code.place.parent))) { return(False) }
+        } else if(!p.parts.nil?) {
+            return(False)
+        } else if(!p.name.nil? && !is.nil?) {
+            given.push!([code.place.defs.at(p.name), is])
+        }
+    }
+    want := declared(gives, home)
+    if(!want.nil? && want.kind == 'the' && want.of.same_object?(Object)) { return(True) }
+    surely_a?(code.gives.nil? ? { with_given(code, given) { type_at_end(code) } } ! { declared_result(code) }, want)
 }
 
 # Whether the first is always one of the other. Only what kind of thing it is
@@ -368,6 +401,13 @@ surely_a? := { is, want |
     if(want.kind == 'choice') {
         if(want.options.nil?) { return(False) }
         return(want.options.at(0).any? { o | v := literal(o); surely_a?(is, v.nil? ? { type_of(o, want.options.at(1)) } ! { Known { kind = 'the'; of = type_of(o, want.options.at(1)).of } }) })
+    }
+    if(want.kind == 'func') {
+        if(!like?(is)) { return(False) }
+        [takes, gives, home] := want.of
+        [own, result, there] := is.like
+        if(own.size != takes.size || !surely_all?(takes, home, own, there)) { return(False) }
+        return(surely_a?(type_in_place(result, there), declared(gives, home)))
     }
     if(want.kind == 'items') {
         if(is.kind != 'a' || is.of.nil? || !is.of.same_object?(want.of.at(0))) { return(False) }
@@ -388,7 +428,7 @@ surely_a? := { is, want |
 # Functions are mostly called when their name is there, so the other checks
 # don't say that something is one
 function_type? := { code, place |
-    if(code.nil? || code.kind != 'bare' || code.name != 'Function') { return(False) }
+    if(code.nil? || code.kind != 'bare' || code.name != 'Function' || !code.args.nil?) { return(False) }
     f := find(place, 'Function')
     f.sure? && f.kind == 'live'
 }
@@ -407,6 +447,18 @@ what_is := { code, place |
     if(f.kind == 'def' && f.sure? && !f.def.type.nil? ? { function_type?(f.def.type, f.def.place) } ! False) { a(Function) }
 }
 
+# What something like Integer | String can be there. One that never changes is what it starts with
+either_of := { code, place |
+    choices := options_of(code, place)
+    if(choices.size > 0 || code.kind != 'bare' || !code.args.nil?) { return(choices) }
+    f := find(place, code.name)
+    d := f.kind == 'def' && f.sure? ? f.def ! Nil
+    only? := d.nil? || d.param? || d.dirty? || d.type.nil? || d.values.size != 1 ? False ! { options_in(d.type, d.place).size > 0 }
+    if(!only?) { return([]) }
+    is := type_of(d.values.at(0).at(0), d.values.at(0).at(1))
+    is.nil? ? [] ! { [Option { name = code.name; is = is; line = code.line }] }
+}
+
 # The same for a value, where the type may not be known either
 must_fit := {
     value
@@ -420,6 +472,10 @@ must_fit := {
     want := declared(type_code, type_place)
     is := what_is(value, place)
     if(!want.nil? && want.kind == 'the' && want.of.same_object?(Object)) { return(Nil) }
+    if(is.nil? && !want.nil?) {
+        choices := either_of(value, place)
+        if(choices.size > 0 && choices.all? { o | surely_fits?(o, place, want) }) { return(Nil) }
+    }
     must_know(value, is, place, line)
     if(is.nil? || surely_fits?(value, place, want)) { return(Nil) }
     if(want.nil?) { return(hole(program.file, line, "It isn't clear what the type here is", line, 'type')) }
@@ -438,9 +494,17 @@ must_fit_case := { cases, args, place, line |
     sure? := { k |
         args.each { i, v |
             check := i < k.checks.size ? k.checks.at(i) ! Nil
-            if(!check.nil? && v.kind != 'function' && !(v.kind == 'bare' && has(leavers, v.name)) && literal(v).nil?) { if(!surely_fits?(v, place, wanted_by(check))) { return(False) } }
+            if(!check.nil? && v.kind != 'function' && !(v.kind == 'bare' && has(leavers, v.name)) && literal(v).nil?) { if(!fits_every?(v, i, place) && !surely_fits?(v, place, wanted_by(check))) { return(False) } }
         }
         True
+    }
+
+    # With Integer | String there can be a case for each
+    fits_every? := { v, i, place |
+        choices := type_of(v, place).nil? ? { either_of(v, place) } ! []
+        choices.size > 0 && choices.all? { o |
+            cases.any? { k | check := i < k.checks.size ? k.checks.at(i) ! Nil; check.nil? || surely_fits?(o, place, wanted_by(check)) }
+        }
     }
 
     # Cases that take anything there, or Nil, don't mind
@@ -457,7 +521,7 @@ must_fit_case := { cases, args, place, line |
         checks := cases.filter { k | i < k.checks.size && !k.checks.at(i).nil? } .map { k | k.checks.at(i) }
         if(v.kind != 'function' && literal(v).nil? && checks.size > 0) {
             is := what_is(v, place)
-            if(!checks.any? { check | surely_fits?(v, place, wanted_by(check)) }) {
+            if(!fits_every?(v, i, place) && !checks.any? { check | surely_fits?(v, place, wanted_by(check)) }) {
                 is.nil? ? { must_know(v, is, place, line) } ! { may_not_fit(v, is, checks.map { k | wanted_by(k) }, place, line) }
             }
         }

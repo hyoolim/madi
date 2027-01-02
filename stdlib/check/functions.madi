@@ -1,0 +1,124 @@
+# Functions with a type such as [Tea] -> Boolean, or Function([Tea], Boolean). That says what an argument without
+# a type is in { tea | tea.price < 10 }, and what calling it gives.
+# Whether it's known what a function takes and gives
+like? := { type | type.nil? ? False ! { !type.like.nil? } }
+result_of_like := { known |
+    if(!like?(known)) { return(Nil) }
+    [_, gives, place] := known.like
+    type_in_place(gives, place)
+}
+
+# What an argument without a type is, in a function that's given to something with such a type
+wanted_of_param := { d |
+    code := d.place.code
+    if(code.nil?) { return(Nil) }
+    wanted := wanted_of(code)
+    if(wanted.nil?) { return(Nil) }
+    like := wanted.at(0).like
+    if(like.nil?) { return(Nil) }
+    [takes, _, home] := like
+    if(!takes_count?(code, takes.size)) { return(Nil) }
+    params := params_for(code.takes, takes.size)
+    at := params.index_of { p | p.name == d.name }
+    if(at.nil?) { return(Nil) }
+    p := params.at(at)
+    p.rest? || p.self? || at >= takes.size ? Nil ! { type_in_place(takes.at(at), home) }
+}
+
+# What a function or list that's written there has to be, from what it's given to, and the name of that. Nil if
+# nothing says that
+wanted_of := { code |
+    to := code._retrieve('given_to')
+    if(to.nil?) { return(Nil) }
+    [c, place, at] := to
+    if(code._retrieve('wanted').nil?) { code.wanted := [Nil, -1] }
+    now := now_in(place)
+    if(code.wanted.at(1) == now) { return(code.wanted.at(0)) }
+
+    # What it's given to can be there because of it
+    code.wanted = [Nil, now]
+    found := find_wanted(c, place, at)
+    if(!found.nil?) { if(found.at(0).nil?) { found = Nil } }
+    code.wanted = [found, now]
+    found
+}
+puts_one := set_of(['push!', 'unshift!', 'set!', 'insert!'])
+find_wanted := { c, place, at |
+    name := c.name
+    args := c.args
+
+    # What a function gives, if it says what that is
+    if(c.kind == 'function') { return([function_for(c.gives, place.parent), 'The function']) }
+    if(c.kind == 'list') {
+        around := wanted_of(c)
+        return(around.nil? ? Nil ! { holds?(around.at(0)) ? [around.at(0).item, 'The function'] ! Nil })
+    }
+    if(name == '[]:=' || name == ':') { return(Nil) }
+    if(name == ':=') { return(args.size == 3 && at == 2 ? [function_for(args.at(1), place), args.at(0).value] ! Nil) }
+    if(name == '=' && args.size == 2) { return(wanted_by_name(c, place)) }
+    if(c.kind == 'value') { return(wanted_by_type(type_of(c.on, place), at, 'The function')) }
+    if(c.kind == 'bare') {
+        f := find(place, name)
+        return(f.kind == 'def' && f.sure? ? { wanted_by_def(f.def, c, at) } ! Nil)
+    }
+    if(c.kind != 'dot' && c.kind != 'self' || !name?(name)) { return(Nil) }
+    on := c.kind == 'self' ? { self_in(place) } ! { type_of(c.on, place) }
+    if(on.nil?) { return(Nil) }
+    if(on.kind == 'place') { d := on.of.defs.at(name); return(d.nil? ? Nil ! { wanted_by_def(d, c, at) }) }
+    if(holds?(on)) { return(has(puts_one, name) && at == args.size - 1 ? [on.item, 'The function'] ! Nil) }
+    if(on.kind != 'record') { return(Nil) }
+    if(on.of.fields.contains?(name)) { return(wanted_by_type(type_of_member(on, Callee { kind = c.kind; name = name; on = c.on; line = c.line }, place), at, name)) }
+    codes := cases_of_method(on.of, name)
+    codes.any? { code | code.nil? } ? Nil ! { within(on.of) { wanted_by_functions(codes, args.size, at) } }
+}
+
+# keep? = { tea | ... }, for a variable or a field
+wanted_by_name := { c, place |
+    name := c.args.at(0).value
+    if(c.kind == 'bare') {
+        if(!place.filled.nil? && !place.filled_shape.nil?) { if(place.filled_shape.fields.contains?(name)) { return([type_of_field(place.filled_shape, name), name]) } }
+        d := find_def(place, name)
+        if(d.nil?) { return(Nil) }
+        return(d.type.nil? ? Nil ! { [function_for(d.type, d.param? ? { d.place.parent } ! { d.place }), name] })
+    }
+    on := c.kind == 'self' ? { self_in(place) } ! { type_of(c.on, place) }
+    if(on.nil? || on.kind != 'record') { return(Nil) }
+    on.of.fields.contains?(name) ? [type_of_field(on.of, name), name] ! Nil
+}
+type_of_field := { shape, name |
+    field := shape.fields.at(name)
+    within(shape) { function_for(field.type, field._retrieve('place') ?? shape.place) }
+}
+wanted_by_def := { d, c, at |
+    like := like_of_def(d)
+    if(!like.nil?) { return(wanted_by_type(like, at, d.name)) }
+    codes := d.values.map { v | v.at(0) }
+    d.dirty? || d.param? || !codes.all? { code | code.kind == 'function' } ? Nil ! { wanted_by_functions(codes, c.args.size, at) }
+}
+
+# The argument of something that's called
+wanted_by_type := { known, at, name |
+    if(!like?(known)) { return(Nil) }
+    [takes, _, home] := known.like
+    at < takes.size ? [type_in_place(takes.at(at), home), name] ! Nil
+}
+
+# Only if a single case takes that many, since any of them could be meant otherwise
+wanted_by_functions := { codes, count, at |
+    fitting := codes.filter { code | takes_count?(code, count) }
+    if(fitting.size != 1) { return(Nil) }
+    code := fitting.at(0)
+    p := params_for(code.takes, count).at(at)
+    p.nil? || p.rest? || p.type.nil? || !literal(p.type).nil? ? Nil ! { [function_for(p.type, code.place.parent), p.name] }
+}
+
+# What something with that type is. In ([Integer] -> Integer) | String a function can only be the first
+function_for := { code, place |
+    type := type_of(code, place)
+    if(type.nil?) { return(Nil) }
+    if(type.kind == 'choice' && !type.options.nil?) {
+        kinds := type.options.at(0).filter { o | literal(o).nil? } .map { o | type_of(o, type.options.at(1)) } .filter { t | !t.nil? && t.kind == 'func' }
+        if(kinds.size == 1) { return(instance_of(kinds.at(0))) }
+    }
+    instance_of(type)
+}

@@ -18,7 +18,7 @@ describe := { file, note |
     field := field_of(note)
     if(!field.nil? && !field._retrieve('home').nil?) {
         home := file_with_path(field.home)
-        return(show(declared(home, field.start) ?? field.name, comment_above(home, field.start)))
+        return(show(declared(home, field.start, False) ?? field.name, comment_above(home, field.start)))
     }
     if(note.kind == 'module') { return('Module of ' ++ note.of.map { p | '`' ++ p.split('/').last ++ '`' } .join(', ')) }
     if(note.kind == 'word') { return(describe_word(note.name)) }
@@ -66,12 +66,12 @@ code_of := { home, d |
         } .join("\n"))
     }
     if(d.param? || !d.type.nil?) {
-        written := declared(home, d.start)
+        written := declared(home, d.start, d.param?)
         if(!written.nil?) { return(written) }
     }
     known := Check.type_of(Check.Callee { name = d.name; line = d.line }, d.place)
     if(!known.nil?) {
-        if(known.kind == 'type' || known.kind == 'choice' || known.kind == 'where' || known.kind == 'limit' || known.kind == 'items') { return(source_of(home, d)) }
+        if(known.kind == 'type' || known.kind == 'choice' || known.kind == 'where' || known.kind == 'limit' || known.kind == 'items' || known.kind == 'func') { return(source_of(home, d)) }
         text := type_text(known)
         if(!text.nil?) { return(d.name ++ ' : ' ++ text) }
     }
@@ -121,13 +121,15 @@ head_of := { home, f |
 }
 
 # A name with the type that's written after it, or Nil without one
-declared := { home, start |
+declared := { home, start, param? |
     text := home.part(start, start + 300)
     depth := 0
     size := 0
     done? := False
     typed? := False
-    Madi._parts(text).at(0).each { [kind, part] |
+
+    # Only with the { around it, a | ends the arguments. In x : Integer | String = 5 it's a part of the type
+    Madi._parts(param? ? '{' ++ text ! text).at(0).drop(param? ? 1 ! 0).each { [kind, part] |
         if(!done?) {
             if(kind == 'open') { depth += 1 }
             if(kind == 'close') { depth -= 1 }

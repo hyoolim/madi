@@ -36,7 +36,7 @@ static void set_field(madi_obj_t *self, struct madi_field *field, madi_obj_t *v)
 
     slot->type_and_option = MADI_SLOT_TYPE_OBJ;
     slot->check = field->check;
-    slot->value.obj = madi_obj_add_ref(self, v);
+    slot->value.obj = madi_obj_add_ref(self, madi_func_give_type(field->check, field->name, v));
 }
 
 static bool is_same_text(madi_str_t *a, madi_str_t *b) {
@@ -144,6 +144,8 @@ static void alloc_limit(madi_obj_t *self, madi_obj_t *parent) {
     LIMIT(self)->holder = LIMIT(parent)->holder;
     LIMIT(self)->item = LIMIT(parent)->item;
     LIMIT(self)->key = LIMIT(parent)->key;
+    LIMIT(self)->takes = LIMIT(parent)->takes;
+    LIMIT(self)->gives = LIMIT(parent)->gives;
     LIMIT(self)->low = LIMIT(parent)->low;
     LIMIT(self)->high = LIMIT(parent)->high;
     LIMIT(self)->characters = LIMIT(parent)->characters;
@@ -158,6 +160,8 @@ static MADI_OBJ_DEF_MARK_FUNC(mark_limit) {
     mark(LIMIT(self)->holder);
     mark(LIMIT(self)->item);
     mark(LIMIT(self)->key);
+    mark(MADI_OBJ(LIMIT(self)->takes));
+    mark(LIMIT(self)->gives);
     mark(LIMIT(self)->low);
     mark(LIMIT(self)->high);
     mark(MADI_OBJ(LIMIT(self)->characters));
@@ -298,14 +302,54 @@ static void add_characters(vec_t *text, madi_limit_t *limit) {
     add_value(text, MADI_OBJ(limit->characters));
 }
 
+static bool is_all_types(vec_t *values) {
+    for (int i = 0; i < VEC_COUNT(values); i++) {
+        if (!madi_check_is_type(MADI_OBJ(VEC_AT_PTR(values, i))))
+            return false;
+    }
+
+    return true;
+}
+
+// An Integer or a String. At the end, a function can't look as if it gave the others too
+static void add_check(vec_t *text, madi_obj_t *check);
+static void add_kinds(vec_t *text, vec_t *types) {
+    int added = 0;
+
+    for (int is_func = 0; is_func < 2; is_func++) {
+        for (int i = 0; i < VEC_COUNT(types); i++) {
+            madi_obj_t *one = MADI_OBJ(VEC_AT_PTR(types, i));
+
+            if ((MADI_OBJ_IS_LIMIT(one) && LIMIT(one)->takes != NULL) != is_func)
+                continue;
+
+            if (added++ > 0)
+                add_cstr(text, added == VEC_COUNT(types) ? " or " : ", ");
+
+            add_check(text, one);
+        }
+    }
+}
+
 static void add_check(vec_t *text, madi_obj_t *check) {
     if (MADI_OBJ_IS_LIMIT(check) && LIMIT(check)->base != NULL) {
+        bool is_func = MADI_OBJ_IS_LIMIT(LIMIT(check)->base) && LIMIT(LIMIT(check)->base)->takes != NULL;
+
+        // At the end it would look like what the function gives
+        add_cstr(text, is_func ? "Nil or " : "");
         add_check(text, LIMIT(check)->base);
-        add_cstr(text, " or Nil");
+        add_cstr(text, is_func ? "" : " or Nil");
 
     } else if (MADI_OBJ_IS_LIMIT(check) && LIMIT(check)->values != NULL) {
-        add_cstr(text, "one of ");
-        VEC_EACH_PTR(MADI_SEQ_DATA(LIMIT(check)->values), i, v, if (i > 0) add_cstr(text, ", "); add_value(text, v););
+        vec_t *values = MADI_SEQ_DATA(LIMIT(check)->values);
+        bool is_kinds = is_all_types(values);
+
+        add_cstr(text, is_kinds ? "" : "one of ");
+        if (is_kinds)
+            add_kinds(text, values);
+
+        else
+            VEC_EACH_PTR(values, i, v, if (i > 0) add_cstr(text, ", "); add_value(text, v););
 
     } else if (MADI_OBJ_IS_LIMIT(check) && LIMIT(check)->item != NULL) {
         add_kind(text, LIMIT(check)->holder);
@@ -322,6 +366,28 @@ static void add_check(vec_t *text, madi_obj_t *check) {
 
         add_check(text, LIMIT(check)->item);
 
+    } else if (MADI_OBJ_IS_LIMIT(check) && LIMIT(check)->takes != NULL) {
+        vec_t *takes = MADI_SEQ_DATA(LIMIT(check)->takes);
+
+        add_cstr(text, "a Function that takes ");
+
+        if (VEC_COUNT(takes) == 0)
+            add_cstr(text, "nothing");
+
+        VEC_EACH_PTR(takes, i, one, {
+            if (i > 0)
+                add_cstr(text, i == VEC_COUNT(takes) - 1 ? " and " : ", ");
+
+            add_check(text, one);
+        });
+        add_cstr(text, VEC_COUNT(takes) > 1 ? ", and gives " : " and gives ");
+
+        if (LIMIT(check)->gives == MADI_VM_OF(check)->t_obj)
+            add_cstr(text, "anything");
+
+        else
+            add_check(text, LIMIT(check)->gives);
+
     } else if (MADI_OBJ_IS_LIMIT(check) && LIMIT(check)->condition != NULL) {
         madi_obj_t *holder = LIMIT(check)->holder;
 
@@ -329,8 +395,9 @@ static void add_check(vec_t *text, madi_obj_t *check) {
         add_cstr(text,
                  !MADI_OBJ_IS_LIMIT(holder)                                              ? " with "
                  : LIMIT(holder)->condition != NULL || LIMIT(holder)->characters != NULL ? " and "
-                 : LIMIT(holder)->values != NULL || LIMIT(holder)->item != NULL          ? ", with "
-                                                                                         : " with ");
+                 : LIMIT(holder)->values != NULL || LIMIT(holder)->item != NULL || LIMIT(holder)->takes != NULL
+                     ? ", with "
+                     : " with ");
         add_str(text, LIMIT(check)->phrase);
 
     } else if (MADI_OBJ_IS_LIMIT(check) && LIMIT(check)->characters != NULL) {
@@ -407,6 +474,59 @@ static bool is_worth_showing(madi_obj_t *v) {
            (!MADI_OBJ_OWNS_VIEW(v) && (MADI_OBJ_IS_TYPE(v, vm->t_num) || MADI_OBJ_IS_TYPE(v, vm->t_str)));
 }
 
+// What a function says about itself, for one that doesn't fit, such as "one that takes 2 arguments and gives a String"
+static void add_func(vec_t *text, madi_func_t *func) {
+    if (MADI_OBJ_IS_GFUNC(MADI_OBJ(func))) {
+        add_cstr(text, "one whose cases are for something else");
+        return;
+    }
+
+    vec_t *sigs = func->cf.sigs;
+    int count = func->cf.min_argc;
+    bool has_types = false;
+    char number[40];
+
+    if (sigs != NULL && count == func->cf.max_argc && count == VEC_COUNT(sigs))
+        VEC_EACH_PTR(sigs, i, sig, {
+            if (MADI_SIG(sig)->check != NULL && MADI_SIG(sig)->check != MADI_VM_OF(func)->t_obj)
+                has_types = true;
+        });
+
+    add_cstr(text, "one that takes ");
+
+    if (has_types) {
+        VEC_EACH_PTR(sigs, i, sig, {
+            madi_obj_t *check = MADI_SIG(sig)->check;
+
+            if (i > 0)
+                add_cstr(text, i == count - 1 ? " and " : ", ");
+
+            if (check == NULL || check == MADI_VM_OF(func)->t_obj)
+                add_cstr(text, "anything");
+
+            else
+                add_check(text, check);
+        });
+
+    } else if (count == 0 && func->cf.max_argc == 0) {
+        add_cstr(text, "nothing");
+
+    } else {
+        snprintf(number,
+                 sizeof(number),
+                 "%s%d argument%s",
+                 func->cf.max_argc > count ? "at least " : "",
+                 count,
+                 count == 1 ? "" : "s");
+        add_cstr(text, number);
+    }
+
+    if (func->cf.result != NULL && func->cf.result != MADI_VM_OF(func)->t_obj) {
+        add_cstr(text, " and gives ");
+        add_check(text, func->cf.result);
+    }
+}
+
 static madi_str_t *explain(madi_vm_t *vm,
                            madi_str_t *name,
                            const char *of,
@@ -440,7 +560,12 @@ static madi_str_t *explain(madi_vm_t *vm,
     }
 
     add_cstr(text, ", not ");
-    add_value(text, v);
+
+    if (madi_check_get_func(check) != NULL && MADI_OBJ_IS_CALLABLE(v) && madi_task_of(v) == NULL)
+        add_func(text, MADI_FUNC(v));
+
+    else
+        add_value(text, v);
 
     while (MADI_OBJ_IS_LIMIT(check) && (LIMIT(check)->base != NULL || LIMIT(check)->condition != NULL))
         check = LIMIT(check)->base != NULL ? LIMIT(check)->base : LIMIT(check)->holder;
@@ -636,7 +761,7 @@ static bool is_made_of(madi_obj_t *v, madi_limit_t *limit) {
 bool madi_limit_is_simple(madi_obj_t *check) {
     madi_limit_t *limit = LIMIT(check);
 
-    if (limit->condition != NULL || limit->item != NULL)
+    if (limit->condition != NULL || limit->item != NULL || limit->takes != NULL)
         return false;
 
     if (limit->values != NULL)
@@ -647,6 +772,51 @@ bool madi_limit_is_simple(madi_obj_t *check) {
 
     return (limit->base == NULL || !MADI_OBJ_IS_LIMIT(limit->base) || madi_limit_is_simple(limit->base)) &&
            (limit->holder == NULL || !MADI_OBJ_IS_LIMIT(limit->holder) || madi_limit_is_simple(limit->holder));
+}
+
+// The part of a type that's about what a function takes and gives, also in one with a ? or a condition, or NULL
+madi_limit_t *madi_check_get_func(madi_obj_t *check) {
+    while (check != NULL && MADI_OBJ_IS_LIMIT(check)) {
+        if (LIMIT(check)->takes != NULL)
+            return LIMIT(check);
+
+        check = LIMIT(check)->base != NULL ? LIMIT(check)->base : LIMIT(check)->holder;
+    }
+
+    return NULL;
+}
+
+// Whether something can be both. A function that takes any Number is fine for an Integer, and one that only says that
+// it gives a Number may always give an Integer
+static bool can_be_both(madi_obj_t *a, madi_obj_t *b) {
+    if (a == NULL || b == NULL)
+        return true;
+
+    if (!madi_check_is_type(a) || !madi_check_is_type(b))
+        return madi_check_is_type(a) ? madi_func_is_match(b, a) : madi_func_is_match(a, b);
+
+    return madi_check_is_within(a, b) || madi_check_is_within(b, a);
+}
+
+// Only looks at what the function says about itself
+static bool is_such_func(madi_func_t *func, madi_limit_t *limit) {
+    vec_t *takes = MADI_SEQ_DATA(limit->takes);
+
+    if (MADI_OBJ_IS_GFUNC(MADI_OBJ(func))) {
+        VEC_EACH_PTR(MADI_GFUNC(func)->funcs, i, one, if (is_such_func(one, limit)) return true);
+        return false;
+    }
+
+    if (!madi_func_takes(func, VEC_COUNT(takes)) || !can_be_both(func->cf.result, limit->gives))
+        return false;
+
+    if (func->cf.sigs != NULL)
+        VEC_EACH_PTR(takes, i, one, {
+            if (i < VEC_COUNT(func->cf.sigs) && !can_be_both(one, MADI_SIG(VEC_AT_PTR(func->cf.sigs, i))->check))
+                return false;
+        });
+
+    return true;
 }
 
 // Checks
@@ -673,6 +843,9 @@ bool madi_check_fits(madi_obj_t *v, madi_obj_t *check) {
 
         if (LIMIT(check)->holder == NULL || !madi_check_fits(v, LIMIT(check)->holder))
             return false;
+
+        if (LIMIT(check)->takes != NULL)
+            return MADI_OBJ_IS_CALLABLE(v) && madi_task_of(v) == NULL && is_such_func(MADI_FUNC(v), LIMIT(check));
 
         if (LIMIT(check)->condition != NULL)
             return holds_for(LIMIT(check), v);
@@ -718,6 +891,19 @@ static bool has_methods(madi_obj_t *self) {
 
 static bool is_same_or_none(madi_obj_t *a, madi_obj_t *b) {
     return a == b || (a != NULL && b != NULL && madi_check_is_same(a, b));
+}
+
+static bool has_same_takes(madi_limit_t *a, madi_limit_t *b, bool is_same(madi_obj_t *, madi_obj_t *)) {
+    if (a->takes == NULL || b->takes == NULL)
+        return a->takes == b->takes;
+
+    vec_t *mine = MADI_SEQ_DATA(a->takes), *others = MADI_SEQ_DATA(b->takes);
+
+    if (VEC_COUNT(mine) != VEC_COUNT(others))
+        return false;
+
+    VEC_EACH_PTR(mine, i, one, if (!is_same(one, VEC_AT_PTR(others, i))) return false);
+    return true;
 }
 
 // Whether both are the same, or types that were made from the same things, such as List(Integer) and
@@ -770,9 +956,12 @@ bool madi_check_is_same(madi_obj_t *a, madi_obj_t *b) {
         });
     }
 
-    return is_same_or_none(x->base, y->base) && is_same_or_none(x->holder, y->holder) &&
-           is_same_or_none(x->item, y->item) && is_same_or_none(x->key, y->key) && is_same_or_none(x->low, y->low) &&
-           is_same_or_none(x->high, y->high);
+    if (!has_same_takes(x, y, is_same_or_none))
+        return false;
+
+    return is_same_or_none(x->base, y->base) && is_same_or_none(x->gives, y->gives) &&
+           is_same_or_none(x->holder, y->holder) && is_same_or_none(x->item, y->item) &&
+           is_same_or_none(x->key, y->key) && is_same_or_none(x->low, y->low) && is_same_or_none(x->high, y->high);
 }
 
 // Whether what fits a always fits b as well, which is only true if that's certain
@@ -820,6 +1009,11 @@ bool madi_check_is_within(madi_obj_t *a, madi_obj_t *b) {
 
         if (!MADI_OBJ_IS_LIMIT(a) || limit->holder == NULL || LIMIT(a)->holder == NULL)
             return false;
+
+        // One that takes any Number also takes each Integer
+        if (limit->takes != NULL)
+            return has_same_takes(limit, LIMIT(a), madi_check_is_within) &&
+                   madi_check_is_within(LIMIT(a)->gives, limit->gives);
 
         if (limit->item != NULL)
             return LIMIT(a)->item != NULL && LIMIT(a)->holder == limit->holder &&
@@ -878,7 +1072,10 @@ madi_obj_t *madi_check_for_name(madi_scope_t *local, madi_str_t *name, madi_obj_
     if (check == vm->t_obj)
         return vm->t_answer;
 
-    if (check != vm->t_bool && check != vm->t_true && check != vm->t_false)
+    // Like keep? : [Tea] -> Boolean, where keep?(tea) is the answer
+    madi_obj_t *gives = MADI_OBJ_IS_LIMIT(check) && LIMIT(check)->takes != NULL ? LIMIT(check)->gives : check;
+
+    if (gives != vm->t_bool && gives != vm->t_true && gives != vm->t_false)
         madi_vm_raise_cstr(vm,
                            "%s has to be a Boolean and not %s, since its name ends with ?",
                            name,
@@ -2678,6 +2875,21 @@ static bool add_code(vec_t *text, madi_obj_t *v) {
         return true;
     }
 
+    if (MADI_OBJ_IS_LIMIT(v) && !has_methods(v) && LIMIT(v)->takes != NULL) {
+        add_cstr(text, "[");
+
+        VEC_EACH_PTR(MADI_SEQ_DATA(LIMIT(v)->takes), i, one, {
+            if (i > 0)
+                add_cstr(text, ", ");
+
+            if (!add_code(text, one))
+                return false;
+        });
+
+        add_cstr(text, "] -> ");
+        return add_code(text, LIMIT(v)->gives);
+    }
+
     if (!MADI_OBJ_IS_LIMIT(v) || has_methods(v) || LIMIT(v)->holder == NULL || LIMIT(v)->item == NULL) {
         struct madi_slot *slot = v->o.slots != NULL ? madi_obj_get_slot(v, MADI_OBJ(vm->str_class)) : NULL;
 
@@ -2686,10 +2898,37 @@ static bool add_code(vec_t *text, madi_obj_t *v) {
             return true;
         }
 
-        if (!MADI_OBJ_IS_LIMIT(v) || LIMIT(v)->base == NULL || !add_code(text, LIMIT(v)->base))
+        if (MADI_OBJ_IS_LIMIT(v) && LIMIT(v)->values != NULL && is_all_types(MADI_SEQ_DATA(LIMIT(v)->values))) {
+            VEC_EACH_PTR(MADI_SEQ_DATA(LIMIT(v)->values), i, one, {
+                madi_obj_t *type = one;
+                bool is_func = MADI_OBJ_IS_LIMIT(type) && LIMIT(type)->takes != NULL && !has_methods(type);
+
+                add_cstr(text, i > 0 ? " | " : "");
+                add_cstr(text, is_func ? "(" : "");
+
+                if (!add_code(text, one))
+                    return false;
+
+                add_cstr(text, is_func ? ")" : "");
+            });
+            return true;
+        }
+
+        if (!MADI_OBJ_IS_LIMIT(v) || LIMIT(v)->base == NULL)
             return false;
 
-        add_cstr(text, "?");
+        madi_obj_t *base = LIMIT(v)->base;
+        bool is_named = base->o.slots != NULL && madi_obj_get_slot(base, MADI_OBJ(vm->str_class)) != NULL;
+        bool is_loose = MADI_OBJ_IS_LIMIT(base) && ((LIMIT(base)->takes != NULL && !has_methods(base)) ||
+                                                    (LIMIT(base)->values != NULL && !is_named));
+
+        if (is_loose)
+            add_cstr(text, "(");
+
+        if (!add_code(text, base))
+            return false;
+
+        add_cstr(text, is_loose ? ")?" : "?");
         return true;
     }
 
@@ -2911,6 +3150,41 @@ static void one_of(madi_obj_t *self, madi_scope_t *local) {
     MADI_RETURN(limit);
 }
 
+// Integer | String is short for one_of(Integer, String)
+static void either_obj_obj(madi_obj_t *self, madi_scope_t *local) {
+    madi_obj_t *sides[] = {self, MADI_ARG(0)};
+    madi_obj_t *limit = madi_obj_alloc(MADI_VM->t_limit);
+    madi_list_t *values = madi_list_new(MADI_VM);
+
+    LIMIT(limit)->values = MADI_LIST(madi_obj_add_ref(limit, MADI_OBJ(values)));
+
+    for (int i = 0; i < 2; i++) {
+        if (sides[i] == MADI_NIL)
+            madi_vm_raise_cstr(MADI_VM,
+                               "A type that can also be Nil has a ? after it, as in String? and not String | Nil");
+
+        if (!madi_check_is_type(sides[i]))
+            madi_vm_raise_cstr(MADI_VM,
+                               "| is only for types, as in Integer | String, and not for %s. For values, write "
+                               "one_of('a', 'b')",
+                               madi_check_describe(sides[i]));
+
+        // (A | B) | C
+        if (i == 0 && MADI_OBJ_IS_LIMIT(self) && LIMIT(self)->values != NULL) {
+            VEC_EACH_PTR(MADI_SEQ_DATA(LIMIT(self)->values),
+                         n,
+                         one,
+                         vec_ptr_push(MADI_SEQ_DATA(values), madi_obj_add_ref(MADI_OBJ(values), one)));
+            continue;
+        }
+
+        vec_ptr_push(MADI_SEQ_DATA(values), madi_obj_add_ref(MADI_OBJ(values), sides[i]));
+    }
+
+    madi_obj_freeze(MADI_OBJ(values));
+    MADI_RETURN(limit);
+}
+
 // Whether something that can be a key may fit
 static bool can_be_key(madi_obj_t *check) {
     madi_vm_t *vm = MADI_VM_OF(check);
@@ -2940,6 +3214,15 @@ madi_obj_t *madi_check_make_items(madi_obj_t *holder, madi_scope_t *args) {
     madi_vm_t *vm = MADI_VM_OF(holder);
     bool is_map = holder == vm->t_map;
     int argc = VEC_IS_INIT(&args->stack) ? VEC_COUNT(&args->stack) : 0;
+
+    if (holder == vm->t_func) {
+        if (argc != 2)
+            madi_vm_raise_cstr(vm,
+                               "Function needs a list of what it takes and then what it gives, as in "
+                               "Function([String], Integer)");
+
+        return madi_check_make_func(vm, VEC_AT_PTR(&args->stack, 0), VEC_AT_PTR(&args->stack, 1));
+    }
 
     if (argc != (is_map ? 2 : 1))
         madi_vm_raise_cstr(
@@ -2972,6 +3255,41 @@ madi_obj_t *madi_check_make_items(madi_obj_t *holder, madi_scope_t *args) {
         LIMIT(limit)->key = madi_obj_add_ref(limit, key);
     }
 
+    return limit;
+}
+
+// Function([Tea], Boolean) and [Tea] -> Boolean
+madi_obj_t *madi_check_make_func(madi_vm_t *vm, madi_obj_t *takes, madi_obj_t *gives) {
+    if (!MADI_OBJ_IS_TYPE(takes, vm->t_list) || takes == vm->t_list)
+        madi_vm_raise_cstr(vm,
+                           "What a function takes is a list of types, as in Function([String], Integer), not %s",
+                           madi_check_describe(takes));
+
+    madi_list_t *types = madi_list_new(vm);
+
+    VEC_EACH_PTR(MADI_SEQ_DATA(takes), i, one, {
+        if (!madi_check_is_type(one))
+            madi_vm_raise_cstr(vm,
+                               "What a function takes has to be types, as in [String] -> Integer, not %s",
+                               madi_check_describe(one));
+
+        vec_ptr_push(MADI_SEQ_DATA(types), madi_obj_add_ref(MADI_OBJ(types), one));
+    });
+
+    if (!madi_check_is_type(gives))
+        madi_vm_raise_cstr(vm,
+                           gives == vm->t_nil
+                               ? "A function that gives nothing to use has Object there, as in "
+                                 "[String] -> Object, and not Nil"
+                               : "What a function gives has to be a type, as in [String] -> Integer, not %s",
+                           madi_check_describe(gives));
+
+    madi_obj_t *limit = madi_obj_alloc(vm->t_limit);
+
+    madi_obj_freeze(MADI_OBJ(types));
+    LIMIT(limit)->holder = vm->t_func;
+    LIMIT(limit)->takes = MADI_LIST(madi_obj_add_ref(limit, MADI_OBJ(types)));
+    LIMIT(limit)->gives = madi_obj_add_ref(limit, gives);
     return limit;
 }
 
@@ -3559,7 +3877,7 @@ static bool is_plain_check(madi_obj_t *check) {
 
     madi_limit_t *limit = LIMIT(check);
 
-    if (limit->condition != NULL)
+    if (limit->condition != NULL || limit->takes != NULL)
         return false;
 
     if (limit->values != NULL)
@@ -4341,6 +4659,15 @@ static void key_limit(madi_obj_t *self, madi_scope_t *local) {
     MADI_RETURN(LIMIT(self)->key != NULL ? LIMIT(self)->key : MADI_NIL);
 }
 
+// What the functions of [Tea] -> Boolean take and give
+static void takes_limit(madi_obj_t *self, madi_scope_t *local) {
+    MADI_RETURN(LIMIT(self)->takes != NULL ? MADI_OBJ(LIMIT(self)->takes) : MADI_NIL);
+}
+
+static void gives_limit(madi_obj_t *self, madi_scope_t *local) {
+    MADI_RETURN(LIMIT(self)->gives != NULL ? LIMIT(self)->gives : MADI_NIL);
+}
+
 static void values_limit(madi_obj_t *self, madi_scope_t *local) {
     madi_list_t *values = madi_list_new(MADI_VM);
 
@@ -4394,6 +4721,7 @@ void madi_record_lib_init(madi_vm_t *vm) {
     madi_obj_set_cfunc_madi(core, "text_of", text_of, str, vm->t_int, NULL);
     madi_obj_set_cfunc_madi(core, "text_of", text_of, str, vm->t_int, vm->t_int, NULL);
     madi_obj_set_cfunc_madi(obj, "_maybe", maybe_obj, NULL);
+    madi_obj_set_cfunc_madi(obj, "|", either_obj_obj, obj, NULL);
     madi_obj_set_cfunc_madi(obj, "_phrase", phrase_obj, NULL);
     madi_obj_set_cfunc_madi(obj, "_called", called_obj_str, str, NULL);
     madi_obj_set_cfunc_madi(obj, "where", where_obj, (madi_obj_t *)-1);
@@ -4451,6 +4779,8 @@ void madi_record_lib_init(madi_vm_t *vm) {
     madi_obj_set_cfunc_madi(limit, "_item", item_limit, NULL);
     madi_func_set_leaf(limit, "_item");
     madi_obj_set_cfunc_madi(limit, "_key", key_limit, NULL);
+    madi_obj_set_cfunc_madi(limit, "_takes", takes_limit, NULL);
+    madi_obj_set_cfunc_madi(limit, "_gives", gives_limit, NULL);
     madi_func_set_leaf(limit, "_key");
     madi_obj_set_cfunc_madi(limit, "values", values_limit, NULL);
     madi_func_set_leaf(limit, "values");

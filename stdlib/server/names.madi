@@ -191,7 +191,7 @@ kind_of_value := { name, value |
     if(value.kind == 'function') { return('function') }
     if(value.kind == 'bare') {
         if(value.name == 'use' || value.name == 'isolate') { return('module') }
-        if(['type', 'action', 'one_of', 'List', 'Map'].contains?(value.name)) { return('type') }
+        if(['type', 'action', 'one_of', 'List', 'Map', 'Function'].contains?(value.name)) { return('type') }
     }
     if(value.kind == 'dot' && ['with', 'where', 'from'].contains?(value.name) && name.at(0).between?('A', 'Z')) { return('type') }
     name.at(0).between?('A', 'Z') ? 'constant' ! 'variable'

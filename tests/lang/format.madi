@@ -88,5 +88,14 @@ Tester.new('Format').do {
     .test('not closed', error("a\nb(\nc"), '2: Cannot find ) to close group')
     .test('list_of', formatted('a : list_of(Integer) := []'), "a : List(Integer) = []\n")
     .test('map_of stays', formatted('a : map_of(Integer)'), "a : map_of(Integer)\n")
+
+    # Types with -> and |
+    .test('types with -> and |', [line('x:[Tea]->Integer|String = y'), line('Id:=Integer|List(Integer)?'), line('f:={a:(Integer|String),b:([T]->T)? |a}')], [
+        'x : [Tea] -> Integer | String = y'
+        'Id := Integer | List(Integer)?'
+        'f := { a : (Integer | String), b : ([T] -> T)? | a }'
+    ])
+    .test('in a type', line('T := type{a:Integer,id:Integer|String,f:[Integer]->Integer}'), 'T := type { a : Integer; id : Integer | String; f : [Integer] -> Integer }')
+    .test('over several lines', formatted("f := \{\n  a : Integer|String\n  b:[Integer]->Integer\n  ->Integer|String\n  ---\n  a\n}"), "f := \{\n    a : Integer | String\n    b : [Integer] -> Integer\n    -> Integer | String\n    ---\n    a\n}\n")
     .finish
 }

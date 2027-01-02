@@ -58,6 +58,10 @@ static madi_code_t *new_call(madi_instr_t *instr, const char *kind, madi_obj_t *
 }
 
 // Instructions come one after the other, like x .y @[1 ]. This puts what belongs together into one part
+static bool is_union_word(const madi_str_t *word) {
+    return vec_str_cmp_cstr(MADI_SEQ_DATA(word), "|") == 0;
+}
+
 static madi_list_t *read_all(madi_vm_t *vm, madi_instr_t *instr) {
     madi_list_t *result = madi_list_new(vm);
     madi_code_t *last = NULL;
@@ -106,6 +110,23 @@ static madi_list_t *read_all(madi_vm_t *vm, madi_instr_t *instr) {
             break;
         case MADI_INSTR_TYPE_APPLY_MSG:
             code = new_call(instr, "dot", MADI_OBJ(last));
+
+            // Integer | String is one_of(Integer, String) for everyone who reads it
+            if (vec_str_cmp_cstr(MADI_SEQ_DATA(code->name), "|") == 0 && code->args != NULL && last != NULL) {
+                bool is_more = last->word != NULL && is_union_word(last->word);
+                madi_list_t *args = is_more ? last->args : madi_list_new(vm);
+
+                if (!is_more)
+                    vec_ptr_push(MADI_SEQ_DATA(args), MADI_OBJ(last));
+
+                vec_concat(MADI_SEQ_DATA(args), MADI_SEQ_DATA(code->args));
+                code->kind = madi_str_new_from_cstr(vm, "bare");
+                code->name = madi_str_new_from_cstr(vm, "one_of");
+                code->word = madi_str_new_from_cstr(vm, "|");
+                code->on = NULL;
+                code->args = args;
+            }
+
             is_start = false;
             break;
         case MADI_INSTR_TYPE_SLOT_MSG:

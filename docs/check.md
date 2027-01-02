@@ -121,6 +121,17 @@ This only covers what surely runs:
 - An argument without a type that gets a function can only be called. If its name is used alone anywhere in there, that's reported, with [what to write instead](types.md#arguments-without-a-type).
 - Neither are calls that more than one case may fit, and more than 5 calls inside each other.
 
+### Functions that are passed on
+
+A [type such as `[Tea] -> Boolean`](types.md#types-of-functions) says what a function takes and gives. So what's known inside of a block comes from there, also when its arguments have no types:
+
+```
+Tea := type { name : String; price : Integer }
+count := { teas : List(Tea), test? : ([Tea] -> Boolean) | teas.filter(@test?).size }
+count(teas) { tea | tea.prize > 5 }     # Tea has no prize. Did you mean price?
+count(teas) { tea | tea.price }         # test? must give a Boolean, not an Integer
+```
+
 ### Values that can be Nil
 
 A type that ends with `?` says that there may be nothing. Then the program has to look before it uses the value, even if today there always is one:
@@ -163,12 +174,12 @@ page.madi:1: HTML on a line of its own only loads it. Start the file with needs(
 
 ### Forgotten cases
 
-If something is declared with [`one_of`](types.md#choices-with-one_of), a function that gets it needs a case for each of the choices:
+If something has [one type or another](types.md#one-type-or-another), or a type made with [`one_of`](types.md#choices-with-one_of), a function that gets it needs a case for each of the choices:
 
 ```madi
 Browsing := type { items : Integer }
 Paying := type { total : Number }
-Stage := one_of(Browsing, Paying)
+Stage := Browsing | Paying
 
 show := { b : Browsing | print(b.items, ' items') }
 view := { s : Stage | show(s) }      # show has no case for Paying, which s can be

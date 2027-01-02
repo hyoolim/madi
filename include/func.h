@@ -118,6 +118,7 @@ madi_gfunc_t *madi_func_combine(madi_func_t *self, madi_func_t *other);
 void madi_func_combine_words(madi_scope_t *args);
 madi_func_t *madi_func_bind(madi_func_t *self, madi_obj_t *recv);
 bool madi_func_has_madi_code(madi_func_t *self);
+madi_obj_t *madi_func_give_type(madi_obj_t *check, madi_str_t *name, madi_obj_t *v);
 madi_func_t *madi_func_make_answer(madi_func_t *self);
 madi_func_t *madi_func_make_giving(madi_func_t *self, madi_obj_t *check, madi_str_t *name);
 madi_func_t *madi_func_make_method(madi_func_t *self);

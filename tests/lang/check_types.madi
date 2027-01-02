@@ -443,5 +443,39 @@ t := Tea { n = 1 }
     .test('another name for the type', check("Click := Function\na : Click = \{ 5 }\na().upper\nPrice := Integer\nb : Price = \{ 'x' }"), ['3: Integer has no upper', "5: b must give an Integer, not 'x'"])
     .test('a type that the call gives', check("f := \{ kind, n | x : kind = \{ 5 }; x }\nf(Integer, 1)\nf(Function, 1)\nf(String, 1)"), ['4: f breaks with a String and 1. On line 1, x must give a String, not an Integer'])
     .test('only who has the name can', check("f := \{ g : Integer | g }\nf(\{ 5 })\nT := type \{ n : Integer }\nT \{ n = \{ 5 } }"), ['2: g in f must be an Integer, not a Function', '4: n of T must be an Integer, not a Function'])
+
+    # Types of functions, such as [Tea] -> Boolean
+    tea_types := "Tea := type \{ name : String; price : Integer }\nFilter := type \{ test : [Tea] -> Boolean; label : [Tea] -> String }\nchai := Tea \{ name = 'Chai'; price = 5 }\n"
+    filled := { test, label | check(tea_types ++ "f := Filter \{ test = {test}; label = {label} }") }
+    wanted := '4: test of Filter must be a Function that takes a Tea and gives a Boolean, not one that '
+    .test('functions that fit', filled('{ tea | tea.price < 10 }', '{ tea | tea.name }'), [])
+    .test('what its argument is', filled('{ tea | tea.cost < 10 }', '{ tea | tea.price.upper }'), ['4: Tea has no cost. It has name, price', '4: Integer has no upper'])
+    .test('what it gives', filled('{ tea | tea.name }', '{ tea | tea.price }'), ['4: test must give a Boolean, not a String', '4: label must give a String, not an Integer'])
+    .test('a return', filled('{ tea | True }', "\{ tea | if(tea.price > 3) \{ return(5) }; 'a' }"), [])
+    .test('takes nothing', filled('{ True }', "\{ tea | 'a' }"), [wanted ++ 'takes nothing'])
+    .test('takes something else', filled('{ n : Integer | True }', "\{ tea | 'a' }"), [wanted ++ 'takes an Integer'])
+    .test('says that it gives something else', filled('{ tea -> String | tea.name }', "\{ tea | 'a' }"), [wanted ++ 'gives a String'])
+    .test('calls of a field', check(tea_types ++ "show := \{ f : Filter | f.label(chai) + 1; f.label(5); f.test(); f.label }"), ['4: + is for numbers, not a String. Use ++ to join', '4: label takes a Tea, not 5', '4: test takes 1 argument, not 0 arguments'])
+    sorting := tea_types ++ "sort_all := \{ teas : List(Tea), by : ([Tea] -> Integer) | teas.sort_by(@by) }\n"
+    .test('an argument', check(sorting ++ 'sort_all([chai]) { t | t.price }; sort_all([chai]) { t | t.name }; sort_all([chai]) { t | t.cost }'), ['5: by must give an Integer, not a String', '5: Tea has no cost. It has name, price'])
+    .test('a function with a name', check(sorting ++ 'cost := { a, b | 1 }; sort_all([chai], @cost)'), ['5: by in sort_all must be a Function that takes a Tea and gives an Integer, not one that takes 2 arguments'])
+    .test('one with another type', check(sorting ++ 'name_of : [Tea] -> String = { t | t.name }; sort_all([chai], @name_of)'), ['5: by in sort_all must be a Function that takes a Tea and gives an Integer, not one that gives a String'])
+    .test('inside of the function', check("run := \{ f : ([Integer] -> String) | f('a') ++ f(1).foo }"), ["1: f takes an Integer, not 'a'", '1: String has no foo'])
+    .test('a function that gives one', check("add := \{ n : Integer -> ([Integer] -> Integer) | \{ x | x ++ 'a' } }\nadd(1)(2).upper"), ['1: ' ++ joined, '2: Integer has no upper'])
+    .test('in a list', check("l : List([Integer] -> String) = [\{ a | a.upper }]\nl.push! \{ a | a }"), ['1: Integer has no upper', '2: The function must give a String, not an Integer'])
+    .test('with a type that a function makes', check("Box := \{ item | type \{ test : [item] -> Boolean } }\nBox(Integer) \{ test = \{ n | n.upper } }"), ['2: Integer has no upper'])
+    .test('a name with ?', check("ok? : [Integer] -> Boolean = \{ n | n > 1 }\nT := type \{ fits? : [Integer] -> Boolean }\nbad? : [Integer] -> String = \{ n | 'a' }"), ['3: bad? has to give a Boolean, since its name ends with ?', '3: bad? must give a Boolean, not \'a\''])
+    .test('wrong Function', check("a := Function(Integer, String)\nb := Function([Integer])\nc := [1] -> Integer\nd := [Integer] -> Nil"), [
+        '2: Function needs a list of what it takes and then what it gives, as in Function([String], Integer)'
+        '3: What a function takes has to be types, as in [String] -> Integer, not 1'
+        '4: A function that gives nothing to use has Object there, as in [String] -> Object, and not Nil'
+    ])
+
+    # Integer | String
+    .test('one of several types', [set('Integer | String', '5'), set('Integer | String', "'a'"), set('Integer | String', '1.5'), set('Integer | T', "'a'")], [[], [], 'an Integer or a String, not 1.5', "an Integer or a T, not 'a'"])
+    .test('with plain values', [set("one_of('a', 1) | T", '2'), set("one_of('a', 1) | T", '1')], ["one of 'a', 1, the type T, not 2", []])
+    .test('a function or something else', [one('x : ([Integer] -> Integer) | String = { n | n.upper }'), set('([Integer] -> Integer) | String', '5')], ['Integer has no upper', 'a String or a Function that takes an Integer and gives an Integer, not 5'])
+    .test('a missing case', one("show := \{ x : Integer | 1 }\nf := \{ x : (Integer | String) | show(x) }").contains?('no case for String'), True)
+    .test('| for something else', check('a := 1 | 2; b := String | Nil'), ["1: | is only for types, as in Integer | String, and not for 1. For values, write one_of('a', 'b')", '1: A type that can also be Nil has a ? after it, as in String? and not String | Nil'])
     .finish
 }

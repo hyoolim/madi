@@ -764,6 +764,8 @@ static void write_item(struct writer *self, madi_obj_t *v, bool is_new) {
         write_next(self, limit->holder);
         write_next(self, limit->item);
         write_next(self, limit->key);
+        write_next(self, MADI_OBJ(limit->takes));
+        write_next(self, limit->gives);
         write_next(self, limit->low);
         write_next(self, limit->high);
         write_next(self, MADI_OBJ(limit->phrase));
@@ -1813,6 +1815,8 @@ static void read_item(struct reader *self, madi_obj_t *v, bool is_new) {
         MADI_LIMIT(v)->holder = read_ref(self);
         MADI_LIMIT(v)->item = read_ref(self);
         MADI_LIMIT(v)->key = read_ref(self);
+        MADI_LIMIT(v)->takes = MADI_LIST(read_ref(self));
+        MADI_LIMIT(v)->gives = read_ref(self);
         MADI_LIMIT(v)->low = read_ref(self);
         MADI_LIMIT(v)->high = read_ref(self);
         MADI_LIMIT(v)->phrase = MADI_STR(read_ref(self));

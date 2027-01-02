@@ -34,6 +34,8 @@ static void alloc_parser(madi_obj_t *self, madi_obj_t *parent) {
     setprec(PARSER, "@", 100000, MADI_PREC_ASSOC_LEFT); // misc
     setprec(PARSER, ".", 90000, MADI_PREC_ASSOC_LEFT);
     setprec(PARSER, "~", 90000, MADI_PREC_ASSOC_LEFT);
+    setprec(PARSER, "|", 87000, MADI_PREC_ASSOC_LEFT);   // Integer | String
+    setprec(PARSER, "->", 85000, MADI_PREC_ASSOC_RIGHT); // [Tea] -> Boolean
     setprec(PARSER, ":", 80000, MADI_PREC_ASSOC_LEFT);
     setprec(PARSER, "**", 75000, MADI_PREC_ASSOC_RIGHT); // arith
     setprec(PARSER, "*", 70000, MADI_PREC_ASSOC_LEFT);
@@ -282,6 +284,8 @@ static madi_prec_t *getprec(madi_parser_t *self, madi_instr_t *op) {
     return item != NULL ? HT_ITEM_VALUE(madi_prec_t *, item) : NULL;
 }
 
+static madi_instr_t *new_own_message(madi_parser_t *self, const char *name);
+static void split_maybe(madi_parser_t *self, madi_instr_t *type);
 static madi_prec_t *shiftreduce(madi_parser_t *self, madi_instr_t *op) {
     madi_prec_t *curr = op != NULL ? getprec(self, op) : NULL;
 
@@ -340,6 +344,33 @@ static madi_prec_t *shiftreduce(madi_parser_t *self, madi_instr_t *op) {
             vec_ptr_pop(self->ops);
             top->v = MADI_OBJ(getbinaryop(self, MADI_STR(top->v)));
             topstr = MADI_SEQ_DATA(top->v);
+
+            // [Tea] -> Boolean is Function([Tea], Boolean)
+            if (is_text(topstr, "->")) {
+                madi_instr_t *maker = new_own_message(self, "Function");
+
+                maker->type = MADI_INSTR_TYPE_SCOPE_MSG;
+                maker->line = recv->line;
+                maker->start = recv->start;
+                MADI_SET_OPTION(maker->opts, MADI_INSTR_HAS_MSG_ARGS);
+                MADI_SET_OPTION(get_last(recv)->opts, MADI_INSTR_IS_END);
+                MADI_SET_OPTION(get_last(arg)->opts, MADI_INSTR_IS_END);
+                link_next(get_last(recv), arg);
+
+                madi_instr_t *args = madi_instr_new_arglist(self, recv);
+
+                args->type = MADI_INSTR_TYPE_APPLY;
+                args->line = recv->line;
+                link_next(maker, args);
+                vec_ptr_set(self->words, VEC_COUNT(self->words) - 1, maker);
+                continue;
+            }
+
+            // Integer? | String?
+            if (is_text(topstr, "|")) {
+                split_maybe(self, recv);
+                split_maybe(self, arg);
+            }
 
             // . / ~ / @ force RHS identifier as literal key
             if (arg->type == MADI_INSTR_TYPE_SCOPE_MSG) {
@@ -718,6 +749,15 @@ static void keep_part(madi_parser_t *self, const char *kind, int start) {
         MADI_OBJ(madi_str_new_from_data(MADI_VM, MADI_SEQ_DATA(self->text)->first + start, self->text_at - start)));
 }
 
+// For a -> or | that turned out to be a part of a type. It's the last one that was read
+static void note_sign(madi_parser_t *self) {
+    if (self->parts != NULL) {
+        madi_list_t *part = MADI_LIST(vec_ptr_peek(MADI_SEQ_DATA(self->parts)));
+
+        vec_ptr_set(MADI_SEQ_DATA(part), 0, madi_str_new_from_cstr(MADI_VM, "sign"));
+    }
+}
+
 static void readtoken(madi_parser_t *self) {
     int lastpos = self->text_at;
     token_type_t type = NONE;
@@ -865,22 +905,25 @@ static READFUNC(readexpr) {
                            "Nothing is before && or ||. Over more than one line, they go at the end of a line");
 
     int old_ops_length = self->ops_length;
+    char old_part = self->part;
 
     self->ops_length = VEC_COUNT(self->ops);
+    self->part = self->next_part;
+    self->next_part = 0;
 
-    if (readobj(self)) {
+    bool is_there = readobj(self);
+
+    if (is_there) {
         while (1)
             if (!readmessage(self))
                 break;
         shiftreduce(self, NULL);
         get_last(vec_ptr_peek(self->words))->opts |= MADI_INSTR_IS_END;
-        self->ops_length = old_ops_length;
-        return 1;
-
-    } else {
-        self->ops_length = old_ops_length;
-        return 0;
     }
+
+    self->ops_length = old_ops_length;
+    self->part = old_part;
+    return is_there;
 }
 
 // ...args is many values. In a call or a list it takes a list apart, and as an argument it collects what's left. The
@@ -946,9 +989,10 @@ static noreturn void raise_group(madi_parser_t *self) {
 static madi_instr_t *getexprs(madi_parser_t *self, bool is_group) {
     madi_instr_t *first, *last, *expr;
 
-    bool was_result = self->is_result;
+    bool was_result = self->is_result, was_header = self->is_header;
+    int arrow_line = self->arrow_line;
 
-    self->is_result = false;
+    self->is_result = self->is_header = false;
     first = last = madi_instr_new_empty(self);
 
     while (is_group ? readexpr(self) : readitem(self)) {
@@ -975,6 +1019,8 @@ static madi_instr_t *getexprs(madi_parser_t *self, bool is_group) {
     }
 
     self->is_result = was_result;
+    self->is_header = was_header;
+    self->arrow_line = arrow_line;
     return cut_before(first->next);
 }
 
@@ -1117,8 +1163,15 @@ static READFUNC(readlist) {
     }
 }
 
+// Like in { keep? : [Tea] -> Boolean | ... }
+static noreturn void raise_loose_arrow(madi_parser_t *self, int line) {
+    self->line = line;
+    madi_vm_raise_cstr(MADI_VM,
+                       "Before a |, a type with -> needs parentheses, as in { test : ([Integer] -> Boolean) | ... }. "
+                       "Without them, -> says what the function around it gives");
+}
+
 // The type after -> in { n : Number -> Number | ... }
-static void split_maybe(madi_parser_t *self, madi_instr_t *type);
 static madi_instr_t *readresult(madi_parser_t *self) {
     bool was_result = self->is_result;
 
@@ -1151,6 +1204,38 @@ static bool is_end(madi_parser_t *self) {
     return type == FUNC_SEP || type == FUNC_END || type == RESULT || type == GROUP_END || type == VEC_END;
 }
 
+static bool is_definition(madi_instr_t *self);
+enum part {
+    AFTER_TYPE = 1, // In { x : Integer | String | ... }, what's after the first |
+    AFTER_NOTHING,  // In { | x }
+    AFTER_BAR,      // In { |x| ... }, as in Ruby
+    IN_TEXT,        // In "{x}". The text can be about code, as in "{ x | x + 1 }"
+};
+
+// As most types have, and no arguments
+static bool has_big_letter(madi_instr_t *self) {
+    uint32_t first = self->type == MADI_INSTR_TYPE_SCOPE_MSG ? vec_str_get(MADI_SEQ_DATA(self->v), 0) : 0;
+
+    return 'A' <= first && first <= 'Z';
+}
+
+// The | after the arguments was already there, so another sign after a type or name right behind it says that a part of
+// the arguments was meant
+static void raise_if_loose(madi_parser_t *self, char part, madi_instr_t *last) {
+    if (part == 0)
+        return;
+
+    if (part == AFTER_BAR || (part == AFTER_NOTHING && last->next == NULL && last->type == MADI_INSTR_TYPE_SCOPE_MSG &&
+                              !has_big_letter(last)))
+        madi_vm_raise_cstr(MADI_VM,
+                           "Arguments have a | after them and none in front, as in { v | v * 2 } or { a, b | a + b }");
+
+    if (part == AFTER_TYPE && has_big_letter(last))
+        madi_vm_raise_cstr(MADI_VM,
+                           "Before the | after the arguments, a type with | needs parentheses, as in "
+                           "{ x : (Integer | String) | ... }");
+}
+
 // { arg1, arg2 | expr1; expr2; expr3; ... }
 static madi_instr_t *applymacros(madi_parser_t *self, madi_instr_t *it);
 static READFUNC(readfunc) {
@@ -1160,13 +1245,20 @@ static READFUNC(readfunc) {
         return 0;
     else {
         int start_at = self->token_at;
-        madi_instr_t *first, *last, *expr, *sig_def = NULL, *result_def = NULL;
-        bool has_sep = false, was_result = self->is_result;
+        madi_instr_t *first, *last, *expr = NULL, *sig_def = NULL, *result_def = NULL;
+        bool has_sep = false, was_result = self->is_result, was_header = self->is_header, was_shape = self->is_shape;
+        int arrow_line = self->arrow_line, func_line = self->func_line;
+        char part = 0;
 
         // The lines with the first of each. Which one is wrong is only known at the | or the end
         int comma = 0, semicolon = 0, many = 0;
 
         self->is_result = false;
+        self->is_header = true;
+        self->is_shape = self->is_next_shape;
+        self->is_next_shape = false;
+        self->func_line = line;
+        self->arrow_line = 0;
 
         first = last = madi_instr_new_empty(self);
 
@@ -1177,12 +1269,33 @@ static READFUNC(readfunc) {
             if (!has_sep && result_def == NULL && getnexttoken(self, RESULT) != NULL)
                 result_def = readresult(self);
 
-            if (getnexttoken(self, FUNC_SEP) != NULL) {
+            madi_str_t *sep = getnexttoken(self, FUNC_SEP);
+
+            if (sep != NULL) {
+                if (has_sep)
+                    madi_vm_raise_cstr(MADI_VM,
+                                       "The arguments of a function have only one | or --- after them, as in "
+                                       "{ a, b | a + b }. A | between two types can't start a line");
+
                 if (!has_sep && semicolon > 0)
                     raise_semicolon(self, semicolon);
 
+                if (!has_sep && self->arrow_line > 0 && is_text(MADI_SEQ_DATA(sep), "|"))
+                    raise_loose_arrow(self, self->arrow_line);
+
+                // What's between { and | says what a mistake after it was meant to be
+                if (is_text(MADI_SEQ_DATA(sep), "|")) {
+                    if (last != first || result_def != NULL)
+                        part = result_def != NULL || is_definition(expr) ? AFTER_TYPE : 0;
+
+                    else
+                        part = ISINSIDE(self) && !CHARIN(CHARCURR(self), WS) ? AFTER_BAR : AFTER_NOTHING;
+                }
+
                 has_sep = true;
+                self->is_header = false;
                 comma = many = 0;
+                self->next_part = part;
                 sig_def = cut_before(first->next);
                 last = first;
                 last->next = NULL;
@@ -1203,6 +1316,8 @@ static READFUNC(readfunc) {
                         semicolon = semicolon > 0 ? semicolon : self->line;
 
                     } else if (getnexttoken(self, COMMA) != NULL) {
+                        raise_if_loose(self, part, expr);
+
                         if (has_sep)
                             raise_comma(self, self->line);
 
@@ -1214,6 +1329,9 @@ static READFUNC(readfunc) {
                     }
                 }
 
+                if (has_sep)
+                    part = 0;
+
                 continue;
 
             } else {
@@ -1221,11 +1339,17 @@ static READFUNC(readfunc) {
             }
         } while (1);
 
+        self->next_part = 0;
+
         // Without a | these weren't arguments
         if (many > 0)
             raise_many(self, many);
 
         self->is_result = was_result;
+        self->is_header = was_header;
+        self->is_shape = was_shape;
+        self->func_line = func_line;
+        self->arrow_line = arrow_line;
         first = madi_instr_new_func(self, cut_before(first->next));
         MADI_LFUNC(first->v)->cf.sig_def = sig_def;
         MADI_LFUNC(first->v)->cf.result_def = result_def;
@@ -1257,8 +1381,14 @@ static bool is_argument_end(madi_parser_t *self) {
 
     token_type_t type = (token_type_t)(intptr_t)vec_ptr_get(self->token_types, 0);
 
-    return type == GROUP_END ||
-           (type == TERMINATOR && is_text(MADI_SEQ_DATA(MADI_OBJ(vec_ptr_get(self->token_values, 0))), ","));
+    // Like in List(Integer)? | String
+    if (type == WS2 && !self->is_terminated) {
+        uint32_t sign = CHARCURR(self), next = CHARAT(self, self->text_at + 1);
+
+        return (sign == '|' && next != '|') || (sign == '-' && next == '>');
+    }
+
+    return type == GROUP_END || type == VEC_END || type == COMMA || type == FUNC_SEP || type == RESULT;
 }
 
 // Whether what was read last is a type, like in x : List(Integer)
@@ -1267,7 +1397,9 @@ static bool is_in_type(madi_parser_t *self) {
         return true;
 
     for (int i = self->ops_length; i < VEC_COUNT(self->ops); i++) {
-        if (is_text(MADI_SEQ_DATA(MADI_INSTR(VEC_AT_PTR(self->ops, i))->v), ":"))
+        vec_t *sign = MADI_SEQ_DATA(MADI_INSTR(VEC_AT_PTR(self->ops, i))->v);
+
+        if (is_text(sign, ":") || is_text(sign, "->") || is_text(sign, "|"))
             return true;
     }
 
@@ -1316,6 +1448,10 @@ static READFUNC(readop) {
         if (may_hide)
             MADI_SET_OPTION(op->opts, MADI_INSTR_MAY_HIDE);
 
+        // Like in { x : Integer | String = 5 }
+        if (self->part == AFTER_TYPE && is_text(MADI_SEQ_DATA(tok), "=") && VEC_COUNT(self->ops) == self->ops_length)
+            raise_if_loose(self, self->part, vec_ptr_peek(self->words));
+
         shiftreduce(self, op);
 
         if (!readobj(self)) {
@@ -1328,8 +1464,159 @@ static READFUNC(readop) {
     }
 }
 
+// Whether the next -> goes on with a type such as [Tea] -> Boolean. In front of a | it can also say what the function
+// gives, as in { [a, b] -> Integer | ... } and { items := [] -> Integer | ... }, so there it has to come after a :
+static bool is_func_type(madi_parser_t *self) {
+    if (!is_next(self, RESULT, "->") || VEC_COUNT(self->words) == 0 ||
+        get_last(vec_ptr_peek(self->words))->type != MADI_INSTR_TYPE_LIST)
+        return false;
+
+    if (!self->is_header || self->is_result)
+        return true;
+
+    if (VEC_COUNT(self->ops) <= self->ops_length)
+        return false;
+
+    vec_t *sign = MADI_SEQ_DATA(MADI_INSTR(vec_ptr_peek(self->ops))->v);
+
+    if (is_text(sign, ":") || is_text(sign, "->"))
+        return true;
+
+    // Arguments don't have a capital letter, so this is code and not a default
+    madi_instr_t *name = VEC_COUNT(self->words) > 1 ? vec_ptr_get(self->words, -2) : NULL;
+    uint32_t first =
+        name != NULL && name->type == MADI_INSTR_TYPE_SCOPE_MSG ? vec_str_get(MADI_SEQ_DATA(name->v), 0) : 0;
+
+    return is_text(sign, ":=") && first >= 'A' && first <= 'Z';
+}
+
+static void read_func_type(madi_parser_t *self) {
+    madi_str_t *tok = getnexttoken(self, RESULT);
+
+    note_sign(self);
+
+    if (self->arrow_line == 0)
+        self->arrow_line = self->line;
+
+    madi_instr_t *op = madi_instr_new_message(self, tok);
+
+    shiftreduce(self, op);
+
+    if (!readobj(self))
+        madi_vm_raise_cstr(MADI_VM, "A -> needs what the function gives after it, as in [String] -> Integer");
+
+    MADI_SET_OPTION(op->opts, MADI_INSTR_HAS_MSG_ARGS);
+}
+
+static READTOKENFUNC(read_to_value);
+
+// Goes on to the end of the { }, ( ) or [ ] that it's in, and returns whether a --- comes before that
+static bool has_dashes(madi_parser_t *self) {
+    madi_vm_check_stack(MADI_VM);
+
+    for (;;) {
+        int count = VEC_COUNT(self->token_types);
+
+        readtoken(self);
+
+        if (VEC_COUNT(self->token_types) == count)
+            return false;
+
+        token_type_t type = (token_type_t)(intptr_t)vec_ptr_pop(self->token_types);
+        madi_str_t *tok = vec_ptr_pop(self->token_values);
+
+        if (type == FUNC_SEP && is_text(MADI_SEQ_DATA(tok), "---"))
+            return true;
+
+        if (type == FUNC_END || type == VEC_END || type == GROUP_END)
+            return false;
+
+        if (type == FUNC_BEGIN || type == VEC_BEGIN || type == GROUP_BEGIN)
+            has_dashes(self);
+
+        while (type == TEXT_PART) {
+            has_dashes(self);
+            type = read_to_value(self);
+        }
+    }
+}
+
+// The same without moving. It's only needed for a type with | in arguments that are on a line of their own
+static bool is_before_dashes(madi_parser_t *self) {
+    int text_at = self->text_at, token_at = self->token_at, next_at = self->next_at, line = self->line;
+    bool is_terminated = self->is_terminated;
+    madi_list_t *parts = self->parts;
+
+    self->parts = NULL;
+
+    bool found = has_dashes(self);
+
+    self->parts = parts;
+    self->text_at = text_at;
+    self->token_at = token_at;
+    self->next_at = next_at;
+    self->line = line;
+    self->is_terminated = is_terminated;
+    return found;
+}
+
+// Whether the next | is between two types, and not after the arguments
+static bool is_union(madi_parser_t *self) {
+    if (!is_next(self, FUNC_SEP, "|"))
+        return false;
+
+    if (!self->is_header)
+        return self->part != IN_TEXT;
+
+    if (!self->is_result) {
+        if (VEC_COUNT(self->ops) <= self->ops_length)
+            return false;
+
+        vec_t *sign = MADI_SEQ_DATA(MADI_INSTR(vec_ptr_peek(self->ops))->v);
+
+        // Arguments don't have a capital letter
+        if (is_text(sign, ":=") && VEC_COUNT(self->words) > 1) {
+            madi_instr_t *name = vec_ptr_get(self->words, -2);
+
+            return has_big_letter(name);
+        }
+
+        if (!is_text(sign, ":") && !is_text(sign, "->") && !is_text(sign, "|"))
+            return false;
+    }
+
+    return self->is_shape || (self->line > self->func_line && is_before_dashes(self));
+}
+
+static void read_union(madi_parser_t *self) {
+    raise_if_loose(self,
+                   VEC_COUNT(self->ops) == self->ops_length || self->part == AFTER_BAR ? self->part : 0,
+                   vec_ptr_peek(self->words));
+
+    madi_instr_t *op = madi_instr_new_message(self, getnexttoken(self, FUNC_SEP));
+
+    note_sign(self);
+
+    shiftreduce(self, op);
+
+    if (!readobj(self))
+        madi_vm_raise_cstr(MADI_VM, "A | needs a type after it, as in Integer | String");
+
+    MADI_SET_OPTION(op->opts, MADI_INSTR_HAS_MSG_ARGS);
+}
+
 static READFUNC(readmessage) {
     while (readpad(self)) {
+    }
+
+    if (!self->is_terminated && is_union(self)) {
+        read_union(self);
+        return 1;
+    }
+
+    if (!self->is_terminated && is_func_type(self)) {
+        read_func_type(self);
+        return 1;
     }
 
     if (!self->is_terminated && (readop(self)))
@@ -1544,10 +1831,17 @@ static madi_instr_t *read_value(madi_parser_t *self, int line) {
     if (next != NULL && vec_str_get(MADI_SEQ_DATA(next), 0) == '\\')
         madi_vm_raise_cstr(MADI_VM, message);
 
+    bool was_header = self->is_header;
+
+    self->next_part = IN_TEXT;
+    self->is_header = false;
+
     if (!readexpr(self)) {
         go_to_start(self, line);
         madi_vm_raise_cstr(MADI_VM, message);
     }
+
+    self->is_header = was_header;
 
     madi_instr_t *value = vec_ptr_pop(self->words), *last = get_last(value);
 
@@ -1676,6 +1970,11 @@ static READFUNC(readobj) {
                 while (readpad(self)) {
                 }
 
+                madi_instr_t *called = vec_ptr_peek(self->words);
+
+                self->is_next_shape = called->next == NULL && called->type == MADI_INSTR_TYPE_SCOPE_MSG &&
+                                      is_text(MADI_SEQ_DATA(called->v), "type");
+
                 if (!self->is_terminated && readfunc(self)) {
                     madi_instr_t *f = vec_ptr_pop(self->words);
 
@@ -1690,6 +1989,8 @@ static READFUNC(readobj) {
                     else
                         append(MADI_INSTR(args->v), f);
                 }
+
+                self->is_next_shape = false;
 
                 if (args != NULL) {
                     madi_instr_t *obj = get_last(vec_ptr_peek(self->words));
@@ -1750,6 +2051,10 @@ static void start(madi_parser_t *self, const madi_str_t *text) {
     self->ops_length = 0;
     self->is_terminated = 0;
     self->is_result = false;
+    self->is_header = false;
+    self->is_shape = self->is_next_shape = false;
+    self->part = self->next_part = 0;
+    self->arrow_line = 0;
 
     if (ISCURR(self, "#")) {
         CHARNEXT(self);
@@ -2253,6 +2558,16 @@ static void split_maybe(madi_parser_t *self, madi_instr_t *type) {
     }
 }
 
+// Each of the types in [Tea?, Integer]
+static void split_maybes_in(madi_parser_t *self, madi_instr_t *list) {
+    for (madi_instr_t *i = MADI_INSTR(list->v); i != NULL; i = i->next) {
+        split_maybe(self, i);
+
+        while (i->next != NULL && !MADI_HAS_OPTION(i->opts, MADI_INSTR_IS_END))
+            i = i->next;
+    }
+}
+
 // The arguments of List(Tea?), Map(String, Tea?) and functions of the program that give a type, such as Stack(Tea?).
 // Their names start with a big letter. Only what's between the parentheses of List and Map is always a type, so for
 // the others a name like open? is a variable
@@ -2263,13 +2578,17 @@ static void split_maybes(madi_parser_t *self, madi_instr_t *maker) {
         maker->next == NULL || maker->next->type != MADI_INSTR_TYPE_APPLY)
         return;
 
-    bool is_known = is_text(MADI_SEQ_DATA(maker->v), "List") || is_text(MADI_SEQ_DATA(maker->v), "Map");
+    bool is_func = is_text(MADI_SEQ_DATA(maker->v), "Function"),
+         is_known = is_func || is_text(MADI_SEQ_DATA(maker->v), "List") || is_text(MADI_SEQ_DATA(maker->v), "Map");
 
     for (madi_instr_t *i = MADI_INSTR(maker->next->v); i != NULL; i = i->next) {
         uint32_t letter = i->type == MADI_INSTR_TYPE_SCOPE_MSG ? vec_str_get(MADI_SEQ_DATA(i->v), 0) : 0;
 
         if (is_known || ('A' <= letter && letter <= 'Z'))
             split_maybe(self, i);
+
+        if (is_func && i->type == MADI_INSTR_TYPE_LIST)
+            split_maybes_in(self, i);
 
         while (i->next != NULL && !MADI_HAS_OPTION(i->opts, MADI_INSTR_IS_END))
             i = i->next;

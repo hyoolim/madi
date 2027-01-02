@@ -181,7 +181,7 @@ files_of := { path |
 }
 
 # A field can also be called type, and that says nothing about types
-makes_type? := { c | c.kind == 'bare' && !c.args.nil? && ['type', 'one_of', 'List', 'Map'].contains?(c.name) }
+makes_type? := { c | c.kind == 'bare' && !c.args.nil? && ['type', 'one_of', 'List', 'Map', 'Function'].contains?(c.name) }
 
 # A language can give a program its words with
 # App._words.keys.each { name | here.define(name, ...) }

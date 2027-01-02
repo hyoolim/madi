@@ -260,6 +260,11 @@ def test(folder):
     same('hover over a record', hover(SHOP + 'x^ := chai'), 'x : Tea')
     same('hover over two cases', hover('f := { a : Integer | a }\nf += { s : String | s }\nf^(5)'), 'f := { a : Integer }\nf += { s : String }')
     same('hover over what can be Nil', hover('f := { a : Integer? | a^ }'), 'a : Integer?')
+    same('hover over one of two types', hover('f := { a : (Integer | String), b | a^ }'), 'a : (Integer | String)')
+    same('hover over a variable with one of two types', hover('a : Integer | String = 5\na^'), 'a : Integer | String')
+    same('hover over a type of a function', hover('a : Function([Integer], Boolean) = { n | n > 1 }\na^(5)'), 'a := { n }')
+    same('hover over an argument with such a type', hover('f := {\n    a : [Integer] -> Boolean\n    -> Integer\n    ---\n    a^(1)\n    5\n}'), 'a : [Integer] -> Boolean')
+    same('hover over a field of two types', hover('T := type { a : Integer | String; b : Integer }\nt := T { a = 1; b = 2 }\nt.a^'), 'a : Integer | String')
     same('hover over an error', hover("throw('a^')"), None)
 
     def complete(code):

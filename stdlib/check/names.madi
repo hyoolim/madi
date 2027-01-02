@@ -322,6 +322,7 @@ collect := { c, place |
     if(kind == 'function') { collect_function(c, place); return(Nil) }
     see_through!(c, place)
     note_code_change(c, place)
+    if(!c.args.nil?) { c.args.each { i, v | if(v.kind == 'function' || v.kind == 'list') { v.given_to := [c, place, i] } } }
     if(!c.args.nil? && c.args.size > 0 && c.args.last.kind == 'function' && (c.name == 'type' || c.name == 'extend')) {
         c.args.last.body.each { s | see_through!(s, place) }
     }
@@ -464,7 +465,10 @@ collect_function := { c, place |
     c.ending := Nil
     c.checked := Nil
     collect_params(c.takes, inner, c.line)
-    if(!c.gives.nil?) { collect(c.gives, inner) }
+    if(!c.gives.nil?) {
+        collect(c.gives, inner)
+        if(c.body.size > 0 && c.body.last.kind == 'function') { c.body.last.given_to := [c, inner, 0] }
+    }
     collect_all(c.body, inner)
     check_guards(c.body, inner)
 }

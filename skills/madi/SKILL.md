@@ -57,6 +57,8 @@ If something goes wrong, don't guess, and don't add prints. `madi show program.m
 | `user?.name`, `user && user.name` | `user.then { u \| u.name }`, which gives `Nil` if `user` is `Nil` |
 | `ready && start()` | `ready ? { start() }` |
 | `// comment` | `# comment` |
+| `{ \|v\| v * 2 }` | `{ v \| v * 2 }` |
+| `String \| Nil`, `(Tea) => boolean` | `String?`, `[Tea] -> Boolean` |
 | `'a' + 'b'`, `'n: ' + 5` | `'a' ++ 'b'`, `"n: {5}"`. `+` is only for numbers, and `++` doesn't convert anything |
 | `list.length`, `toString`, `startsWith` | `size`, `to_string`, `starts_with?`. All names have `_` between words, and what answers yes or no ends with `?` |
 | `list.push(x)`, `list.append(x)` | `list.push!(x)`. Methods that change their object end with `!` |
@@ -176,7 +178,7 @@ chai.tags.push!(5)                          # Error: tags of Tea can only hold a
 Tea { name = 'Chai' }                       # Error: Tea needs price
 ```
 
-Other types: `one_of('small', 'large')`, `Integer.from(1, 9)`, `text_of('a-z0-9_')`, `text_of('0-9', 4)` for 4 of them, `List(Tea)`, `Map(String, Integer)` with the type of the keys first, and `String?`, which can be `Nil`. Look at such a value before you use it, as in `(t.note ?? '').size`, `t.note.then { n | n.size }` or `if(!t.note.nil?) { ... }`, or `madi check` reports it. All of them can come right after a `:` or `->`. A list or map in a field or variable remembers its type and checks what goes in. A new one made from it, as with `map` or `++`, doesn't.
+Other types: `Integer | String`, `one_of('small', 'large')` for values, `[Tea] -> Boolean` for a function that takes a `Tea` and gives a `Boolean`, `Integer.from(1, 9)`, `text_of('a-z0-9_')`, `text_of('0-9', 4)` for 4 of them, `List(Tea)`, `Map(String, Integer)` with the type of the keys first, and `String?`, which can be `Nil`. Look at such a value before you use it, as in `(t.note ?? '').size`, `t.note.then { n | n.size }` or `if(!t.note.nil?) { ... }`, or `madi check` reports it. All of them can come right after a `:` or `->`. Only before the `|` of a function, those with `|` or `->` need parentheses, as in `{ x : (Integer | String), test? : ([Tea] -> Boolean) | ... }`. A list or map in a field or variable remembers its type and checks what goes in. A new one made from it, as with `map` or `++`, doesn't.
 
 Where other languages have generics, write a function that makes a type. The same arguments give the same type:
 

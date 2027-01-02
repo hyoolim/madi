@@ -128,6 +128,8 @@ Try.extend {
             choose(4) == 0 ? Nil ! { inner(kind._base) }
         } else if(!kind._item.nil?) {
             kind._phrase.starts_with?('a Map') ? { .map(c, known, kind._key, kind._item, depth) } ! { .several(c, depth) { | inner(kind._item) } }
+        } else if(!kind._takes.nil?) {
+            throw("Cannot make {kind._phrase}. Use a type such as Integer, String or one made with type")
         } else if(!kind._characters.nil?) {
             .made_of(c, kind)
         } else if(kind.values.size > 0) {

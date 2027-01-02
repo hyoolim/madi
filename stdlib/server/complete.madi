@@ -64,7 +64,7 @@ members := { known, on |
 }
 fields_of := { shape |
     shape.fields.values.map { f |
-        text := f._retrieve('home').nil? ? Nil ! { declared(file_with_path(f.home), f.start) }
+        text := f._retrieve('home').nil? ? Nil ! { declared(file_with_path(f.home), f.start, False) }
         item(f.name, 'field', text, Nil, 0)
     }
 }
