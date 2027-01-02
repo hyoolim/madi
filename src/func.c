@@ -1336,9 +1336,34 @@ static void check_words(madi_func_t *self, madi_scope_t *args, madi_str_t *name)
     }
 }
 
+// The cases of if and while only say True and False, so this says the same as ? does
+static void check_condition(madi_func_t *self, madi_scope_t *args, madi_str_t *name) {
+    bool is_if = vec_str_cmp_cstr(MADI_SEQ_DATA(name), "if") == 0;
+    bool is_while = vec_str_cmp_cstr(MADI_SEQ_DATA(name), "while") == 0;
+
+    if ((!is_if && !is_while) || !MADI_OBJ_IS_GFUNC(MADI_OBJ(self)) || !VEC_IS_INIT(&args->stack) ||
+        VEC_COUNT(&args->stack) == 0)
+        return;
+
+    // The case that does nothing has no code to say where it's from
+    bool is_there = false;
+
+    VEC_EACH_PTR(MADI_GFUNC(self)->funcs, i, func, is_there = is_there || is_from_library(func));
+
+    if (!is_there)
+        return;
+
+    madi_obj_t *condition = VEC_AT_PTR(&args->stack, 0);
+
+    if (condition != MADI_VM->t_true && condition != MADI_VM->t_false)
+        madi_vm_raise_cstr(
+            MADI_VM, "What's after %s must be True or False, not %s", name, madi_check_describe(condition));
+}
+
 // Names the argument if there's only one case, since then it's clear what was meant
 void madi_func_raise_mismatch(madi_func_t *self, madi_scope_t *args, madi_str_t *name) {
     check_words(self, args, name);
+    check_condition(self, args, name);
 
     // With defaults there's only one that has as many arguments
     if (get_longest(self) != NULL)

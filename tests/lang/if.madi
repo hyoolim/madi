@@ -82,7 +82,8 @@ Tester.new('If').do {
     .test('nothing', attempt('if (True) { 1 } else'), 'else needs a block after it')
     .test('catch as elsewhere', attempt('try { 1 } catch (e) { 2 }'), 'What catch gets goes into its block, as in catch { e | ... }')
     .test('on another line', attempt("if (True) \{ 1 }\nelse \{ 2 }"), 'Unknown word else')
-    .test('the condition', attempt('if (5) { 1 } else { 2 }'), 'No case of if takes these arguments')
+    .test('the condition', attempt('if (5) { 1 } else { 2 }'), "What's after if must be True or False, not 5")
+    .test('the condition of while', attempt('while (Nil) { 1 }'), "What's after while must be True or False, not Nil")
     .test('what a parser sees', Madi.read('f { 1 } b { 2 }').at(0).at(0).args.map { a | a.word }, [Nil, 'b'])
 
     words := { | SCOPE }

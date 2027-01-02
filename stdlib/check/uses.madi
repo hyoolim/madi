@@ -302,7 +302,10 @@ look_bare := { c, place, at |
         }
     }
     if(!args.nil?) { look_args(c, place, at, Nil) }
-    if((name == 'if' || name == 'while') && program.round > 1 && !args.nil? && args.size > 0) { check_assigned(args.at(0)) }
+    if((name == 'if' || name == 'while') && program.round > 1 && !args.nil? && args.size > 0) {
+        check_assigned(args.at(0))
+        if(f.kind == 'live' && !has_spread?(args)) { check_boolean(args.at(0), type_of(args.at(0), place), 'after ' ++ name, '', c.line, place) }
+    }
     if(strict? && name == 'if') { forget_type(c) }
     if(program.round > 1 && f.sure? && (f.kind == 'def' || (f.kind == 'live'))) { check_call(c, place) }
 }

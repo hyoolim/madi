@@ -53,7 +53,7 @@ Tester.new('In loops').do {
     .test('if with a value', loop_with { i | if(i > 2, 5) }, [Nil, Nil, 5, 5])
     .test('if with a method in C', loop_with { i | if(i > 2, [1, i]@size) }, [Nil, Nil, 2, 2])
     .test('if with a block that takes more', loop_with { i | if(i > 2) { a | a } } .at(3), 'No case of block takes these arguments')
-    .test('if without a Boolean', loop_with { i | if('a') { 1 } }, always('No case of if takes these arguments'))
+    .test('if without a Boolean', loop_with { i | if('a') { 1 } }, always("What's after if must be True or False, not 'a'"))
 
     # Logic
     .test('&& with something else', loop_with { i | (i == 3 ? 1 ! True) && True }, [True, True, "What's before && must be True or False, not 1", True])

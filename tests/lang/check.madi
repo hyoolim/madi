@@ -43,6 +43,8 @@ Tester.new('Check').do {
     .test('variable with a type', one("x : Number = 'a'"), "x must be a Number, not 'a'")
     .test('later value', one("x : Number = 1\nx = 'a'"), "x must be a Number, not 'a'")
     .test('condition', one("5 ? 1 ! 2"), "What's before ? must be True or False, not 5")
+    .test('condition of if', one('if(5) { 1 } else { 2 }'), "What's after if must be True or False, not 5")
+    .test('condition of while', one("x := [1]\nwhile(x.size) \{ x.pop! }"), "What's after while must be True or False, not an Integer")
     .test('a value for Nil', one("x := read_line || 'you'"), "What's after || must be True or False, not 'you'. To use something else instead of Nil, write ??")
     .test('before &&', one("x := 5\nx && x > 1 ? 1 ! 2"), "What's before && must be True or False, not an Integer")
     .test('after &&', one("x := 5\nx > 1 && 'hi'"), "What's after && must be True or False, not 'hi'")
