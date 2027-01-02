@@ -111,7 +111,7 @@ Tester.new('JSON').do {
     Broken := type { x : Integer }
     Broken.extend { .from_json := { v | 5 } }
     .test('returns something else', attempt { JSON.read('1', Broken) }, 'from_json of the type Broken returned something else')
-    Endless := type { to_json := { | SELF } }
+    Endless := type { to_json := { | self } }
     .test('to_json without an end', attempt { JSON.write(Endless { }) }, 'Cannot write JSON with so many lists and maps inside of each other')
     inside := { | catch { e | 'rescued' }; JSON.read('["x"]', Amounts); 'no error' }
     .test('catch around it', inside(), 'rescued')
@@ -160,7 +160,7 @@ Tester.new('JSON').do {
     Plain.from_json := 5
     no_function := { | catch { e | e.message }; JSON.read('1', Plain) }
     .test('from_json that is not a function', no_function(), 'from_json must be a function')
-    Shape := type { v : Object?; .new := { v | SELF { v = v } }; to_json := { | [1, .v] } }
+    Shape := type { v : Object?; .new := { v | self { v = v } }; to_json := { | [1, .v] } }
     .test('to_json of an object', JSON.write(Shape.new(4)), '[1,4]')
     no_text := { v | catch { e | e.message }; JSON.write(v) }
     .test('names that are not text', no_text(Map.new([[1, 2]])), 'Names in JSON have to be text, not 1')

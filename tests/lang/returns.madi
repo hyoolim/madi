@@ -29,7 +29,7 @@ Tester.new('Returns').do {
     .test('return in while', in_while(3), 30)
     in_loop := { n | i := 0; loop { i += 1; i == n ? { return(i * 10) } }; 'never' }
     .test('return in loop', in_loop(3), 30)
-    in_do := { | 5.do { return(SELF) }; 'after' }
+    in_do := { | 5.do { return(self) }; 'after' }
     .test('return in do', caught(@in_do), 'Cannot return from inside of a value in a record or a do block')
     inner := { | never := { | return(1) }; 2 }
     .test('a block that never runs', inner, 2)

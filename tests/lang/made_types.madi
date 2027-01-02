@@ -42,7 +42,7 @@ Tester.new('Made types').do {
     stack_of := { item |
         Stack := type {
             items : List(item) = []
-            push! := { x | .items.push!(x); SELF }
+            push! := { x | .items.push!(x); self }
         }
         Stack.extend { top := { | .items.last } }
         Stack
@@ -144,9 +144,9 @@ Tester.new('Made types').do {
     Shelf := type {
         most : Object?
         made := []
-        .new := { most | SELF { most = most } }
+        .new := { most | self { most = most } }
         size_type := { | T := type { x : Integer.from(0, .most) }; .made.push!(T); T }
-        self_type := { | type { x : Integer.from(0, SELF.most) } }
+        self_type := { | type { x : Integer.from(0, self.most) } }
         block_type := { | if(True) { type { x : Integer.from(0, .most) } } }
         box_of := { item |
             Box := type { most : item }
@@ -192,7 +192,7 @@ Tester.new('Made types').do {
     .test('one with cases that are made inside', [zero_or(2) == zero_or(2), zero_or(2) == zero_or(3)], [True, False])
     above := [1, 2, 2].map { n | Integer.where('some') { v | v > n } }
     .test('outside of a function', [above.at(0) == above.at(1), above.at(1) == above.at(2)], [False, False])
-    Limits := type { most : Object?; .new := { most | SELF { most = most } }; below := { | Integer.where('some') { v | v < .most } } }
+    Limits := type { most : Object?; .new := { most | self { most = most } }; below := { | Integer.where('some') { v | v < .most } } }
     limits := Limits.new(2)
     .test('in a method', [limits.below == limits.below, limits.below == Limits.new(3).below], [True, False])
     giving := { t | Integer.where('some') { v -> t | True } }
@@ -216,7 +216,7 @@ Tester.new('Made types').do {
     Pile := { item |
         type {
             items : List(item) = []
-            push! := { x : item | .items.push!(x); SELF }
+            push! := { x : item | .items.push!(x); self }
             top := { | .items.last }
         }
     }

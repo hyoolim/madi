@@ -87,7 +87,7 @@ arguments_of := { function : Function |
 
 DocsBuilder := type {
     path : String
-    .new := { path | SELF { path = path } }
+    .new := { path | self { path = path } }
     build := {
         types.each { t | .write(t._CLASS, page_of(t)) }
         .write('index', index_page())

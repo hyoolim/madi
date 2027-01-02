@@ -592,7 +592,7 @@ Your own types can have others in them, in the same way as `List(Integer)`. Type
 Stack := { item |
     type {
         items : List(item) = []
-        push! := { x : item | .items.push!(x); SELF }
+        push! := { x : item | .items.push!(x); self }
         top := { -> item? | .items.last }
     }
 }

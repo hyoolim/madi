@@ -231,7 +231,7 @@ Session := type {
         .web.access.learn(number, request, reply)
         .asked.set!(key, Nil)
         .seed_random!(.seed + (number * 1000003))
-        .start! { keep_going(SELF) { | action(reply) } }
+        .start! { keep_going(self) { | action(reply) } }
     }
 
     # A part of a stream. Each has random numbers of its own
@@ -240,7 +240,7 @@ Session := type {
         on_event := .asked.at(key).at(2)
         .event_counts.update!(key, 0) { n | n + 1 }
         .seed_random!(.seed + (number * 1000003) + (.event_counts.at(key) * 7919))
-        .start! { keep_going(SELF) { | on_event(event) } }
+        .start! { keep_going(self) { | on_event(event) } }
     }
 
     start! := { action : Function |
@@ -304,11 +304,11 @@ Session := type {
 
     # Turns a step that was recorded with other code into one for this
     # code, or Nil, see formerly.madi
-    carry! := { s, recorded | .look_for_changes! { | carry_step(SELF, s, recorded) } }
+    carry! := { s, recorded | .look_for_changes! { | carry_step(self, s, recorded) } }
 
     done! := { |
         .give_early!()
-        check_rules(SELF)
+        check_rules(self)
         .draw!()
         .history.push!(.doing)
         .doing = Replay.step('', '', .time)
@@ -324,8 +324,8 @@ Session := type {
         .broken.push!(Replay.broken_rule(text, .saved_steps + .history.size, .ticking? ? 'timers' ! 'step', .time))
         Nil
     }
-    just_broken := { | rules_just_broken(SELF) }
-    pending := { | not_happened(SELF) }
+    just_broken := { | rules_just_broken(self) }
+    pending := { | not_happened(self) }
 
     # Runs the block that the language gave to after
     draw! := { |
@@ -363,9 +363,9 @@ Session := type {
             .seed_random!(.seed - .ticks)
             action := next.action.at(0)
             .ticking? = True
-            .start! { keep_going(SELF) { | action() } }
+            .start! { keep_going(self) { | action() } }
             .give_early!()
-            check_rules(SELF)
+            check_rules(self)
             .ticking? = False
             watch_time := .ticked.at(0)
             watch_time()
@@ -416,7 +416,7 @@ Session := type {
         .clicks += 1
         .seed_random!(.seed + .clicks)
         .visiting.set!(number.to_string, what.method)
-        .start! { serve_visit(SELF, number, what) }
+        .start! { serve_visit(self, number, what) }
         .done!()
     }
 
@@ -513,7 +513,7 @@ Session := type {
             .give!(number, answer)
         }
         .give_early!()
-        check_rules(SELF)
+        check_rules(self)
         .draw!()
     }
 
@@ -548,10 +548,10 @@ Session := type {
     }
 
     # Returns what stops the code from starting, or Nil
-    problem_with := { text | Replay.attempt { start_fresh(SELF, Replay.whole_lines(text), .changes, fresh_services(SELF, Replay.whole_lines(text))) } }
+    problem_with := { text | Replay.attempt { start_fresh(self, Replay.whole_lines(text), .changes, fresh_services(self, Replay.whole_lines(text))) } }
 
     # Does the same as change, but isn't a step, see change.madi
-    rework := { text, with_changes | change_code(SELF, text, with_changes) }
+    rework := { text, with_changes | change_code(self, text, with_changes) }
 
     # What passwords answered in a step of a recording. Timers before it can
     # ask already, so whoever calls wait by itself has to call this first
@@ -584,7 +584,7 @@ Session := type {
         if(s.kind == 'end') { .end!(s.time) }
     }
     parse := { kind, text, line | .keeper.nil? ? { Madi.parse(line) } ! { .keeper.parse!(kind, text, line, line) } }
-    save_state := { | SessionState.save(SELF) }
+    save_state := { | SessionState.save(self) }
     add_code := { file | if(!.keeper.nil?) { .keeper.add_file!(file) }; Nil }
 
     _make_world := { |
@@ -602,7 +602,7 @@ Session := type {
     }
     run_program! := { |
         split := Replay.split_code(.code)
-        .modules = modules_for(SELF, split)
+        .modules = modules_for(self, split)
         line := '_begin(SCOPE); ' ++ split.main
         (.keeper.nil? ? { Replay.parse_again(line, split.main) } ! { .keeper.parse!('code', .code, line, split.main) }).in(._make_world())
     }
@@ -628,27 +628,27 @@ Session := type {
         .random_seed = .seed
         .seed_random!(.seed)
         ._group = type { }
-        .all = words_for(SELF)
+        .all = words_for(self)
         .pages? = Replay.pages?(.code)
-        if(.pages?) { .all._import(visit_words_for(SELF)) }
+        if(.pages?) { .all._import(visit_words_for(self)) }
         if(!.web.nil?) {
-            .all._import(web_words_for(SELF))
+            .all._import(web_words_for(self))
             if(.code.contains?('AI.')) { .all._import(ai_words_for(.all)) }
             if(.code.contains?('Mail.')) { .all._import(mail_words_for(.all)) }
         }
-        if(!.database.nil?) { .all._import(database_words_for(SELF)) }
-        if(!.services.nil?) { .all._import(service_words_for(SELF)) }
-        .host = language_words(SELF)
-        .keeper = ._saves_state? ? { SessionState.keeper(SELF, .all, .host) } ! Nil
+        if(!.database.nil?) { .all._import(database_words_for(self)) }
+        if(!.services.nil?) { .all._import(service_words_for(self)) }
+        .host = language_words(self)
+        .keeper = ._saves_state? ? { SessionState.keeper(self, .all, .host) } ! Nil
         .added = .language(.host)
         .all._import(.added)
         .language_home = Mirror.of(.added).parent.scope
         if(!.keeper.nil?) { .keeper.begin }
-        .all._import(use_word(SELF))
+        .all._import(use_word(self))
 
         # Tells where the program keeps its variables before it runs. On
         # the same line, so the lines in errors stay right
-        .all._import(start_word(SELF))
+        .all._import(start_word(self))
         .first_finish = [.finish.at(0)]
         if(!.keeper.nil?) { .keeper.starting! }
         .start! { .run_program!() }
@@ -657,13 +657,13 @@ Session := type {
             freeze(.program)
             .modules.each { key, module | freeze(module) }
         }
-        check_listening(SELF)
+        check_listening(self)
         if(!.keeper.nil?) { .keeper.ran! }
         .starts = CodeChange.starts(.doing.asks.map { a | a })
         .starts.remember(.handlers, .timers, .doers)
         .done!()
         .start_calls = .history.last.calls.map { c | c }
-        SELF
+        self
     }
 }
 Replay.extend {

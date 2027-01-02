@@ -173,7 +173,7 @@ about := Map.new([
     ['throw', 'Stops with an error, which can be a text. It goes outwards until a `catch` gets it'],
     ['return', 'Leaves the function with a value'],
     ['SCOPE', 'The variables around this place, as an object'],
-    ['SELF', 'The object that this method was called on'],
+    ['self', 'The object that this method was called on'],
     ['HERE', 'The folder of this file']
 ])
 describe_word := { name |

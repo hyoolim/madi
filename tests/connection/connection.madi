@@ -97,7 +97,7 @@ inside := { trusted, name |
     }
 }
 Tester.new('Connection').do {
-    me := [SELF]
+    me := [self]
     check(me.at(0), 'plain', @open)
     check(me.at(0), 'encrypted', @encrypted)
     check(me.at(0), 'encrypted inside', { | inside(file('localhost'), 'localhost') })

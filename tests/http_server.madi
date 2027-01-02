@@ -37,7 +37,7 @@ Visitor := type {
     output : File
     asks_for_head? : Boolean
     stays? := False
-    .new := { output, asks_for_head? | SELF { output = output; asks_for_head? = asks_for_head? } }
+    .new := { output, asks_for_head? | self { output = output; asks_for_head? = asks_for_head? } }
 
     # Sends a whole reply, after which the same connection can have another request
     answer! := { status, body, headers |

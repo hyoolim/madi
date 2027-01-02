@@ -12,7 +12,7 @@ Tester.new('Decorators').do {
     log := []
     logged := { f | { args... | log.push!('call'); f(*args) } }
     times := { n, f | { args... | 1.to(n).map { i | f(*args) } } }
-    near := { f | { args... | [SELF, f(*args)] } }
+    near := { f | { args... | [self, f(*args)] } }
 
     # Around a function
     add := logged { a, b | a + b }
@@ -23,9 +23,9 @@ Tester.new('Decorators').do {
         n : Integer
         twice := logged { | .n * 2 }
         plus := plain(logged { b : Integer | b == 0 ? { return('none') }; .n + b })
-        put! := logged { n | .n = n; SELF }
+        put! := logged { n | .n = n; self }
         '+' := logged { other : Box | Box { n = .n + other.n } }
-        .of := logged { n | SELF { n = n } }
+        .of := logged { n | self { n = n } }
         big? := plain { | .n > 5 }
         odd? := plain { | 'maybe' }
         rest := shared { | .n }
@@ -71,7 +71,7 @@ Tester.new('Decorators').do {
     Bag := type { n : Integer }
     Bag.extend { thrice := logged { | .n * 3 } }
     .test('extend', Bag { n = 2 } .thrice, 6)
-    Number.extend { _halved := plain { | SELF / 2 } }
+    Number.extend { _halved := plain { | self / 2 } }
     .test('extend for a number', 5._halved, 2.5)
     Animal := type { name : String; hello := plain { | 'I am ' ++ .name } }
     Dog := type(Animal) { hello := plain { | 'Wuff' } }

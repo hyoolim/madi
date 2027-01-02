@@ -165,7 +165,7 @@ on(Note) { n | all.push!(n) }
     .test('replay with other code', [again(shop.replace('5', '1')), printed.join], [Nil, "1\n2\n"])
 
     # The same code again changes nothing, whatever the program does
-    Directory.new('../../examples').files_with_ext('.gibo').each { file |
+    Directory.new('../../examples').files_with_extension('.gibo').each { file |
         file.open('r')
         r := Replay.parse(file.read_all)
         run := { has_changes |

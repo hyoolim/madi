@@ -82,6 +82,17 @@ Tester.new('Old code').do {
     .test('once', [OldCode.rename_library('once { 1 }; a.once', '', True), OldCode.rename_library('once { 1 }', 'once := { x | x }', True)], ['_once { 1 }; a.once', 'once { 1 }'])
     .test('leave', [renamed('leave(1)'), OldCode.rename_library('leave(1); a.leave', '', True)], ['leave(1)', '_leave(1); a.leave'])
     .test('a name of its own in other code', OldCode.rename_library('a.read_all(a.readLine)', 'read_all := { | 1 }', True), 'a.read_all_(a.read_line)')
+    in_format := { code | OldCode.rename_self(code, code, False) }
+    recorded := { code | OldCode.rename_self(code, code, True) }
+    .test('SELF', in_format("a := \{ | SELF.b(SELF, 'SELF') }; \"\{SELF}\" # SELF"), "a := \{ | self.b(self, 'SELF') }; \"\{self}\" # SELF")
+    clash = 'f := { self | self + 1 }; g := { SELF }'
+    .test('a self of its own', [in_format(clash), recorded(clash)], [clash, 'f := { self_ | self_ + 1 }; g := { self }'])
+    .test('short names', in_format("dirs := a.dirs; a.dir_named('b').files_with_ext('c'); a.ancestor?(b); ancestor?"), "dirs := a.directories; a.directory_named('b').files_with_extension('c'); a.is?(b); ancestor?")
+    clash = 'type { dirs : List }; a.dirs; b.ancestor?(c)'
+    .test('a field called dirs', [in_format(clash), recorded(clash)], ['type { dirs : List }; a.dirs; b.is?(c)', 'type { dirs : List }; a.dirs; b.is?(c)'])
+    .test('limit in newer code', [Format.code('a.limit(1); SELF')], ["a.limit(1); self\n"])
+    with_self := "gibo 21\nprogram a.madi\nseed 1\ncode\n    Box := type \{ n : Integer; me := \{ | SELF } }\n    add := \{ self, n | self + n }\n    on('x') \{ write(Box \{ n = 1 } .me.n, add(2, 3), 3.ancestor?(Integer)); SELF = 1 }\nstart 1\nclick 2 x\n| 15True\n! Cannot change SELF, which is frozen (line 3)\nrun 3 print(add(1, 1))\n> 2\nend 4\n"
+    .test('a recording with SELF', again(with_self), Nil)
     .test('errors with words for other things', OldCode.rename_in_error('Cannot find slot named uc (line 2)'), 'Cannot find slot named upper (line 2)')
     .test('errors', OldCode.rename_in_error("No case of toString takes toStrings, startsWith"), 'No case of to_string takes toStrings, starts_with?')
     named := "gibo 19\nprogram a.madi\nseed 1\ncode\n    to_list := \{ x | [x] }\n    on('x') \{ writeLine(to_list('a'.toCode).toList.size, 'ab'.startsWith('a')); 'a'.startsWith }\nstart 1\nclick 2 x\n> 1True\n! No case of startsWith takes these arguments (line 2)\nrun 3 writeLine(5.toString)\n> 5\nend 4\n"

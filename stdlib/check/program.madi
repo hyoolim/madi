@@ -170,7 +170,7 @@ Program := type {
     ended? := False
 
     .new := { path, has_words? |
-        SELF { path = path; has_words? = has_words?; file = path; main_files = [path]; world = Place { } }
+        self { path = path; has_words? = has_words?; file = path; main_files = [path]; world = Place { } }
     }
 
     own_files := { | .roots.drop(.first_file) }

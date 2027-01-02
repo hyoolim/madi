@@ -117,7 +117,7 @@ Condition := type {
     always? : Boolean
 
     .new := { names, ban?, others, hint |
-        SELF { names = names; ban? = ban?; others = others; hint = hint; always? = names.size == 0 }
+        self { names = names; ban? = ban?; others = others; hint = hint; always? = names.size == 0 }
     }
 }
 
@@ -207,8 +207,8 @@ Setting := type {
     needed? : Boolean
     default : Object?
 
-    needs := { others... | .word._add_condition([SELF], False, others) }
-    not_with := { others... | .word._add_condition([SELF], True, others) }
+    needs := { others... | .word._add_condition([self], False, others) }
+    not_with := { others... | .word._add_condition([self], True, others) }
     to_string := { | 'the setting ' ++ .name }
 }
 
@@ -220,7 +220,7 @@ Amount := type {
     what : String
 
     .new := { tags, min, max |
-        SELF { tags = tags; min = min; max = max; what = join_all(tags, 'or') }
+        self { tags = tags; min = min; max = max; what = join_all(tags, 'or') }
     }
 }
 
@@ -247,7 +247,7 @@ Word := type {
     # Starts with everything that another word has
     take_from! := { other |
         .args = other.args.clone
-        other.settings.values.each { s | .settings.set!(s.name, Setting { word = SELF; name = s.name; kind = s.kind; needed? = s.needed?; default = s.default }) }
+        other.settings.values.each { s | .settings.set!(s.name, Setting { word = self; name = s.name; kind = s.kind; needed? = s.needed?; default = s.default }) }
         .amounts = other.amounts.clone
         other.takes.each { tag, step | .takes.set!(tag, step) }
         .ordered? = other.ordered?
@@ -267,7 +267,7 @@ Word := type {
             }
         }
         if(others.size == 0) { fail('A rule needs a setting that it is about') }
-        others.each { o : Object | check_setting(SELF, o) }
+        others.each { o : Object | check_setting(self, o) }
         .conditions.push!(Condition.new(settings.map { s | s.name }, ban?, others.map { o | o.name }, hint))
         Nil
     }
@@ -305,7 +305,7 @@ Part := type {
     _step := 0
     _opening : String?
 
-    .new := { word, line | SELF { _word = word; line = line; tag = word.tag } }
+    .new := { word, line | self { _word = word; line = line; tag = word.tag } }
     get := { name |
         if(!._values.at(name).nil?) { return(._values.at(name)) }
         setting := ._word.settings.at(name)

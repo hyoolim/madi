@@ -258,7 +258,7 @@ TimePattern := type {
         }
         parts.push!(rest)
         if(parts.size == 1) { throw("{text.to_code} has nothing such as \{year} in it") }
-        SELF { type = type; text = text; zone = zone; parts = parts }
+        self { type = type; text = text; zone = zone; parts = parts }
     }
 
     contains? := { name | has_name?(.parts, name) }

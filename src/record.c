@@ -1896,7 +1896,7 @@ static void add_member(madi_obj_t *type, struct madi_member *member, madi_scope_
         madi_vm_raise_cstr(
             MADI_VM_OF(type),
             "There is no init!. Fields go in the type, as in name : String, and code that runs for a new "
-            "one goes in .new := { name | SELF { name = name } }");
+            "one goes in .new := { name | self { name = name } }");
 
     // One that can't be made yet takes its cases along
     if (MADI_OBJ_IS_DECLARED(type) && member->func == NULL &&

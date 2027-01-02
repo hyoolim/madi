@@ -2002,6 +2002,12 @@ static void report_hidden(madi_parser_t *self, madi_str_t *name, int line, int o
 static void define_name(madi_parser_t *self, madi_instr_t *sign, madi_obj_t *name, bool is_same, struct around *in) {
     int end = in->from;
 
+    // A field can have that name, since it has a dot in front
+    if (!in->has_fields && is_text(MADI_SEQ_DATA(name), "self")) {
+        report(self, sign->line, madi_str_new_from_cstr(MADI_VM, "Cannot define self, which is reserved"));
+        return;
+    }
+
     for (struct around *at = in; at->is_block && !MADI_HAS_OPTION(sign->opts, MADI_INSTR_MAY_HIDE); at = at->outer) {
         for (int i = end - 1; i >= at->outer->from && !at->outer->has_fields; i--) {
             if ((intptr_t)VEC_AT_PTR(self->name_lines, i) != IS_NEEDED &&
@@ -2050,7 +2056,13 @@ static void add_names(madi_parser_t *self, madi_instr_t *it, madi_instr_t *sign,
             vec_slice(MADI_SEQ_DATA(name), 0, -3);
         }
 
-        if (sign == NULL) {
+        // Python and Rust want it there
+        if (sign == NULL && is_text(MADI_SEQ_DATA(name), "self")) {
+            report(self,
+                   it->line,
+                   madi_str_new_from_cstr(MADI_VM, "self is there without an argument for it. Leave it out here"));
+
+        } else if (sign == NULL) {
             check_fixed_name(self, name, it->line, in);
             add_name(self, name, 0);
 

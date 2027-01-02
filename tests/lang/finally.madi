@@ -24,7 +24,7 @@ Tester.new('Finally').do {
     .test('a redo', watch(@turns), [3, 1, 2, 3])
     from_list := { [1, 2, 3].map { v | finally { say(v) }; v * 2 } }
     .test('a block in map', watch(@from_list), [[2, 4, 6], 1, 2, 3])
-    in_do := { 5.do { finally { say('end') }; SELF + 1 } }
+    in_do := { 5.do { finally { say('end') }; self + 1 } }
     .test('in do', watch(@in_do), [5, 'end'])
 
     # Several

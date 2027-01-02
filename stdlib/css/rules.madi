@@ -46,7 +46,7 @@ Words := type(Rule) {
     set : Map
 
     .new := { words |
-        SELF { words = words; set = set_of(words.map { w | w.lower }) }
+        self { words = words; set = set_of(words.map { w | w.lower }) }
     }
 
     ends := { parts, from |
@@ -93,7 +93,7 @@ FunctionRule := type(Rule) {
     key : String
 
     .new := { name, rule |
-        SELF { name = name; rule = rule; key = name.lower }
+        self { name = name; rule = rule; key = name.lower }
     }
 
     ends := { parts, from |
@@ -222,7 +222,7 @@ Named := type(Rule) {
 
     .new := { name, range |
         function := name.ends_with?('()') ? { name.slice(0, name.size - 2) } ! Nil
-        SELF { name = name; range = range; function = function; key = function.nil? ? Nil ! { function.lower } }
+        self { name = name; range = range; function = function; key = function.nil? ? Nil ! { function.lower } }
     }
 
     ends := { parts, from |

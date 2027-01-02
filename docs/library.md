@@ -23,10 +23,10 @@ Everything has these.
 | Method | What it does |
 | --- | --- |
 | `new(args...)` | Makes one of a type in the library, as in `File.new('a.txt')`. Your own types are made with their fields, or have [a `new` of their own](language.md#other-ways-to-make-one) |
-| `do { ... }` | Runs the block with this object as `SELF`, and returns the object |
+| `do { ... }` | Runs the block with this object as `self`, and returns the object |
 | `extend { ... }` | Adds methods to a type, see [Methods for types that are there already](language.md#methods-for-types-that-are-there-already) |
 | `clone` | A copy. For strings, lists and maps it has the same contents |
-| `is?(type)`, `ancestor?(type)` | Whether this comes from the type |
+| `is?(type)` | Whether this comes from the type |
 | `parent`, `parents`, `ancestors` | Where it comes from |
 | `==`, `!=` | Equality. Compares identity unless the type has its own |
 | `same_object?(other)` | Whether both are the very same object, so that a change to one is a change to the other. Two lists with the same items are equal, but not the same object |
@@ -1257,11 +1257,11 @@ Directory.temporary { folder |
 | `Directory.new(path)` | |
 | `Directory.temporary { folder \| }` | Gives a new folder to the block, and deletes it with everything in it at the end, also after an error. Returns what the block does |
 | `path`, `name`, `exists?` | |
-| `items`, `files`, `directories` (or `dirs`) | What's in it, as `File` and `Directory` objects, sorted by name |
+| `items`, `files`, `directories` | What's in it, as `File` and `Directory` objects, sorted by name |
 | `files('*.csv')` | The ones with a name like that, where `*` is any text and `?` one letter |
 | `all_files`, `all_files('*.csv')` | Also those in the folders inside. It doesn't follow links to other folders |
-| `files_with_extension(extension)` (or `files_with_ext`) | |
-| `file_named(name)`, `directory_named(name)` (or `dir_named`) | One in this folder, whether it exists or not |
+| `files_with_extension(extension)` | |
+| `file_named(name)`, `directory_named(name)` | One in this folder, whether it exists or not |
 | `create!` | Makes the folder and those that it's in, unless they're there |
 | `delete!` | Deletes it if it's empty |
 | `delete_all!` | Deletes it with everything in it. If something in it is a link, only the link |

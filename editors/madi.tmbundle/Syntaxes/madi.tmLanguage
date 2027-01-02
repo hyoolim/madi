@@ -440,7 +440,7 @@
 				</dict>
 				<dict>
 					<key>match</key>
-					<string>(?&lt;![A-Za-z0-9_@.~])(?:SCOPE|SELF|HERE)(?![A-Za-z0-9_])</string>
+					<string>(?&lt;![A-Za-z0-9_@.~])(?:SCOPE|self|HERE)(?![A-Za-z0-9_?!])</string>
 					<key>name</key>
 					<string>variable.language.madi</string>
 				</dict>

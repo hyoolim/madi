@@ -146,7 +146,7 @@ static inline bool madi_self_is_open(madi_vm_t *vm, madi_obj_t *self) {
     return self != NULL && !MADI_IS_DIRECT(self) && self->o.view->type == vm->t_open;
 }
 
-// What SELF gives
+// What self gives
 static inline madi_obj_t *madi_self_show(madi_vm_t *vm, madi_obj_t *self) {
     return self != NULL && !madi_self_is_open(vm, self) ? self : vm->t_nil;
 }

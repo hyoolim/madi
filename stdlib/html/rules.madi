@@ -50,7 +50,7 @@ Element := type {
         own_names
         ---
         names := [tag] ++ categories
-        SELF {
+        self {
             tag = tag
             categories = categories
             content = content

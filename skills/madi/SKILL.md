@@ -63,7 +63,7 @@ If something goes wrong, don't guess, and don't add prints. `madi show program.m
 | `try { } catch (e) { }` | `try { ... } catch { e \| ... }`, also with `finally { ... }` |
 | `throw Error('x')`, `raise ValueError('x')` | `throw('x')` |
 | `class Dog(Animal)` | `Dog := type(Animal) { ... }`, with the fields and methods in there |
-| `this.x`, `self.x` | `.x` |
+| `this.x`, `self.x` | `.x`, which is short for `self.x`. `self` is always there and never an argument |
 | `/` for whole numbers | `7 // 2` is 3. `7 / 2` is 3.5, and `6 / 2` is 3.0 |
 
 Things that go wrong most often:
@@ -224,7 +224,7 @@ Weight := type(Comparable) {
     '+' := { other : Weight | Weight { grams = .grams + other.grams } }
     '<=>' := { other : Weight | .grams <=> other.grams }
     to_string := { | (.grams / 1000).to_string(0, 2) ++ ' kg' }
-    .pounds := { n | SELF { grams = (n * 453.592).round } }     # Weight.pounds(2)
+    .pounds := { n | self { grams = (n * 453.592).round } }     # Weight.pounds(2)
 }
 "{Weight { grams = 450 } + Weight { grams = 50 }}"  # => '0.50 kg'
 
@@ -250,7 +250,7 @@ c.up!
 c.count                                     # => 2
 ```
 
-`Number.extend { half := { | SELF / 2 } }` adds methods to a type that's there already. It can't replace any, or add fields.
+`Number.extend { half := { | self / 2 } }` adds methods to a type that's there already. It can't replace any, or add fields.
 
 ## Lists, maps and text
 

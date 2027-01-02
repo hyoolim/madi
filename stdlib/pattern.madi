@@ -78,7 +78,7 @@ Search := type {
 
     .new := { pattern, text, whole? |
         holes := pattern.holes
-        SELF {
+        self {
             pattern = pattern
             text = text
             whole? = whole?
@@ -246,7 +246,7 @@ Global.Pattern := type {
                 throw("{text.to_code} needs a \{{name}}, since {type} cannot be made without it")
             }
         }
-        SELF { type = type; text = text; between = between; holes = holes }
+        self { type = type; text = text; between = between; holes = holes }
     }
     _make := { found |
         values := Map.new
@@ -256,7 +256,7 @@ Global.Pattern := type {
 
     # Calls the block with each place: the record, where it is and where it ends
     _places := { text, block |
-        search := Search.new(SELF, text, False)
+        search := Search.new(self, text, False)
         at := search.start!(0)
         while(!at.nil?) {
             found := search.go!(0, at)
@@ -270,7 +270,7 @@ Global.Pattern := type {
     # Makes a record from the whole text, or throws an error that says
     # what's wrong with it.
     read := { text : String -> Record |
-        search := Search.new(SELF, text, True)
+        search := Search.new(self, text, True)
         found := search.go!(0, 0)
         if(found.nil?) {
             throw("{shorten(text).to_code} is not like {.text.to_code}: {search.why}")

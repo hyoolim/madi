@@ -72,7 +72,7 @@ Runs.extend {
             never_ran
             changed?
             ---
-            SELF {
+            self {
                 recordings = recordings
                 counts = counts
                 others = others
@@ -89,7 +89,7 @@ Runs.extend {
         }
 
         same? := { | .same.size == .recordings.size }
-        to_string := { | Runs.report(SELF) }
+        to_string := { | Runs.report(self) }
     }
 
     .compare := { paths, program : String |

@@ -255,7 +255,7 @@ Tester.new('Cached').do {
     .test('a field is one object', spots.at(3).x._id == spots.at(3).x._id, True)
 
     # Comparing characters and texts goes without a call too
-    String.extend { past? := { other | (SELF <=> other) > 0 }; far? := { other | (SELF <=> other) > 1 } }
+    String.extend { past? := { other | (self <=> other) > 0 }; far? := { other | (self <=> other) > 1 } }
     Letter := 'o'.at(0)
     letters := 'a,ö한o'
     looks := { t, i | [t.at(i) == 'a', t.at(i) != ',', t.at(i) < 'h', t.at(i) == Letter, 'ö' >= t.at(i)] }
@@ -479,15 +479,15 @@ Tester.new('Cached').do {
     .test('with a rest', [1, 2, 3].map { i | i == 2 ? { with_rest(i, 5, 6) } ! { with_rest(i) } }, [[1, []], [2, [5, 6]], [3, []]])
     whole_of := { x -> Integer | x }
     .test('what it gives', [1, 2, 'a', 3].map { x | again { whole_of(x) } .is?(Integer) }, [True, True, False, True])
-    Counter := type { n : Integer = 0; up! := { by : Integer | .n += by; SELF }; twice! := { by : Integer | .up!(by); .up!(by) }; now := { | .n } }
+    Counter := type { n : Integer = 0; up! := { by : Integer | .n += by; self }; twice! := { by : Integer | .up!(by); .up!(by) }; now := { | .n } }
     counters := [Counter { }, Counter { n = 5 }, Counter { n = 9 }]
     .test('a method', counters.map { c | c.twice!(2).now }, [4, 9, 13])
     bump := { c | c.twice!(1) }
     sneaky? := { c | bump(c); True }
     .test('where nothing can change', counters.map { c | [bump(c).now, again { sneaky?(c) } == True, c.now] }, [[6, False, 6], [11, False, 11], [15, False, 15]])
     .test('and after that', counters.map { c | bump(c).now }, [8, 13, 17])
-    down := { n : Integer | n == 0 ? { SELF.nil? } ! { down(n - 1) } }
-    .test('what SELF is there', [down(4), down(5)].unique.size, 1)
+    down := { n : Integer | n == 0 ? { self.nil? } ! { down(n - 1) } }
+    .test('what self is there', [down(4), down(5)].unique.size, 1)
 
     own_if := { |
         if := { c, block | c ? 'mine' ! 'not' }
@@ -498,7 +498,7 @@ Tester.new('Cached').do {
     }
     .test('an if of its own', [own_if(), own_if()].unique, [['not', 'not', 'mine', 'mine']])
     .test('and the usual one', count_down_to(6, 0), [18, 0])
-    Number.do { .'*' = { other : Number | SELF + other } }
+    Number.do { .'*' = { other : Number | self + other } }
     # A variable of an object that's a scope
     till := { | money := 0; open? := False; kind : Integer = 1; note : String? = Nil; job := { | money }; SCOPE }
     put := { t, v | again { t.money = v } }

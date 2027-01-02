@@ -58,7 +58,7 @@ Comparison := type {
     rules : List
     ends : List
     same? := { | .steps.size == 0 && (.problem == .problem_before) && (.missed.size == 0) && (.ends.size == 0) && (.alone.size == 0) && (.rules.size == 0) }
-    to_string := { | Past.comparison_text(.source, SELF) }
+    to_string := { | Past.comparison_text(.source, self) }
 }
 Past.extend {
     # Comparing. Everything after the first difference tends to differ as

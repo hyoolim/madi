@@ -395,7 +395,7 @@ void madi_scope_enter(madi_scope_t *self, madi_scope_t *home, madi_func_t *func)
         self->limit = 1;
 }
 
-// What SELF is in a function that isn't called on an object. Most of the time that's what it is around the function.
+// What self is in a function that isn't called on an object. Most of the time that's what it is around the function.
 // In double := logged { | .x * 2 } of a type, logged calls the block by its name, and the block is about the object
 // that double was called on. That goes for everything that logged makes too, since another function like it can be
 // around that
@@ -741,8 +741,8 @@ static void SCOPE_scope(madi_obj_t *self, madi_scope_t *local) {
     MADI_RETURN(self);
 }
 
-static void SELF_scope(madi_obj_t *self, madi_scope_t *local) {
-    check_bare(local, "SELF");
+static void self_scope(madi_obj_t *self, madi_scope_t *local) {
+    check_bare(local, "self");
     MADI_RETURN(madi_self_show(MADI_VM, MADI_SCOPE(self)->self));
 }
 
@@ -751,7 +751,7 @@ bool madi_scope_is_return(madi_obj_t *func) {
 }
 
 bool madi_scope_is_self(madi_obj_t *func) {
-    return MADI_OBJ_IS_CFUNC(func) && MADI_CFUNC(func)->cfunc.madi == SELF_scope && MADI_FUNC(func)->cf.bound == NULL;
+    return MADI_OBJ_IS_CFUNC(func) && MADI_CFUNC(func)->cfunc.madi == self_scope && MADI_FUNC(func)->cf.bound == NULL;
 }
 
 static bool is_word(madi_vm_t *vm, const void *name) {
@@ -968,7 +968,12 @@ void madi_scope_lib_init(madi_vm_t *vm) {
     madi_obj_set_cfunc_madi(global, "_new_module", new_module_scope_str_bool_bool, str, vm->t_bool, vm->t_bool, NULL);
     madi_obj_set_cfunc_madi(global, "_unlimit", unlimit_scope, NULL);
     madi_obj_set_cfunc_madi(scope, "SCOPE", SCOPE_scope, NULL);
-    madi_obj_set_cfunc_madi(scope, "SELF", SELF_scope, NULL);
+    madi_obj_set_cfunc_madi(scope, "self", self_scope, NULL);
+
+    // As for names with a capital letter, which never change
+    struct madi_slot *self_slot = madi_obj_get_slot(scope, MADI_OBJ(madi_str_new_from_cstr(MADI_VM_OF(scope), "self")));
+
+    MADI_SLOT_SET_OPTION(self_slot, MADI_SLOT_OPTION_READONLY);
 
     // These only reach the code that uses them
     madi_global_set("Core", core);
@@ -1181,8 +1186,10 @@ void madi_scope_keep_last_call(madi_scope_t *self, madi_obj_t *owner, madi_str_t
 }
 
 bool madi_scope_is_reserved(madi_str_t *name) {
-    return vec_str_get(MADI_SEQ_DATA(name), 0) == 'S' &&
-           (vec_str_cmp_cstr(MADI_SEQ_DATA(name), "SCOPE") == 0 || vec_str_cmp_cstr(MADI_SEQ_DATA(name), "SELF") == 0);
+    uint32_t first = vec_str_get(MADI_SEQ_DATA(name), 0);
+
+    return (first == 'S' && vec_str_cmp_cstr(MADI_SEQ_DATA(name), "SCOPE") == 0) ||
+           (first == 's' && vec_str_cmp_cstr(MADI_SEQ_DATA(name), "self") == 0);
 }
 
 // Whether something else is there now than what was read. The same number again does no harm

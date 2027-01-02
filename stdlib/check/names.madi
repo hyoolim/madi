@@ -302,7 +302,9 @@ unknown_word := { name, names |
     if(name == 'list_of') { return('There is no list_of anymore. Write List(String)') }
     if(name == 'Character') { return('There is no Character anymore. Write String, which each character of a text is too') }
     if(name == 'map_of') { return('There is no map_of anymore. Write Map(String, Integer), with a type for the keys and one for the values') }
-    'Unknown word ' ++ name ++ similar(name, names)
+
+    # This one isn't in the names, since it belongs to the scope
+    'Unknown word ' ++ name ++ (name == 'SELF' || name == 'this' ? '. Did you mean self?' ! { similar(name, names) })
 }
 
 # How objects were made before type could do it all
@@ -364,7 +366,7 @@ collect := { c, place |
         needs_answer(target, args.last)
         if(defining?) {
             if(target == 'init!' && kind != 'bare') {
-                report(c.line, 'There is no init!. Fields go in the type, as in name : String, and code that runs for a new one goes in .new := { name | SELF { name = name } }')
+                report(c.line, 'There is no init!. Fields go in the type, as in name : String, and code that runs for a new one goes in .new := { name | self { name = name } }')
             }
             define(c, target, place)
         } else if(kind == 'bare') {

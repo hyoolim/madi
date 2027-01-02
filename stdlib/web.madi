@@ -48,7 +48,7 @@ Web.extend {
         secrets_for : List = []
 
         # Returns the request with a user and a password, which can be Secrets
-        login := { user, password | SignedRequest.login(SELF, user, password) }
+        login := { user, password | SignedRequest.login(self, user, password) }
 
         # Returns the request with a signature for Amazon and what works like
         # it. A token is only for keys that end after a while
@@ -58,7 +58,7 @@ Web.extend {
             key
             secret
             ---
-            SignedRequest.aws(SELF, region, service, key, secret, Nil)
+            SignedRequest.aws(self, region, service, key, secret, Nil)
         }
         aws += {
             region : String
@@ -67,7 +67,7 @@ Web.extend {
             secret
             token
             ---
-            SignedRequest.aws(SELF, region, service, key, secret, token)
+            SignedRequest.aws(self, region, service, key, secret, token)
         }
     }
 
@@ -590,7 +590,7 @@ Web.extend {
                 request = Web.with_text(request)
                 .check(request)
                 fetches += 1
-                reply := Web.wait_for(fetches, request, SELF)
+                reply := Web.wait_for(fetches, request, self)
                 .learn(fetches, request, reply)
                 reply
             }
@@ -599,7 +599,7 @@ Web.extend {
                 request = Web.with_text(request).with { stream? = True }
                 .check(request)
                 fetches += 1
-                Web.wait_for(fetches, request, SELF, @block)
+                Web.wait_for(fetches, request, self, @block)
             }
 
             # Says why a redirect can't be followed, or Nil

@@ -453,7 +453,7 @@ WhatRan.extend {
             often := Map.new
             watched.at(1).each { o | often.set!(o.at(1), o.at(0)) }
             events := watched.at(0)
-            SELF {
+            self {
                 title = title
                 code = code
                 is_run? = is_run?
@@ -464,13 +464,13 @@ WhatRan.extend {
             }
         }
 
-        to_string := { | annotate(SELF) }
+        to_string := { | annotate(self) }
 
         # The same for an editor, as a list of [line, column, text, the parts of it for each variable]. The texts
         # in one function or statement start at the same column
         notes := { |
             lines := Replay.code_lines(.code)
-            notes := find_notes(SELF)
+            notes := find_notes(self)
             result := []
             find_chunks(lines).each { c |
                 numbers := c.at(0).to(c.at(1)).filter { n | notes.at(n, []).size > 0 }
@@ -489,7 +489,7 @@ WhatRan.extend {
         ran : List
 
         .new := { parts, problem, broken |
-            SELF { parts = parts; problem = problem; broken = broken; ran = join_parts(parts) }
+            self { parts = parts; problem = problem; broken = broken; ran = join_parts(parts) }
         }
 
         # Every time that something on this line ran

@@ -141,7 +141,7 @@ new_chat := { ai, messages |
             about : String
             action : Function
             ---
-            add_tool(tools, name, about, Nil, @action); SELF
+            add_tool(tools, name, about, Nil, @action); self
         }
         tool += {
             name : String
@@ -151,7 +151,7 @@ new_chat := { ai, messages |
             ---
             if(!object?(kind)) { throw("The tool {name} needs a type with fields, such as one made with type") }
             add_tool(tools, name, about, kind, @action)
-            SELF
+            self
         }
 
         # What was said until now, as a list of AI.Message. chat of a model takes it again.

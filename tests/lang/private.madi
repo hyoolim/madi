@@ -13,11 +13,11 @@ Account := type {
     report := { | ._balance }
     more_than? := { other | [1].all? { x | ._balance > other._balance } }
     _double := { | ._balance * 2 }
-    double := { | SELF._double }
+    double := { | self._double }
     double_of := { other | [other._double, other@_double()] }
     take_from! := { other, n | other._balance -= n; ._balance += n }
     with_balance := { n | .with { _balance = n } }
-    .open := { owner, n | SELF { owner = owner; _balance = n } }
+    .open := { owner, n | self { owner = owner; _balance = n } }
     ._opened := 7
     .opened := { | ._opened }
 }
@@ -73,7 +73,7 @@ Tester.new('Private names').do {
     .test('a module cannot look inside', error { use('private/inside').look }, 'Only the program that you start can look inside of Madi')
 
     # madi check knows it too
-    shop := "Till := type \{\n    name : String\n    _sum := 0\n    _add := \{ n | ._sum += n }\n    add! := \{ n | ._add(n) }\n    more? := \{ o : Till | ._sum > o._sum }\n    .open := \{ | SELF \{ name = 'x'; _sum = 5 } }\n}\nt := Till \{ name = 'y' }"
+    shop := "Till := type \{\n    name : String\n    _sum := 0\n    _add := \{ n | ._sum += n }\n    add! := \{ n | ._add(n) }\n    more? := \{ o : Till | ._sum > o._sum }\n    .open := \{ | self \{ name = 'x'; _sum = 5 } }\n}\nt := Till \{ name = 'y' }"
     found := { line | mistakes(shop, line).map { m | m.text } }
     .test('check: fine', found('t.add!(1)'), [])
     .test('check: read', found('print(t._sum)'), ['_sum is private to Till'])

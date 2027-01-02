@@ -6,7 +6,7 @@ Span := type(Comparable) {
     minute : Number
     second : Number
     .new := { year, month, day, hour, minute, second |
-        SELF { year = year; month = month; day = day; hour = hour; minute = minute; second = second }
+        self { year = year; month = month; day = day; hour = hour; minute = minute; second = second }
     }
 
     # Everything as a number of months, days and seconds, since those
@@ -27,7 +27,7 @@ Span := type(Comparable) {
         seconds -= .hour * 3600
         .minute = (seconds // 60).floor
         .second = seconds - (.minute * 60)
-        SELF
+        self
     }
     normalize := { | .clone.normalize! }
     clone := { | Span.new(*(.to_list)) }

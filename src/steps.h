@@ -231,7 +231,7 @@ struct madi_exec_home {
 
 // These are only looked up again if something changed, or if some scope has one of its own
 unsigned int madi_vm_name_bit(madi_obj_t *name) {
-    static const char *names[] = {"if", "while", "=", ":=", "return", "SELF", NULL};
+    static const char *names[] = {"if", "while", "=", ":=", "return", "self", NULL};
 
     if (VEC_COUNT(MADI_SEQ_DATA(name)) > 6 || VEC_COUNT(MADI_SEQ_DATA(name)) == 0)
         return 0;
@@ -419,7 +419,7 @@ static bool is_relay_site(struct comp *c, madi_instr_t *msg, madi_instr_t *start
     return slot != NULL && is_relay_func(madi_obj_get_value_from_slot(owner, slot));
 }
 
-// Something like Point { x = 1; y = 2 } or SELF { x = 1; y = 2 }
+// Something like Point { x = 1; y = 2 } or self { x = 1; y = 2 }
 static bool is_record_site(struct comp *c, madi_instr_t *msg) {
     if (msg->type != MADI_INSTR_TYPE_SCOPE_MSG || msg->opts != MADI_INSTR_HAS_MSG_ARGS ||
         msg->next->type != MADI_INSTR_TYPE_APPLY || MADI_HAS_OPTION(msg->next->opts, MADI_INSTR_HAS_WORDS) ||
@@ -443,7 +443,7 @@ static bool is_record_site(struct comp *c, madi_instr_t *msg) {
 
     madi_obj_t *type = madi_obj_get_value_from_slot(owner, slot);
 
-    // In a function of the type itself, such as new, that's SELF. Which one it is shows when it runs
+    // In a function of the type itself, such as new, that's self. Which one it is shows when it runs
     return MADI_OBJ_IS_DECLARED(type) || madi_scope_is_self(type);
 }
 
@@ -1238,7 +1238,7 @@ make_unit(madi_vm_t *vm, madi_scope_t *scope, madi_instr_t *first, madi_lfunc_t 
     for (int i = 0; i < u->op_count; i++)
         u->ops[i].plain = u->ops[i].code;
 
-    // .set!(.size, @value); SELF
+    // .set!(.size, @value); self
     struct op *o = u->ops;
 
     u->is_push = code != NULL && u->op_count == 6 && u->param_count == 1 && !u->has_scope && o[0].code == OP_FIELD &&

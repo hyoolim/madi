@@ -8,22 +8,22 @@ Value := type(Global._AddsToDuration) {
     amount : Number?
     unit : String?
 
-    add_to_duration := { sign, time | combine(time, sign, SELF) }
+    add_to_duration := { sign, time | combine(time, sign, self) }
     to_string := { | .text }
     to_code := { | .text }
     '==' := { other | other.is?(Value) ? { .text == other.text } ! False }
 }
 
 Size := type(Value) {
-    '+' := { other | combine(SELF, '+', other) }
-    '-' := { other | combine(SELF, '-', other) }
+    '+' := { other | combine(self, '+', other) }
+    '-' := { other | combine(self, '-', other) }
     '*' := { by : Number |
-        .unit.nil? ? { make_math('calc(' ++ inner_text(SELF) ++ ' * ' ++ by.to_string ++ ')') } ! { amount_of(.amount * by, .unit) }
+        .unit.nil? ? { make_math('calc(' ++ inner_text(self) ++ ' * ' ++ by.to_string ++ ')') } ! { amount_of(.amount * by, .unit) }
     }
     '/' := { by : Number |
-        .unit.nil? ? { make_math('calc(' ++ inner_text(SELF) ++ ' / ' ++ by.to_string ++ ')') } ! { amount_of(.amount / by, .unit) }
+        .unit.nil? ? { make_math('calc(' ++ inner_text(self) ++ ' / ' ++ by.to_string ++ ')') } ! { amount_of(.amount / by, .unit) }
     }
-    negate := { | SELF * -1 }
+    negate := { | self * -1 }
 }
 Length := type(Size) { }
 Percentage := type(Size) { }

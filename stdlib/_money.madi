@@ -180,13 +180,13 @@ Global.Decimal := type(Comparable) {
     .from_json += { number : Number -> Decimal | number.decimal }
     to_json := { -> String | .to_string }
 
-    '+' := { other : Number -> Decimal | add(SELF, other, 1) }
-    '+' += { other : Decimal -> Decimal | add(SELF, other, 1) }
-    '-' := { other : Number -> Decimal | add(SELF, other, -1) }
-    '-' += { other : Decimal -> Decimal | add(SELF, other, -1) }
-    '*' := { other : Number -> Decimal | multiply(SELF, other) }
-    '*' += { other : Decimal -> Decimal | multiply(SELF, other) }
-    '*' += { other : Money -> Money | other * SELF }
+    '+' := { other : Number -> Decimal | add(self, other, 1) }
+    '+' += { other : Decimal -> Decimal | add(self, other, 1) }
+    '-' := { other : Number -> Decimal | add(self, other, -1) }
+    '-' += { other : Decimal -> Decimal | add(self, other, -1) }
+    '*' := { other : Number -> Decimal | multiply(self, other) }
+    '*' += { other : Decimal -> Decimal | multiply(self, other) }
+    '*' += { other : Money -> Money | other * self }
     '/' := { other | throw('Dividing a Decimal may never end, so say how many decimals to keep, as in price.divide(3, 2)') }
 
     # Returns the nearest one with so many decimals.
@@ -210,26 +210,26 @@ Global.Decimal := type(Comparable) {
         places < 0 ? { new_decimal(widen(result.at(0), 0 - places), 0) } ! { new_decimal(result.at(0), places) }
     }
     negate := { -> Decimal | Decimal { digits = 0 - .digits; places = .places } }
-    abs := { -> Decimal | .digits < 0 ? { .negate } ! SELF }
+    abs := { -> Decimal | .digits < 0 ? { .negate } ! self }
     sign := { -> Integer | .digits <=> 0 }
 
     # Rounds to a whole number, or to a number of decimals. A half goes
     # away from 0.
-    round := { -> Integer | rounded(SELF, 0) }
+    round := { -> Integer | rounded(self, 0) }
     round += { decimals : Integer -> Decimal |
         check_places(decimals)
-        decimals >= .places ? SELF ! { new_decimal(rounded(SELF, decimals), decimals) }
+        decimals >= .places ? self ! { new_decimal(rounded(self, decimals), decimals) }
     }
     floor := { -> Integer | .digits // 10 ** .places }
     ceil := { -> Integer | 0 - ((0 - .digits) // 10 ** .places) }
 
-    '<=>' := { other : Number -> Integer | compare(SELF, other) }
-    '<=>' += { other : Decimal -> Integer | compare(SELF, other) }
-    '==' := { other : Number -> Boolean | compare(SELF, other) == 0 }
-    '==' += { other : Decimal -> Boolean | compare(SELF, other) == 0 }
+    '<=>' := { other : Number -> Integer | compare(self, other) }
+    '<=>' += { other : Decimal -> Integer | compare(self, other) }
+    '==' := { other : Number -> Boolean | compare(self, other) == 0 }
+    '==' += { other : Decimal -> Boolean | compare(self, other) == 0 }
     '==' += { other -> Boolean | False }
 
-    decimal := { -> Decimal | SELF }
+    decimal := { -> Decimal | self }
     to_number := { -> Number | .to_string.to_number }
     to_string := { -> String | write_digits(.digits, .places) }
 
@@ -240,7 +240,7 @@ Global.Decimal := type(Comparable) {
         -> String
         ---
         check_places(decimals)
-        write_digits(rounded(SELF, decimals), decimals).pad_start(width)
+        write_digits(rounded(self, decimals), decimals).pad_start(width)
     }
     with_commas := { -> String | add_commas(.to_string) }
     with_commas += { decimals : Integer -> String | add_commas(.to_string(0, decimals)) }
@@ -389,15 +389,15 @@ Global.Money := type(Comparable) {
     }
 
     amount := { -> Decimal | new_decimal(.units, decimals_of.at(.currency)) }
-    '+' := { other : Money -> Money | check_same(SELF, other, 'add'); new_money(.units + other.units, .currency) }
-    '-' := { other : Money -> Money | check_same(SELF, other, 'subtract'); new_money(.units - other.units, .currency) }
+    '+' := { other : Money -> Money | check_same(self, other, 'add'); new_money(.units + other.units, .currency) }
+    '-' := { other : Money -> Money | check_same(self, other, 'subtract'); new_money(.units - other.units, .currency) }
 
     # These round to the smallest unit. A half goes away from 0.
-    '*' := { by : Number -> Money | multiply_money(SELF, by) }
-    '*' += { by : Decimal -> Money | multiply_money(SELF, by) }
-    '/' := { by : Number -> Money | divide(SELF, by) }
-    '/' += { by : Decimal -> Money | divide(SELF, by) }
-    '/' += { other : Money -> Number | check_same(SELF, other, 'divide'); .units / other.units }
+    '*' := { by : Number -> Money | multiply_money(self, by) }
+    '*' += { by : Decimal -> Money | multiply_money(self, by) }
+    '/' := { by : Number -> Money | divide(self, by) }
+    '/' += { by : Decimal -> Money | divide(self, by) }
+    '/' += { other : Money -> Number | check_same(self, other, 'divide'); .units / other.units }
 
     # Returns a list of so many parts, which are as equal as possible and
     # add up to all of it.
@@ -415,20 +415,20 @@ Global.Money := type(Comparable) {
         currency : String
         -> Money
         ---
-        convert(SELF, rate, currency)
+        convert(self, rate, currency)
     }
     convert += {
         rate : Decimal
         currency : String
         -> Money
         ---
-        convert(SELF, rate, currency)
+        convert(self, rate, currency)
     }
     negate := { -> Money | new_money(0 - .units, .currency) }
     abs := { -> Money | new_money(.units.abs, .currency) }
     sign := { -> Integer | .units <=> 0 }
 
-    '<=>' := { other : Money -> Integer | check_same(SELF, other, 'compare'); .units <=> other.units }
+    '<=>' := { other : Money -> Integer | check_same(self, other, 'compare'); .units <=> other.units }
     '==' := { other : Money -> Boolean | .units == other.units && .currency == other.currency }
     '==' += { other -> Boolean | False }
 
@@ -450,16 +450,16 @@ Global.Money := type(Comparable) {
 short_names := ['usd', 'eur', 'gbp', 'jpy', 'krw', 'inr', 'cny', 'cad', 'aud', 'chf']
 make_short := { kind |
     kind.extend {
-        .usd := { -> Money | Money.new(SELF, 'USD') }
-        .eur := { -> Money | Money.new(SELF, 'EUR') }
-        .gbp := { -> Money | Money.new(SELF, 'GBP') }
-        .jpy := { -> Money | Money.new(SELF, 'JPY') }
-        .krw := { -> Money | Money.new(SELF, 'KRW') }
-        .inr := { -> Money | Money.new(SELF, 'INR') }
-        .cny := { -> Money | Money.new(SELF, 'CNY') }
-        .cad := { -> Money | Money.new(SELF, 'CAD') }
-        .aud := { -> Money | Money.new(SELF, 'AUD') }
-        .chf := { -> Money | Money.new(SELF, 'CHF') }
+        .usd := { -> Money | Money.new(self, 'USD') }
+        .eur := { -> Money | Money.new(self, 'EUR') }
+        .gbp := { -> Money | Money.new(self, 'GBP') }
+        .jpy := { -> Money | Money.new(self, 'JPY') }
+        .krw := { -> Money | Money.new(self, 'KRW') }
+        .inr := { -> Money | Money.new(self, 'INR') }
+        .cny := { -> Money | Money.new(self, 'CNY') }
+        .cad := { -> Money | Money.new(self, 'CAD') }
+        .aud := { -> Money | Money.new(self, 'AUD') }
+        .chf := { -> Money | Money.new(self, 'CHF') }
     }
 }
 make_short(Decimal)
@@ -468,22 +468,22 @@ make_short(Number)
 not_money := { money | throw("Cannot add Money to a number. Use Money for both, so a total starts with Money.new(0, '{money.currency}')") }
 Number.extend {
     # Returns the Decimal that's written the same.
-    decimal := { -> Decimal | parts := digits_of(SELF, 15); new_decimal(parts.at(0), parts.at(1)) }
+    decimal := { -> Decimal | parts := digits_of(self, 15); new_decimal(parts.at(0), parts.at(1)) }
 
-    '+' += { other : Decimal -> Decimal | other + SELF }
-    '-' += { other : Decimal -> Decimal | other.negate + SELF }
-    '*' += { other : Decimal -> Decimal | other * SELF }
+    '+' += { other : Decimal -> Decimal | other + self }
+    '-' += { other : Decimal -> Decimal | other.negate + self }
+    '*' += { other : Decimal -> Decimal | other * self }
     '/' += { other : Decimal | .decimal / other }
-    '+=' += { other : Decimal | ._replace_read(SELF + other) }
-    '-=' += { other : Decimal | ._replace_read(SELF - other) }
-    '*=' += { other : Decimal | ._replace_read(SELF * other) }
-    '<=>' += { other : Decimal -> Integer | 0 - (other <=> SELF) }
-    '<' += { other : Decimal -> Boolean | other > SELF }
-    '>' += { other : Decimal -> Boolean | other < SELF }
-    '==' += { other : Decimal -> Boolean | other == SELF }
+    '+=' += { other : Decimal | ._replace_read(self + other) }
+    '-=' += { other : Decimal | ._replace_read(self - other) }
+    '*=' += { other : Decimal | ._replace_read(self * other) }
+    '<=>' += { other : Decimal -> Integer | 0 - (other <=> self) }
+    '<' += { other : Decimal -> Boolean | other > self }
+    '>' += { other : Decimal -> Boolean | other < self }
+    '==' += { other : Decimal -> Boolean | other == self }
     '+' += { other : Money | not_money(other) }
     '+=' += { other : Money | not_money(other) }
-    '*' += { other : Money -> Money | other * SELF }
+    '*' += { other : Money -> Money | other * self }
 }
 
 Number.extend {

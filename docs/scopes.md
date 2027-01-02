@@ -38,7 +38,7 @@ What nobody outside should reach gets a name [that starts with `_`](language.md#
 
 - A name on its own is looked up in the current scope, then in the ones around the place where the code was written, and last among the built-in names.
 - A name after a dot is only looked up in that one scope.
-- Your variables win over built-in names, so `read` or `args` can be a variable. Only `SCOPE` and `SELF` are reserved.
+- Your variables win over built-in names, so `read` or `args` can be a variable. Only `SCOPE` and `self` are reserved.
 - If a name is a function without a case for the given arguments, the search goes on outwards.
 
 ## Mirror

@@ -2,7 +2,7 @@
 needs(Madi, Mirror)
 Mirror.look_inside
 _keywords := Set.new('if else while loop break continue redo retry return throw try catch finally use needs type action on every always never eventually'.words)
-_constants := Set.new(['True', 'False', 'Nil', 'SCOPE', 'SELF', 'HERE'])
+_constants := Set.new(['True', 'False', 'Nil', 'SCOPE', 'self', 'HERE'])
 _capitals := 'A-Z'.to_character_set
 
 Colored := type { text : String; look : String? }

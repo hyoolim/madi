@@ -960,7 +960,7 @@ class Writer:
             methods = [f'{pad}{n} := {self.block(b, d + 1)}' for n, b in r[2]]
             fields = ''.join(f'{pad}{f} : Object?\n' for f in r[1])
             given, filled = ', '.join(r[1]), '; '.join(f'{f} = {f}' for f in r[1])
-            new = f'{pad}.new := {{ {given} | SELF {{ {filled} }} }}\n'
+            new = f'{pad}.new := {{ {given} | self {{ {filled} }} }}\n'
             return f'{r[0]} := type {{\n{fields}{new}' + '\n'.join(methods) + '\n' + '    ' * d + '}'
         if kind == 'new':
             return f'{r[0]}.new({self.args(r[1], d)})'
@@ -971,7 +971,7 @@ class Writer:
         if kind == 'add_field':
             return f'({self.code(r[0], d)}.{r[1]} += {self.code(r[2], d)})'
         if kind == 'self':
-            return 'SELF'
+            return 'self'
         if kind == 'push':
             return f'{r[0]}.push!({self.code(r[1], d)})'
         if kind == 'missing':

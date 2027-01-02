@@ -1,7 +1,7 @@
 Toggle := type {
     on? : Boolean
     value? := { | .on? }
-    activate! := { | .on? = .on?.not?; SELF }
+    activate! := { | .on? = .on?.not?; self }
 }
 NthToggle := type {
     on? : Boolean
@@ -11,7 +11,7 @@ NthToggle := type {
     activate! := { |
         .counter += 1
         if(.counter >= .count_max) { .on? = .on?.not?; .counter = 0 }
-        SELF
+        self
     }
 }
 

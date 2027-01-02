@@ -493,7 +493,6 @@ void madi_obj_lib_init(madi_vm_t *vm) {
     madi_obj_set_cfunc_madi(obj, "_alloc", Dalloc_obj, NULL);
     madi_obj_set_cfunc_madi(obj, "_as", Das_obj_obj, obj, NULL);
     madi_obj_set_cfunc_madi(obj, "_also", Dalso_obj_obj, obj, NULL);
-    madi_obj_set_cfunc_madi(obj, "ancestor?", ancestor_obj_obj, obj, NULL);
     madi_obj_set_cfunc_madi(obj, "ancestors", ancestors_obj, NULL);
     madi_obj_set_cfunc_madi(obj, "clone", clone_obj, NULL);
     madi_obj_set_cfunc_madi(obj, "do", do_obj_f, f, NULL);
@@ -508,7 +507,7 @@ void madi_obj_lib_init(madi_vm_t *vm) {
     madi_obj_set_cfunc_madi(obj, "with", with_obj_f, f, NULL);
 
     // What they give
-    madi_obj_set_cfunc_result(obj, vm->t_bool, "==", "same_object?", "ancestor?", "is?", NULL);
+    madi_obj_set_cfunc_result(obj, vm->t_bool, "==", "same_object?", "is?", NULL);
     madi_obj_set_cfunc_result(obj, vm->t_list, "ancestors", "parents", "_slots", NULL);
 }
 

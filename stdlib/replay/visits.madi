@@ -63,7 +63,7 @@ Replay.extend {
         # Gives the Password that was sent under a name, see passwords.madi
         _password : Function?
         .new := { visit, key, password |
-            SELF {
+            self {
                 method = visit.method
                 address = visit.address
                 path = visit.path
@@ -92,7 +92,7 @@ Replay.extend {
 
         # The JSON that was sent, or what a type makes of what was sent
         json := { | ._parts.json.nil? ? Nil ! { ._parts.json.at(0) } }
-        as := { kind | Replay.read_visit(SELF, kind) }
+        as := { kind | Replay.read_visit(self, kind) }
         to_string := { | 'Request ' ++ .method ++ ' ' ++ .address }
     }
 
@@ -122,7 +122,7 @@ Replay.extend {
         at := { path : String |
             route := Replay.route('LOGIN', path)
             if(path.contains?('{')) { throw('A login needs the same path each time, so it cannot have ' ++ path) }
-            route.with { service = SELF }
+            route.with { service = self }
         }
     }
 

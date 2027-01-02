@@ -75,8 +75,8 @@ Tester.new('Surprises').do {
     .test('ports', [error { Socket.new.bind(here, 70000) }, error { Socket.new.connect(here, -1) }], [port, port])
 
     # Making objects
-    Dog := type { name : Object?; .new := { name | SELF { name = name } } }
-    Puppy := type(Dog) { .new := { | SELF { name = 'puppy' } } }
+    Dog := type { name : Object?; .new := { name | self { name = name } } }
+    Puppy := type(Dog) { .new := { | self { name = 'puppy' } } }
     cases := 'No case of new takes these arguments'
     .test('new without a name', [error { Dog.new }, error { Dog.new('a', 'b') }, Dog.new('Rex').name, Puppy.new.name], [cases, cases, 'Rex', 'puppy'])
     .test('new without arguments', [Map.new.size, List.new.size, Error.new.nil?], [0, 0, False])

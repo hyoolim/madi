@@ -37,7 +37,7 @@ load_library := { name |
     _unlimit
     path := library_path(name)
     if(!path.nil?) {
-        old := File.new(path).directory? ? { Directory.new(path).files_with_ext('.lk') } ! []
+        old := File.new(path).directory? ? { Directory.new(path).files_with_extension('.lk') } ! []
         if(old.size > 0) {
             old.each { file | Global._include(file.path) }
         } else if(File.new(path).directory?) {

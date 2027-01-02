@@ -43,11 +43,11 @@ kinds := Map.new([['(', 'open'], ['[', 'open'], ['{', 'open'], [')', 'close'], [
 # What the library called these, and what it does now
 new_names := Map.new([
     ['Address', 'URL']
-    ['dirNamed', 'dir_named']
+    ['dirNamed', 'directory_named']
     ['directoryNamed', 'directory_named']
     ['endsWith', 'ends_with?']
     ['fileNamed', 'file_named']
-    ['filesWithExt', 'files_with_ext']
+    ['filesWithExt', 'files_with_extension']
     ['filesWithExtension', 'files_with_extension']
     ['justifyCenter', 'center']
     ['justifyLeft', 'pad_end']
@@ -92,6 +92,9 @@ new_calls := Map.new([
 
 # Same, but without an argument
 new_methods := Map.new([['cap', 'capitalize'], ['cap!', 'capitalize!'], ['lc', 'lower'], ['lc!', 'lower!'], ['uc', 'upper'], ['uc!', 'upper!']])
+
+# What had two names. Only the one that says more is left, or that most languages have
+short_names := Map.new([['ancestor?', 'is?'], ['dir_named', 'directory_named'], ['dirs', 'directories'], ['files_with_ext', 'files_with_extension']])
 new_signs := Map.new([['|||', '??'], ['|||*', '??*']])
 
 # Functions that the code makes
@@ -964,6 +967,33 @@ OldCode.extend {
         }
     }
 
+    # Up to a gibo 21 self was SELF, and folder.directories was also called
+    # dirs. A program could have a self of its own, which becomes self_ in a
+    # recording. In code that someone goes on with, SELF stays as it is then
+    .rename_self := {
+        code : String
+        makes : String
+        recorded? : Boolean
+        -> String
+        ---
+        catch { | code }
+        has_self? := ['self :', '{ self |', '{ self, ', ', self |', ', self, '].any? { s | makes.contains?(s) }
+
+        # A type can have a field called dirs
+        own := short_names.keys.filter { n |
+            makes?(makes, n) || [n ++ ' : ', n ++ ' = ', ' .' ++ n, '(.' ++ n].any? { s | makes.contains?(s) }
+        }
+        .rename(code) { name, after_dot?, at |
+            if(name == 'self') {
+                recorded? ? 'self_' ! Nil
+            } else if(name == 'SELF') {
+                after_dot? || !recorded? && has_self? ? Nil ! 'self'
+            } else {
+                after_dot? && !own.contains?(name) ? { short_names.at(name) } ! Nil
+            }
+        }
+    }
+
     # Same for an error, such as No case of startsWith takes these arguments
     .rename_in_error := { text : String -> String |
         new_names.pairs.each { [old, new] |
@@ -975,7 +1005,8 @@ OldCode.extend {
                 at = text.index_of(old, at + (alone? ? new.size ! old.size))
             }
         }
-        (new_calls.pairs ++ new_methods.pairs).each { [old, new] |
+        text = text.replace('define SELF,', 'define self,').replace('slot SELF', 'slot self').replace('change SELF,', 'change self,')
+        (new_calls.pairs ++ new_methods.pairs ++ short_names.pairs).each { [old, new] |
             text = text.replace('No case of ' ++ old ++ ' takes', 'No case of ' ++ new ++ ' takes')
             text = text.replace('slot named ' ++ old ++ ' (', 'slot named ' ++ new ++ ' (')
         }

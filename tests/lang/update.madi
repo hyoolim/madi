@@ -38,7 +38,7 @@ Tester.new('Update').do {
     # Slots
     Counter := type {
         count : Object?
-        .new := { count | SELF { count = count } }
+        .new := { count | self { count = count } }
         up := { --- .count += 1 }
     }
     start := 10
@@ -91,7 +91,7 @@ Tester.new('Update').do {
     Row := type {
         items : List
         count := 0
-        .new := { items | SELF { items = items } }
+        .new := { items | self { items = items } }
         at := { i | .items.at(i) }
         set! := { i, v | .count += 1; .items.set!(i, v) }
     }
@@ -136,7 +136,7 @@ Tester.new('Update').do {
     .test('records and texts', [purse(0).cents, purse(1)], [5, 'ab'])
 
     # Types that add to a list or a map
-    Stack := List.new.do { .at := { name : String | SELF.at(0) }; .set! := { name : String, v | SELF.set!(0, v) } }
+    Stack := List.new.do { .at := { name : String | self.at(0) }; .set! := { name : String, v | self.set!(0, v) } }
     stack := Stack.new.push!(1).push!(2)
     stack('top') += 6
     stack(1) += 7

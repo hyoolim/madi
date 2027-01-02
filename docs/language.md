@@ -151,7 +151,7 @@ That's for what every file has, and for what this one asks for with [`needs`](#w
 
 Names have letters, digits and `_`, which goes between words as in `read_line`, and can end with `!`, `?` or `=`. `!` marks a method that [changes the thing before the dot](types.md#methods-that-change-their-object), and `?` one that [answers yes or no and changes nothing](types.md#names-with-). So `list.sort` returns a sorted copy and `list.sort!` sorts the list itself.
 
-`SCOPE` and `SELF` are reserved.
+`SCOPE` and `self` are reserved. `self` is always there in a method, so it isn't an argument as in Python.
 
 Several names can refer to the same object, so a change to it shows under all of them:
 
@@ -242,7 +242,7 @@ The first one is `1 + '2'`, also with a space before the dot. [`madi check`](che
 
 Older code can have `.>`, `@>` and `~>`, which took everything before them. And `$x` was `x.to_string`. They're gone, and [`madi format`](format.md) writes what they meant.
 
-A dot with nothing in front calls a method on the current object, `SELF`. So `.name` is the same as `SELF.name`.
+A dot with nothing in front calls a method on the current object, `self`. So `.name` is the same as `self.name`.
 
 ## Functions
 
@@ -411,8 +411,8 @@ Tea { price = 4 } .plus(1)        # => 5
 ```
 
 - It's a method since its value is a function. A field that holds one needs its type, as in `action : Function = plain { ... }`.
-- In the block, `.price` and `SELF` are about the object that the method is called on. So is `SELF` in the function around it, if `plain` itself isn't in a type.
-- `plain` runs once, when the type is made, and has to be defined before that. So what it keeps in a variable is there once for all objects. To keep something for each, use what's in `SELF` as the key of a map.
+- In the block, `.price` and `self` are about the object that the method is called on. So is `self` in the function around it, if `plain` itself isn't in a type.
+- `plain` runs once, when the type is made, and has to be defined before that. So what it keeps in a variable is there once for all objects. To keep something for each, use what's in `self` as the key of a map.
 - `+=` adds a [case](#cases) in the same way. With `args...` around it, the function takes anything, so it can't be picked by its types anymore, and only one case can be like that.
 
 [`read_only`](types.md#read_only) is one that Madi has already.
@@ -847,7 +847,7 @@ Animal := type {
     speak := { | .name ++ ' says ' ++ .sound }
 
     .legs := 4
-    .puppy := { name : String | SELF { name = name } }
+    .puppy := { name : String | self { name = name } }
 }
 Dog := type(Animal) {
     sound := { | 'woof' }
@@ -903,14 +903,14 @@ rex.as(Animal).speak    # => 'Rex says ...'
 
 ### Other ways to make one
 
-Everything can be made with its fields, as in `Dog { name = 'Rex' }`. For anything more, give the type a function with a dot. `SELF` is the type that it's called on, so this also works for types that come from it:
+Everything can be made with its fields, as in `Dog { name = 'Rex' }`. For anything more, give the type a function with a dot. `self` is the type that it's called on, so this also works for types that come from it:
 
 ```madi
 Team := type {
     names := []
-    add! := { name | .names.push!(name); SELF }
-    .new := { names | SELF { } .add_all!(names) }
-    add_all! := { names | names.each { n | .add!(n) }; SELF }
+    add! := { name | .names.push!(name); self }
+    .new := { names | self { } .add_all!(names) }
+    add_all! := { names | names.each { n | .add!(n) }; self }
 }
 Team.new(['Ann', 'Bo']).names   # => ['Ann', 'Bo']
 ```
@@ -935,7 +935,7 @@ Account := type {
     _balance := 0
     deposit! := { amount : Number | ._balance += amount }
     more_than? := { other : Account | ._balance > other._balance }
-    .open := { owner, amount | SELF { owner = owner; _balance = amount } }
+    .open := { owner, amount | self { owner = owner; _balance = amount } }
 }
 mine := Account.open('Ann', 50)
 mine.deposit!(10)
@@ -962,7 +962,7 @@ echo.fetch('/tea')      # => 'got /tea'
 `extend` adds methods to any type, also to those of the library:
 
 ```madi
-Number.extend { double := { | SELF * 2 } }
+Number.extend { double := { | self * 2 } }
 21.double           # => 42
 ```
 

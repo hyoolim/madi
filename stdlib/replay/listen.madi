@@ -191,7 +191,7 @@ Replay.extend {
                             first? ? { throw(text) } ! { say(text) }
                         }
                         known.set!(key, ear)
-                        if(!stops?) { stops? = True; give_work(SELF@_watch_stop) }
+                        if(!stops?) { stops? = True; give_work(self@_watch_stop) }
                         give_work { | ._hear(ear) }
                     }
                 }
@@ -226,7 +226,7 @@ Replay.extend {
 
             # Waits for a message, something typed, Ctrl-C or the end of the seconds
             wait := { seconds, with_input |
-                if(with_input && !.input? && !watching?) { watching? = True; give_work(SELF@watch_input!) }
+                if(with_input && !.input? && !watching?) { watching? = True; give_work(self@watch_input!) }
                 if(.here.size == 0 && !.stopped? && !(with_input && .input?)) {
                     bell.set!(0, new_timer(seconds))
                     bell.at(0).wait

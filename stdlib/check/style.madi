@@ -52,7 +52,7 @@ without_question := { program |
 }
 
 # What in a method changes its own object, or Nil. Only looks into
-# blocks that surely have the same SELF
+# blocks that surely have the same self
 find_change := { list |
     list.each { c |
         found := change_in(c)

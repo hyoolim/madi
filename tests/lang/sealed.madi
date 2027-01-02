@@ -85,13 +85,13 @@ b(2)'), 3)
     # 3. A dot that climbs
     .test('way out #3: dot', run('s := give; s.private'), 'Cannot find slot named private')
     .test('way out #3: retrieve', run("s := give; s._retrieve('private')"), '_retrieve is private to Madi. Write Mirror.of(value).get(name)')
-    .test('way out #3: SELF', run('s := give; s.SELF'), 'Cannot find slot named SELF')
+    .test('way out #3: self', run('s := give; s.self'), 'Cannot find slot named self')
     .test('way out #3: SCOPE', run('s := give; s.SCOPE'), 'Cannot find slot named SCOPE')
     .test('way out #3: do', run('s := give; r := 0; s.do { catch { e | r = e.message }; private }; r'), 'Unknown word private')
     .test('variables of a given scope still work', run('s := give; s.padding = 3; s.padding'), 3)
 
     .test('way out #3: SCOPE of someone else', run('call(@SCOPE)'), 'Cannot find slot named SCOPE')
-    .test('way out #3: SELF of someone else', run('call(@SELF)'), 'Cannot find slot named SELF')
+    .test('way out #3: self of someone else', run('call(@self)'), 'Cannot find slot named self')
 
     # 4. The home of a function
     .test('way out #4: scope', run("@greet.scope"), 'Cannot find slot named scope')
@@ -166,7 +166,7 @@ b(2)'), 3)
         mirrored("mine := \{ | secret := 'seen'; SCOPE }; Mirror.with(@greet, mine(), 'x')"), moved)
     .test('mirror: hidden behind do',
         mirrored('r := 0; g := give; Mirror.do { catch { e | r = e.message }; .in({ | private }, g) }; r'), 'Cannot move a function outside of this world')
-    .test('mirror: called back by the host with Mirror as SELF',
+    .test('mirror: called back by the host with Mirror as self',
         mirrored('g := give; r := 0; Mirror.do { call { | r = .of(g).parent } }; r'), Nil)
     .test('mirror: with a given scope', mirrored('Mirror.with({ | padding }, give)'), 1)
     .test('mirror: a DSL inside', mirrored('w := { | hue := 4; SCOPE }; hue := 1; Mirror.with({ | hue }, w())'), 4)

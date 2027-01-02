@@ -68,11 +68,11 @@ Tester.new('In loops').do {
     .test('one that takes more', loop_with { i | More { } ?? i }, always('No case of nil? takes these arguments'))
 
     # Order
-    Card := type(Comparable) { n : Object?; .new := { n | SELF { n = n } }; '<=>' := { o | .n <=> o.n } }
+    Card := type(Comparable) { n : Object?; .new := { n | self { n = n } }; '<=>' := { o | .n <=> o.n } }
     two := Card.new(2)
     .test('its own order', loop_with { i | c := Card.new(i); [c < two, c > two, c == two] }, [[True, False, False], [False, False, True], [False, True, False], [False, True, False]])
     .test('with something else', loop_with { i | Card.new(i) < 5 }, always('Cannot find slot named n'))
-    Outer := type(Comparable) { c : Object?; .new := { c | SELF { c = c } }; '<=>' := { o | .c <=> o.c } }
+    Outer := type(Comparable) { c : Object?; .new := { c | self { c = c } }; '<=>' := { o | .c <=> o.c } }
     outer := Outer.new(two)
     .test('through another one', loop_with { i | Outer.new(Card.new(i)) < outer }, [True, False, False, False])
     Never := type(Comparable) { '<=>' := { o | Nil } }

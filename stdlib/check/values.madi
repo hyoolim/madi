@@ -61,7 +61,7 @@ maker_of := { place |
     }
 }
 
-# What SELF is in a method, or Nil if that isn't certain
+# What self is in a method, or Nil if that isn't certain
 self_in := { place |
     while(!place.nil?) {
         code := place.code
@@ -94,7 +94,7 @@ type_of_bare := { c, place |
     if(name == 'True' || (name == 'False')) { return(a(Boolean)) }
     if(name == 'Newline') { return(a(String)) }
     if(question?(name)) { return(a(Boolean)) }
-    if(name == 'SELF') { maker := maker_of(place); return(maker.nil? ? { args.nil? ? { self_in(place) } ! Nil } ! { type_of_shape(maker.at(0), maker.at(1)) }) }
+    if(name == 'self') { maker := maker_of(place); return(maker.nil? ? { args.nil? ? { self_in(place) } ! Nil } ! { type_of_shape(maker.at(0), maker.at(1)) }) }
     if(c._retrieve('loads?') == True) { return(c._retrieve('result').nil? ? Nil ! { Known { kind = 'place'; of = c.result } }) }
     f := find(place, name)
     if(f.kind == 'word' && args.nil?) { f = find_variable(place, name) }

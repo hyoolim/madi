@@ -54,7 +54,7 @@ Replay.extend {
         services : Map?
         ---
         tail := access.nil? ? '' ! { access.tail }
-        'gibo 21' ++ Newline ++ 'program ' ++ program ++ Newline ++ 'seed ' ++ seed.to_string ++ Newline ++ .made_by(made) ++ (loose.nil? ? '' ! { 'loose ' ++ loose ++ Newline }) ++
+        'gibo 22' ++ Newline ++ 'program ' ++ program ++ Newline ++ 'seed ' ++ seed.to_string ++ Newline ++ .made_by(made) ++ (loose.nil? ? '' ! { 'loose ' ++ loose ++ Newline }) ++
             (if(access.nil?) {
                 ''
             } else {
@@ -75,7 +75,7 @@ Replay.extend {
         made
         ---
         whole := .header(program, code, seed, access, Nil, made)
-        'gibo 21' ++ Newline ++ 'last ' ++ last.to_string ++ Newline ++
+        'gibo 22' ++ Newline ++ 'last ' ++ last.to_string ++ Newline ++
             (state.nil? ? { whole.drop(8) } ! { .header(program, '', seed, access, Nil, made).drop(8).replace('code' ++ Newline, '') ++ 'state' ++ Newline ++ .indent_lines(state) })
     }
 

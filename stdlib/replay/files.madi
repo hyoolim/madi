@@ -36,7 +36,7 @@ Part := type {
     asks : List?
 
     .new := { path, text, line |
-        SELF { path = path; text = text; line = line; whole_text = text }
+        self { path = path; text = text; line = line; whole_text = text }
     }
 
     needs_words! := { |

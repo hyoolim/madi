@@ -87,7 +87,7 @@ Tester.new('Defaults').do {
         n := 0
         add := { by : Integer = 1 | .with { n = .n + by } }
         step! := { by := .n + 1 | .n += by }
-        .make := { n := 7 | SELF { n = n } }
+        .make := { n := 7 | self { n = n } }
     }
     .test('a method', [Counter.make.add.n, Counter.make(1).add(5).n], [8, 6])
     counter := Counter { }
@@ -98,7 +98,7 @@ Tester.new('Defaults').do {
     .test('a method by name', { c := Counter.make; add := c@add; [add().n, add(2).n] }(), [8, 9])
     More := type(Counter) { add := { by : Integer = 100 | .with { n = .n + by } } }
     .test('in a type made from it', [(More { }).add.n, (More { }).add(1).n], [100, 1])
-    Widget := type { .new := { size := 3 | SELF { size = size } }; size : Integer }
+    Widget := type { .new := { size := 3 | self { size = size } }; size : Integer }
     .test('new', [Widget.new.size, Widget.new(4).size], [3, 4])
 
     # With cases

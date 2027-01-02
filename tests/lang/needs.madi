@@ -31,7 +31,7 @@ there? := \{ path | File.new(path).exists? }
     .test('nothing else than it asks for', error { use(file('b.madi', 'needs(File); f := { | Web }')).f },
         'Unknown word Web. If b.madi may use it, start that with needs(File, Web)')
     .test('nor what is around the call', error { use(file('c.madi', 'secret')) }, 'Unknown word secret')
-    .test('nor SELF', use(file('d.madi', 'f := { | SELF }')).f, Nil)
+    .test('nor self', use(file('d.madi', 'f := { | self }')).f, Nil)
     .test('nor its caller', use(file('e.madi', 'needs(Mirror); f := { | [Mirror.of(SCOPE).caller, Mirror.of(SCOPE).parent.parent.parent] }')).f, [Nil, Nil])
 
     # Mirror has to be asked for, and even then it only reaches the file itself

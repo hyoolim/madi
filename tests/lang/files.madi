@@ -94,8 +94,8 @@ Tester.new('Files').do {
         File.write(folder.path ++ '/a.txt', '')
         File.write(folder.path ++ '/b.txts', '')
         names := { list | list.map { f | Path.name(f.path) } }
-        .test('with and without the dot', [folder.files_with_ext('txt'), folder.files_with_extension('.txt')].map { l | names(l) }, [['a.txt'], ['a.txt']])
-        .test('folders in it', [names(folder.dirs), folder.dir_named('d').exists?], [['d'], True])
+        .test('with and without the dot', [folder.files_with_extension('txt'), folder.files_with_extension('.txt')].map { l | names(l) }, [['a.txt'], ['a.txt']])
+        .test('folders in it', [names(folder.directories), folder.directory_named('d').exists?], [['d'], True])
     }
     .finish
 }

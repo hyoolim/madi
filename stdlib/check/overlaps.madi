@@ -251,7 +251,7 @@ shared_name_now := { c, place |
     d.nil? ? Nil ! { variable_name(d) }
 }
 
-# The name of a field of a value, or of SELF if that's Nil. Without a type it's the
+# The name of a field of a value, or of self if that's Nil. Without a type it's the
 # only field that's called like that
 field_of := { on, name, place |
     type := if(on.nil?) { maker := type_around(place); maker.nil? ? Nil ! { type_of_shape(maker.at(0), maker.at(1)) } } else { likely_type(on, place, 0) }

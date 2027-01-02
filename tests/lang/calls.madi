@@ -158,7 +158,7 @@ Tester.new('Calls').do {
     .test('@> and ~> too', ['@>', '~>'].map { s | old_dot(s).starts_with?("There is no {s} anymore") }, [True, True])
     .test('.> in front', read('.>x').starts_with?('There is no .> anymore'), True)
     .test('-> in old code', read('1 + 2 ->to_string').starts_with?('-> says what a function gives'), True)
-    Dog := type { name : String; .new := { name | SELF { name = name } }; bark := { n | .name ** n }; size := { | 3 } }
+    Dog := type { name : String; .new := { name | self { name = name } }; bark := { n | .name ** n }; size := { | 3 } }
     rex := Dog.new('rex')
     bark := rex@bark
     .test('a method remembers its object', [bark(2), rex@bark(1), [1, 2].map(rex@bark)], ['rexrex', 'rex', ['rex', 'rexrex']])
@@ -186,19 +186,19 @@ Tester.new('Calls').do {
     Cup := type {
         size : Object?
         drops := []
-        .new := { size | SELF { size = size } }
-        fill := { n | .drops.push!(n); SELF }
-        each_drop := { block | .drops.each { d | block(d) }; SELF }
-        me := { | SELF }
+        .new := { size | self { size = size } }
+        fill := { n | .drops.push!(n); self }
+        each_drop := { block | .drops.each { d | block(d) }; self }
+        me := { | self }
         twice := { | .double }
         double := { | .size * 2 }
         by := { n | [1, 2].map { x | x * .size * n } }
     }
     cup := Cup.new(3)
     .test('one after another', cup.fill(1).fill(2).drops, [1, 2])
-    .test('SELF', cup.me.same_object?(cup), True)
+    .test('self', cup.me.same_object?(cup), True)
     .test('a method calls another one', cup.twice, 6)
-    .test('a block inside of a method has its SELF', cup.by(10), [30, 60])
+    .test('a block inside of a method has its self', cup.by(10), [30, 60])
     sum := 0
     cup.each_drop { d | sum += d }
     .test('a block from outside keeps its variables', sum, 3)
@@ -207,7 +207,7 @@ Tester.new('Calls').do {
     .test('do gives back the object', cup.do { 5 } .same_object?(cup), True)
     seen := Nil
     cup.do { seen = .size }
-    .test('do changes SELF', seen, 3)
+    .test('do changes self', seen, 3)
     other.do { cup.do { seen = .size }; seen = [seen, .size] }
     .test('do inside of do', seen, [3, 5])
 
@@ -230,7 +230,7 @@ Tester.new('Calls').do {
     Point := type {
         x : Object?
         y : Object?
-        .new := { x, y | SELF { x = x; y = y } }
+        .new := { x, y | self { x = x; y = y } }
         '+' := { p | Point.new(.x + p.x, .y + p.y) }
         '==' := { p | .x == p.x && (.y == p.y) }
         '<=>' := { p | .x <=> p.x }

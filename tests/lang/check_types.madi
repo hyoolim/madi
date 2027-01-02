@@ -118,7 +118,7 @@ Tester.new('Check types').do {
     .test('read from a text', one(records ++ 'u := JSON.read(read_line, U); u.zork'), 'U has no zork. It has n')
 
     # Parents, and methods without a dot
-    dogs := 'Animal := type { name : String; age := 0; speak := { | .name }; .new := { n | SELF { name = n } } }; Dog := type(Animal, Comparable) { \'<=>\' := { o | .age <=> o.age } }; d := Dog { name = \'x\' }; '
+    dogs := 'Animal := type { name : String; age := 0; speak := { | .name }; .new := { n | self { name = n } } }; Dog := type(Animal, Comparable) { \'<=>\' := { o | .age <=> o.age } }; d := Dog { name = \'x\' }; '
     .test('fields of a parent', ['Dog { age = 3 }', "d.age = 'x'"].map { code | one(dogs ++ code) }, ['Dog needs name', "age of Dog must be an Integer, not 'x'"])
     .test('a wrong field', one(dogs ++ "Dog \{ name = 'y'; nam = 3 }"), 'Dog has no nam. Did you mean name?')
     .test('methods of a type', one(dogs ++ "print(d.speak); print(d.max(d)); Dog.new('y')"), [])
@@ -238,7 +238,7 @@ t := Tea { n = 1 }
         fine('Other := type { n : Integer; title : String = "a" }', 'v := t.as(Other)', 'print(v.n + 1, v.title ++ "b")')
         fine('Tea.extend { double := { | .n * 2 } }', 'print(t.double + 1)')
         fine('String.extend { loud := { | .upper ++ "!" } }', 'print("a".loud ++ "b")')
-        fine('Dog := type { name : String; .new := { name | SELF { name = name } }; bark := { | .name ++ "!" } }', 'd := Dog.new("Rex")', 'print(d.bark ++ "?", d.name)')
+        fine('Dog := type { name : String; .new := { name | self { name = name } }; bark := { | .name ++ "!" } }', 'd := Dog.new("Rex")', 'print(d.bark ++ "?", d.name)')
         fine('place := { | a := 1; f := { b | b + a }; SCOPE }()', 'print(place.a + 1, place.f(2) + 1)')
 
         # A method sets a field with the same name
@@ -398,7 +398,7 @@ t := Tea { n = 1 }
     ].reduce([]) { a, b | a ++ b }, [])
 
     # Methods, and types made by functions
-    shop := "Shop := type \{ name : String; size := \{ | 3 }; add := \{ n | .size + n }; plus := \{ n : Integer | n }; me := \{ | SELF } }\ns := Shop \{ name = 'a' }\n"
+    shop := "Shop := type \{ name : String; size := \{ | 3 }; add := \{ n | .size + n }; plus := \{ n : Integer | n }; me := \{ | self } }\ns := Shop \{ name = 'a' }\n"
     .test('what a method gives', check(shop ++ 's.size.upper; s.me.me.name.abs'), ['3: Integer has no upper', '3: String has no abs'])
     .test('what it takes', check(shop ++ "s.plus('a'); s.plus(1, 2)"), ["3: n in plus must be an Integer, not 'a'", '3: No case of plus takes 2 arguments. It looks like plus(n)'])
     .test('what breaks it', check(shop ++ "s.add('a')"), ["3: add breaks with 'a'. On line 1, + takes a Number, not a String"])
@@ -406,7 +406,7 @@ t := Tea { n = 1 }
     .test('one from extend', check("A := type \{ f := \{ n : Integer | 1 } }\nA.extend \{ f += \{ n : String | 'x' } }\nA \{ } .f('a').upper"), [])
     .test('a text is not a type', check("A := type \{ size := \{ | 'x' } }\n'abc'.size.upper"), ['2: Integer has no upper'])
     .test('on a record with fields', check("A := type \{ f := \{ o | o.do \{ print(.a.upper) } }; a : Integer }"), [])
-    pile := "Pile := \{ item | type \{ items : List(item) = []; push! := \{ x : item | .items.push!(x); SELF }; top := \{ -> item | .items.last }; with_all := \{ o : Pile(item) | o } } }\n"
+    pile := "Pile := \{ item | type \{ items : List(item) = []; push! := \{ x : item | .items.push!(x); self }; top := \{ -> item | .items.last }; with_all := \{ o : Pile(item) | o } } }\n"
     .test('what a made type gives', check(pile ++ "p := Pile(Integer) \{ }\np.push!(4).top.upper\np.items.at(0).upper"), ['3: Integer has no upper', '4: Integer has no upper'])
     .test('with a name', check(pile ++ "Texts := Pile(String)\nTexts \{ } .top.abs\nTexts \{ items = [1] }"), ['3: String has no abs', "4: items of Texts must be a List where each is a String, not 1"])
     .test('what its methods take', check(pile ++ "Pile(Integer) \{ } .push!('a')\nPile(Integer) \{ } .with_all(Pile(String) \{ })"), ["2: x in push! must be an Integer, not 'a'", '3: o in with_all must be a Pile(Integer), not a Pile(String)'])

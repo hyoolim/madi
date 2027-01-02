@@ -1,7 +1,7 @@
 Tester := type {
     name : String
     index := 0
-    .new := { name | SELF { name = name } }
+    .new := { name | self { name = name } }
     test := { name, actual, expected |
         .index += 1
         if(actual != expected) {

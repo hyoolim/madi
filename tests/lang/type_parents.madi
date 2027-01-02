@@ -12,7 +12,7 @@ Tester.new('Parents and methods of types').do {
         speak := { | .name ++ ' says ' ++ .sound }
         older? := { other : Animal | .age > other.age }
         .legs := 4
-        .new := { name : String | SELF { name = name } }
+        .new := { name : String | self { name = name } }
     }
     Dog := type(Animal) {
         age : Integer = 1
@@ -80,11 +80,11 @@ Tester.new('Parents and methods of types').do {
     .test('equal only to itself', [one == one, one == Handle { }], [True, False])
 
     # Fields that start with _ are only for the methods
-    Box := type { _items := []; add! := { v | ._items.push!(v); SELF } }
+    Box := type { _items := []; add! := { v | ._items.push!(v); self } }
     .test('private fields as JSON', attempt { JSON.write(Box { } .add!(1)) }, 'Cannot write a Box as JSON')
 
     # extend only adds
-    Number.extend { in_px := { | SELF.to_string ++ 'px' } }
+    Number.extend { in_px := { | self.to_string ++ 'px' } }
     .test('extend', [10.in_px, 1.5.in_px], ['10px', '1.5px'])
     .test('not on the type', attempt { Number.in_px }, 'in_px is for a Number, not for Number itself')
     .test('extend replaces nothing', attempt { Number.extend { round := { | 3 } } }, "Number already has round, and extend can't replace it")
@@ -125,11 +125,11 @@ Tester.new('Parents and methods of types').do {
     .test('an error with a field', code_of(), 3)
     .test('only with a message', attempt { throw(Stopped.new('stop')) }, 'stop')
 
-    # SELF is another type each time, so steps have to look again
-    Spot := type { x : Integer; y := 0; .of := { a | SELF { x = a } }; .both := { a, b | SELF { y = b; x = a } } }
+    # self is another type each time, so steps have to look again
+    Spot := type { x : Integer; y := 0; .of := { a | self { x = a } }; .both := { a, b | self { y = b; x = a } } }
     Spot_named := type(Spot) { name := 'here' }
     spots := []
     6.times { i | [Spot, Spot_named].each { t | spots.push!(t.of(i)); spots.push!(t.both(i, 1)) } }
-    .test('SELF of the type and of one below', spots.drop(20).map { m | m.to_string } .join(' '), "Spot \{ x = 5; y = 0 } Spot \{ x = 5; y = 1 } Spot_named \{ x = 5; y = 0; name = 'here' } Spot_named \{ x = 5; y = 1; name = 'here' }")
-    .test('SELF with a mistake later', attempt { [1, 2, 3, 'x'].each { v | Spot.of(v) } }, "x of Spot must be an Integer, not 'x'")
+    .test('self of the type and of one below', spots.drop(20).map { m | m.to_string } .join(' '), "Spot \{ x = 5; y = 0 } Spot \{ x = 5; y = 1 } Spot_named \{ x = 5; y = 0; name = 'here' } Spot_named \{ x = 5; y = 1; name = 'here' }")
+    .test('self with a mistake later', attempt { [1, 2, 3, 'x'].each { v | Spot.of(v) } }, "x of Spot must be an Integer, not 'x'")
 } .finish

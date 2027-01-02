@@ -83,7 +83,7 @@ Tester.new('Promise').do {
     # In objects
     Dog := type {
         name : Object?
-        .new := { name | SELF { name = name } }
+        .new := { name | self { name = name } }
         renamed? := { .name = 'x'; True }
         rename! := { name | .name = name }
         same? := { d := Dog.new('a'); d.rename!(.name); d.name == .name }

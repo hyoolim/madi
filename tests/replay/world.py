@@ -2,6 +2,7 @@
 import math
 import os
 import random
+import re
 import sys
 from dataclasses import dataclass, replace
 
@@ -76,7 +77,7 @@ def with_old_names(code):
 
     code = code.replace('??', '|||')
 
-    return code
+    return re.sub(r'\bself\b', 'SELF', code)
 
 
 class Program:

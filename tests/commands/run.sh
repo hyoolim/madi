@@ -205,7 +205,7 @@ check 'show nothing' 1 show
 has 'Usage: madi show' err
 check 'show a folder' 1 show .
 has 'madi show takes a file, and not a folder' err
-echo 'gibo 21' >odd.gibo
+echo 'gibo 22' >odd.gibo
 check 'show something else' 1 show odd.gibo
 has 'odd.gibo: The recording is not complete' err
 check 'show too much' 1 show shop-linux.gibo 2 shop.madi shop.madi
@@ -332,7 +332,7 @@ rm -f live
 name='record the last part'
 has 'Refused buy. Broken rule: some left' err
 has 'Keeping more than the last minutes for now. Cannot save while something waits' err
-has 'gibo 21' long.gibo
+has 'gibo 22' long.gibo
 has 'last 0.002' long.gibo
 [ -f long.gibo.new ] && fail "$name: left a file"
 steps=$(grep -c '^click' long.gibo)
@@ -513,7 +513,7 @@ on('coupon') { total -= 5 }
 on('say') { text | print(text) }
 always('nobody gets money') { total >= 0 }
 EOF
-{ printf 'gibo 21\nprogram till.madi\nseed 5\ncode\n'; sed 's/^/    /' till.madi; } >till.gibo
+{ printf 'gibo 22\nprogram till.madi\nseed 5\ncode\n'; sed 's/^/    /' till.madi; } >till.gibo
 printf 'start 1\nclick 2 say=hi\n> hi\nclick 3 tea\nclick 4 coupon\nclick 5 say=bye\n> bye\nclick 6 tea\nend 7\n' >>till.gibo
 check 'shorten a recording' 0 shorten till.gibo
 printf 'Broken rule: nobody gets money\n    click coupon\n  madi replay till-short.gibo\n\n' | cmp -s - out || fail "$name: something else"
@@ -539,7 +539,7 @@ on('say') { text | if(text == 'ahcom'.reverse) { rate = 90 } }
 never('rate of 0') { rate == 0 }
 never('rate of 90') { rate == 90 }
 EOF
-{ printf 'gibo 21\nprogram rates.madi\nseed 5\ncode\n'; sed 's/^/    /' rates.madi; } >monday.gibo
+{ printf 'gibo 22\nprogram rates.madi\nseed 5\ncode\n'; sed 's/^/    /' rates.madi; } >monday.gibo
 printf 'start 1\nclick 2 ask\nask 1 GET https://example.com/rate\nreply 3 1 200\n    content-type: text/plain\n    \n    rate=0\nclick 4 say=mocha\nend 7\n' >>monday.gibo
 check 'try without the recording' 0 try --seed 1 --count 100 rates.madi
 for tried in 'rates.madi monday.gibo' monday.gibo; do
@@ -1124,7 +1124,7 @@ check 'run something private' 1 run inside.madi
 has '_CLASS is private to Madi. Write Mirror.of(value).type_name' err
 
 # A program can report errors itself
-printf 's := SELF\nGlobal._rescue = { e | m := Mirror.of(SCOPE); STDERR.print(e.message, " ", m.args.size, " ", m.function.nil?, " ", s.same_object?(SELF)) }\nf := { x | throw("mine") }\nf(1)\n' >own.madi
+printf 's := self\nGlobal._rescue = { e | m := Mirror.of(SCOPE); STDERR.print(e.message, " ", m.args.size, " ", m.function.nil?, " ", s.same_object?(self)) }\nf := { x | throw("mine") }\nf(1)\n' >own.madi
 check 'an own report' 1 own.madi
 has 'mine 1 False True' err
 printf 'Global._rescue = { e, more | print("no") }\nthrow("not five")\n' >five.madi
@@ -1132,8 +1132,8 @@ check 'a report that does not take the error' 1 five.madi
 has '* text: not five' out
 
 # The block of a fork belongs to whoever forks
-printf 'VirtualMachine.fork { print(SELF == VirtualMachine) }\nVirtualMachine.wait\n' >self.madi
-check 'SELF in a fork' 0 self.madi
+printf 'VirtualMachine.fork { print(self == VirtualMachine) }\nVirtualMachine.wait\n' >self.madi
+check 'self in a fork' 0 self.madi
 has True out
 
 # With nothing around it, this ends the program

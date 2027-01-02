@@ -82,8 +82,8 @@ Model := type {
     ask += { question : String, kind : Object | .chat.ask(question, kind) }
 
     # Returns a conversation, where it knows what was said before. It can go on from another one's messages.
-    chat := { | new_chat(SELF, []) }
-    chat += { messages : List | new_chat(SELF, messages) }
+    chat := { | new_chat(self, []) }
+    chat += { messages : List | new_chat(self, messages) }
 
     # The key must not get into logs
     to_string := { -> String | "AI.{.service}({.model.to_code})" }

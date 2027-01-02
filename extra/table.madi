@@ -9,7 +9,7 @@ Table := type {
     columns : List(String)
     data := Map.new
     .new := { columns... |
-        table := SELF { columns = columns }
+        table := self { columns = columns }
         columns.each { name | table.data.set!(name, Column { }) }
         table
     }

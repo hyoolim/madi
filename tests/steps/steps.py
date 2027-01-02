@@ -33,11 +33,11 @@ failed := { e |
     while(!frame.nil?) { lines.push!(frame.line); frame = frame.caller }
     say([e.message, lines])
 }
-O := type { x : Integer; .of := { v | SELF { x = v } } }
+O := type { x : Integer; .of := { v | self { x = v } } }
 P := type(O) { y := 1 }
 O.extend {
     get := { | .x + 1 }
-    add! := { by | .x += by; SELF }
+    add! := { by | .x += by; self }
     big? := { | .x > 4 }
     '+' := { other : Integer | O { x = .x + other } }
     '<' := { other : Integer | .x < other }
@@ -246,12 +246,12 @@ class Program:
             "Map.contains? += { key : String | key == '1' }",
             "Number.to_string += { | 'number' }",
             "Number.do { .'*' = { other : Number | 5 } }",
-            "Number.do { .'%' = { other : Number | SELF > other } }",
+            "Number.do { .'%' = { other : Number | self > other } }",
             '_on_assign := { name, value | say(name); value }',
             f'say(O {{ x = if(a == {self.value(1, names)}) {{ return(a) }} else {{ {self.value(1, names)} }} }})',
             f'keep = {{ | {self.one(names)} += 1 }}',
             'say(keep())',
-            'Sequence.push! = { value | .set!(.size, value); .set!(.size, 0); SELF }',
+            'Sequence.push! = { value | .set!(.size, value); .set!(.size, 0); self }',
             "String.'<' = { other : String | say('less?'); True }",
             'String.at = { i : Integer | i < .size ? { \'x\' } }',
             'List.at = { i : Integer | i < .size ? { i * 2 } }',

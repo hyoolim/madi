@@ -74,7 +74,7 @@ Moment := type(Comparable) {
         ---
         if(!valid_date?(year, month, day)) { throw('Moment Not Valid') }
         if(!valid_time?(hour, minute, second)) { throw('Time Not Valid') }
-        SELF { year = year; month = month; day = day; hour = hour; minute = minute; second = second; tz = tz }
+        self { year = year; month = month; day = day; hour = hour; minute = minute; second = second; tz = tz }
     }
     .new += { year, month, day, hour, minute, second | Moment.new(year, month, day, hour, minute, second, 0) }
     clone := { | Moment.new(*(.to_list)) }

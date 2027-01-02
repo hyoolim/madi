@@ -55,7 +55,7 @@ make := \{ name | Tea \{ name = name } }
     .test('a type of someone else', compare("size := \{ pie | pie.size }", "size := \{ pie | pie.size * 2 }") { m | m.size(Pie { size = 3 }) }, 'size(Pie { size = 3; tea = Nil })  3  →  6')
 
     # Objects and functions
-    cart := "Cart := type \{ .new := \{ | SELF \{ } }; lines := []; add := \{ v | .lines.push!(v); SELF }; size := \{ | .lines.size } }
+    cart := "Cart := type \{ .new := \{ | self \{ } }; lines := []; add := \{ v | .lines.push!(v); self }; size := \{ | .lines.size } }
 open := \{ | Cart.new }
 size_of := \{ c : Cart | c.size }
 "
@@ -166,7 +166,7 @@ size_of := \{ c : Cart | c.size }
 
     # Bad recordings
     error := { block | catch { e | e.message }; block() }
-    .test('not a recording', error { ModuleRecording.read('gibo 21') }, 'This is a recording of a whole program, which madi replay runs again')
+    .test('not a recording', error { ModuleRecording.read('gibo 22') }, 'This is a recording of a whole program, which madi replay runs again')
     .test('newer one', error { ModuleRecording.read('gibo module 2') }, 'This is not a recording of a module that this version of Madi can read')
     .test('a part of nothing', error { ModuleRecording.read("gibo module 1\nmodule x\ncall 2 1 module a []") }, 'Cannot read line 2 of the recording')
     .test('a line that ends early', error { ModuleRecording.read("gibo module 1\nmodule x\ncall 1") }, 'Cannot read line 2 of the recording')

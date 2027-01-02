@@ -29,7 +29,7 @@ Node := type {
     drawn : String?
 
     .new := { element, parent, line |
-        SELF { element = element; parent = parent; line = line; tag = element.tag; content = element.content }
+        self { element = element; parent = parent; line = line; tag = element.tag; content = element.content }
     }
 
     contains? := { name | !.values.at(name).nil? }

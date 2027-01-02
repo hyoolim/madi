@@ -37,7 +37,7 @@ Run := type {
     index := 0
 
     .new := { character, size, opens?, closes? |
-        SELF { character = character; size = size; opens? = opens?; closes? = closes?; all = size }
+        self { character = character; size = size; opens? = opens?; closes? = closes?; all = size }
     }
 }
 attributes := { pairs... | Map.new(pairs) }

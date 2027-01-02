@@ -152,14 +152,14 @@ ModuleRecording.extend {
             bare := { |
                 result := Object._alloc
                 result.extend {
-                    .'=' := { name : String, v | crossed(SELF, '=', [name, v]) }
-                    ._forward := { args... | crossed(SELF, Mirror.of(SCOPE).caller.message, args) }
-                    .new := { args... | crossed(SELF, 'new', args) }
+                    .'=' := { name : String, v | crossed(self, '=', [name, v]) }
+                    ._forward := { args... | crossed(self, Mirror.of(SCOPE).caller.message, args) }
+                    .new := { args... | crossed(self, 'new', args) }
                 }
                 result
             }
             add_names := { result, names |
-                names.each { n | if(n != 'new') { method_of(result, ':=')(n, { args... | crossed(SELF, n, args) }) } }
+                names.each { n | if(n != 'new') { method_of(result, ':=')(n, { args... | crossed(self, n, args) }) } }
                 result
             }
 

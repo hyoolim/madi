@@ -21,7 +21,7 @@ Tester.new('Frozen code').do {
     .test('a case of a method', check([dog, "g := \{ | Dog.bark += \{ n : Integer | 'x' }; Nil }"]), outside('Dog', 2))
     .test('extend', check([dog, "g := \{ | Dog.extend \{ sit := \{ | 1 } }; Nil }"]), outside('Dog', 2))
     .test('extend while it loads', check([dog, "Dog.extend \{ sit := \{ | 1 } }"]), [])
-    .test('extend a type of Madi', check(["g := \{ | Integer.extend \{ more := \{ | SELF + 1 } }; Nil }"]), outside('Integer', 1))
+    .test('extend a type of Madi', check(["g := \{ | Integer.extend \{ more := \{ | self + 1 } }; Nil }"]), outside('Integer', 1))
     .test('extend a type of a call', check(["g := \{ | T := type \{ x : Integer }; T.extend \{ y := \{ | 1 } }; Nil }"]), [])
     .test('a field with the same name', check([f, "T := type \{ f : Integer }", "g := \{ | T \{ f = f(1) } }", "h := \{ t : T | t.with \{ f = 2 } }"]), [])
     .test('without --strict', Check.find_mistakes('main.madi', [f, "g := \{ | f = \{ n : Integer -> Integer | n + 1 }; Nil }"].join("\n")).size, 0)

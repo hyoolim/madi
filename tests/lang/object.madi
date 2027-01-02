@@ -19,7 +19,7 @@ Tester.new('Object').do {
     A := Object._alloc
     B := A.new
     .test('parents', [B.parent == A, B.parents.size, B.parents.at(0) == A, Object.parents, Object.parent.nil?], [True, 1, True, [], True])
-    .test('ancestors', [B.ancestors.size, B.ancestor?(A), B.ancestor?(Object), A.ancestor?(B)], [3, True, True, False])
+    .test('ancestors', [B.ancestors.size, B.is?(A), B.is?(Object), A.is?(B)], [3, True, True, False])
     Left := Object._alloc.do { .x := 'left' }
     Right := Object._alloc.do { .x := 'right'; .y := 'y' }
     both := Object._alloc._also(Left)._also(Right)
@@ -46,7 +46,7 @@ Tester.new('Object').do {
     o.maybe = Nil
     .test('a type with a ?', o.maybe, Nil)
     .test('= needs the slot', error { o.zork = 1 }, 'Cannot assign to undefined slot zork')
-    .test('and not the one of a parent', error { B.new.do { SELF.zork = 1 } }, 'Cannot assign to undefined slot zork')
+    .test('and not the one of a parent', error { B.new.do { self.zork = 1 } }, 'Cannot assign to undefined slot zork')
 
     # Import copies
     From := Object._alloc.do { .x := 1; .f := { | .x } }

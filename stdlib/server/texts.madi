@@ -20,7 +20,7 @@ Text := type {
         starts := []
         at := 0
         lines.each { l | starts.push!(at); at += l._byte_size + 1 }
-        SELF { uri = uri; path = path; text = text; lines = lines; starts = starts }
+        self { uri = uri; path = path; text = text; lines = lines; starts = starts }
     }
 
     # From a place in the protocol to bytes, and back

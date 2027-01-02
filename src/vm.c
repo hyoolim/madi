@@ -1012,10 +1012,15 @@ static bool is_known(madi_obj_t *recv, madi_str_t *name, bool is_bare) {
     return madi_obj_find_slot(recv, MADI_OBJ(name), is_bare, NULL) != NULL;
 }
 
-// What the library called these before, and what it does now
+// What these were called before, and what they are now. this is from other languages
 static const char *const former_names[][2] = {
     {"Address", "URL"},
+    {"SELF", "self"},
+    {"ancestor?", "is?"},
     {"cap", "capitalize"},
+    {"dir_named", "directory_named"},
+    {"dirs", "directories"},
+    {"files_with_ext", "files_with_extension"},
     {"group", "group_by"},
     {"has?", "contains?"},
     {"inside?", "subset?"},
@@ -1032,6 +1037,7 @@ static const char *const former_names[][2] = {
     {"raise", "throw"},
     {"rescue", "catch"},
     {"shared", "intersection"},
+    {"this", "self"},
     {"trimLeft", "trim_start"},
     {"trimRight", "trim_end"},
     {"uc", "upper"},
@@ -1506,8 +1512,8 @@ static inline bool is_plain(madi_vm_t *vm, madi_obj_t *v) {
                                   v->o.view == vm->t_list->o.view || v->o.view == vm->t_char->o.view);
 }
 
-// Finds functions that only compare in two steps. That's how <= is written, as { other | (SELF > other).not? }, and <
-// for text, as { other | (SELF <=> other) < 0 }. Returns the first message of the two, or NULL if it does anything else
+// Finds functions that only compare in two steps. That's how <= is written, as { other | (self > other).not? }, and <
+// for text, as { other | (self <=> other) < 0 }. Returns the first message of the two, or NULL if it does anything else
 static madi_instr_t *get_steps(madi_lfunc_t *func) {
     if (func->is_steps_known)
         return func->steps;
@@ -1521,7 +1527,7 @@ static madi_instr_t *get_steps(madi_lfunc_t *func) {
 
     if (second == NULL || second->type != MADI_INSTR_TYPE_APPLY_MSG || first->type != MADI_INSTR_TYPE_APPLY_MSG ||
         self->type != MADI_INSTR_TYPE_SCOPE_MSG || self->opts & (MADI_INSTR_HAS_MSG_ARGS | MADI_INSTR_IS_GET) ||
-        vec_str_cmp_cstr(MADI_SEQ_DATA(self->v), "SELF") != 0)
+        vec_str_cmp_cstr(MADI_SEQ_DATA(self->v), "self") != 0)
         return NULL;
 
     if (sig == NULL || sig->name == NULL || sig->is_self || sig->parts != NULL ||
@@ -2199,7 +2205,7 @@ send_to(madi_vm_t *vm, madi_scope_t *self, madi_scope_t *args, madi_obj_t *recv,
                 return self;
             }
 
-            // Like SELF
+            // Like self
             if (args == NULL && is_bare && !madi_scope_is_update(self->next) &&
                 (r = read_at_once(recv, slot)) != NULL) {
                 madi_scope_stack_push(self, r);
@@ -2358,8 +2364,8 @@ send_to(madi_vm_t *vm, madi_scope_t *self, madi_scope_t *args, madi_obj_t *recv,
             continue;
         }
 
-        // SELF { x = 1 } makes one of the type that a method with a dot is called on
-        if (is_word && is_bare && vec_str_cmp_cstr(MADI_SEQ_DATA(msgn), "SELF") == 0) {
+        // self { x = 1 } makes one of the type that a method with a dot is called on
+        if (is_word && is_bare && vec_str_cmp_cstr(MADI_SEQ_DATA(msgn), "self") == 0) {
             recv = MADI_SCOPE(recv)->self;
             msgn = vm->str_at;
             is_bare = false;

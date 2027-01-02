@@ -49,11 +49,11 @@ Log.extend {
     # Only this level and what matters more is written. It's 'info' if the
     # program doesn't change it.
     .level := { -> String | settings.level }
-    .set_level! := { level : LogLevel | settings.level = level; SELF }
+    .set_level! := { level : LogLevel | settings.level = level; self }
 
     # Whether each line is JSON, for programs that collect them.
     .json? := { -> Boolean | settings.json? }
-    .set_json! := { json? : Boolean | settings.json? = json?; SELF }
+    .set_json! := { json? : Boolean | settings.json? = json?; self }
     .listeners := { | listeners }
     .fields_in := { fields | values_in(@fields).map { [name, value] | [name, in_json(value)] } }
     .debug := { message : String | say('debug', message, []) }

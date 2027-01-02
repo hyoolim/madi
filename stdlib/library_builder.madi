@@ -1,6 +1,6 @@
 LibraryBuilder := type {
     lib_dir : Directory
-    .new := { path : String | SELF { lib_dir = Directory.new(path) } }
+    .new := { path : String | self { lib_dir = Directory.new(path) } }
     build! := {
 
         # set up
@@ -24,7 +24,7 @@ LibraryBuilder := type {
 
         # compile the c files
         obj_files := []
-        .lib_dir.files_with_ext('c').each { c_file |
+        .lib_dir.files_with_extension('c').each { c_file |
             obj_file := .lib_dir.file_named(c_file.name ++ '.o')
             obj_files.push!(obj_file)
             if(VirtualMachine.system('cc', *c_flags, '-c', c_file.name, '-o', obj_file.name, *ld_flags) != 0) {
@@ -45,8 +45,8 @@ LibraryBuilder := type {
         print
     }
     clean := {
-        .lib_dir.files_with_ext('dll').each { f | f.delete! }
-        .lib_dir.files_with_ext('dylib').each { f | f.delete! }
-        .lib_dir.files_with_ext('so').each { f | f.delete! }
+        .lib_dir.files_with_extension('dll').each { f | f.delete! }
+        .lib_dir.files_with_extension('dylib').each { f | f.delete! }
+        .lib_dir.files_with_extension('so').each { f | f.delete! }
     }
 }

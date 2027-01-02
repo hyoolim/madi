@@ -2,7 +2,7 @@ Tester := use('tester').Tester
 Tester.new('Comparable').do {
     SizeMatters := type(Comparable) {
         str : String
-        .new := { str | SELF { str = str } }
+        .new := { str | self { str = str } }
         '<=>' := { other | .str.size <=> other.str.size }
         to_code := { | .str }
     }

@@ -170,7 +170,7 @@ Tester.new('Number').do {
     texts := write([5, 5])
     texts(0) ++= 'x'
     .test('each is its own text', [texts, 5.to_string], [['5x', '5'], '5'])
-    Number.to_string += { | SELF == 5 ? 'five' ! { .to_string(0, 0) } }
+    Number.to_string += { | self == 5 ? 'five' ! { .to_string(0, 0) } }
     .test('another to_string', write([5, 6, 2.5]), ['five', '6', '3'])
     .finish
 }

@@ -89,7 +89,7 @@ struct madi_limit {
 struct madi_open {
     struct madi_common o;
     madi_obj_t *type;
-    madi_obj_t *outer; // What SELF is around the type, or NULL
+    madi_obj_t *outer; // What self is around the type, or NULL
 };
 
 // ext map

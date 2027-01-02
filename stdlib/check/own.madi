@@ -4,12 +4,12 @@
 # it. Lists, maps and texts in fields are a part of the object. Another record
 # isn't, since it's the one that changes then.
 #
-# What's followed is SELF, or an argument that stands for it. Nothing is changed
+# What's followed is self, or an argument that stands for it. Nothing is changed
 # or reported here.
-# The def is Nil for SELF, and maker is the code of the type that the method is in
+# The def is Nil for self, and maker is the code of the type that the method is in
 Followed := type { def : Object?; maker : Object?; seen := [] }
 
-# Blocks that have another SELF, or are kept for later
+# Blocks that have another self, or are kept for later
 other_self := set_of(words_in('do extend with type action isolate'))
 kept := set_of(words_in('push! unshift! set! insert! = :='))
 picking := set_of(words_in('at first last ?? ? find min max'))
@@ -40,7 +40,7 @@ first_change := { list, place, what |
     }
     Nil
 }
-self? := { c, what | what.def.nil? && c.kind == 'bare' && c.name == 'SELF' && c.args.nil? }
+self? := { c, what | what.def.nil? && c.kind == 'bare' && c.name == 'self' && c.args.nil? }
 
 # Whether it's the object itself, also under another name
 whole? := { c, place, what, steps |
@@ -147,7 +147,7 @@ change_at := { c, place, what |
                 if(given?) { if(changes_argument?(f, params.at(i), what)) { return(c) } }
             }
 
-            # One that's in the method has the same SELF, or sees the same argument
+            # One that's in the method has the same self, or sees the same argument
             if(args.size == 0 || !what.def.nil? || !type_around(f.place).nil?) { if(!first_change_in(f, what).nil?) { return(c) } }
         }
     }

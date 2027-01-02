@@ -31,10 +31,10 @@ Block := type {
     rows : List?
 
     .new := { kind, parent, line |
-        SELF { kind = kind; parent = parent; line = line; end = line; depth = parent.nil? ? 0 ! { parent.depth + 1 } }
+        self { kind = kind; parent = parent; line = line; end = line; depth = parent.nil? ? 0 ! { parent.depth + 1 } }
     }
 
-    add! := { kind, line | made := Block.new(kind, SELF, line); .blocks.push!(made); made }
+    add! := { kind, line | made := Block.new(kind, self, line); .blocks.push!(made); made }
     drop! := { .parent.blocks.pop! }
 }
 

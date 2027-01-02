@@ -176,7 +176,10 @@ in_link := Map.new([
     ['finally', ['ensure', 'defer']]
     ['use', ['import', 'require', 'include', 'load']]
     ['HERE', ['RESOURCE', '__dirname', '__file__']]
-    ['SELF', ['this', 'self']]
+    ['is?', ['ancestor?', 'is_a?', 'instance_of?']]
+    ['directories', ['dirs']]
+    ['directory_named', ['dir_named']]
+    ['files_with_extension', ['files_with_ext']]
     ['Map', ['Dict', 'dict', 'HashMap', 'Hash', 'Dictionary']]
 ])
 

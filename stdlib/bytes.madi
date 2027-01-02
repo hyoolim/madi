@@ -40,10 +40,10 @@ BytesReader := type {
     }
 
     # Returns the next bytes as they are.
-    take! := { count : Integer -> String | from := move(SELF, count); .data._byte_slice(from, count) }
+    take! := { count : Integer -> String | from := move(self, count); .data._byte_slice(from, count) }
 
     # Goes on without them.
-    skip! := { count : Integer | move(SELF, count); SELF }
+    skip! := { count : Integer | move(self, count); self }
 
     # Returns what's before the end, such as a byte that's 0, and goes on
     # after it.
@@ -68,17 +68,17 @@ BytesWriter := type {
     parts := []
 
     # Adds a whole number with so many bytes.
-    number! := { n : Integer, count : Integer | .parts.push!(''._from_number(n, count, .little?)); SELF }
+    number! := { n : Integer, count : Integer | .parts.push!(''._from_number(n, count, .little?)); self }
 
     # Adds a number with a fraction, with 4 or 8 bytes.
     float! := { n : Number, count : Integer |
         if(count != 4 && count != 8) { throw('A Float has 4 or 8 bytes') }
         .parts.push!(''._from_float(n, count, .little?))
-        SELF
+        self
     }
 
     # Adds text or bytes as they are.
-    add! := { text : String | .parts.push!(text); SELF }
+    add! := { text : String | .parts.push!(text); self }
     to_string := { -> String | .parts.join }
 }
 

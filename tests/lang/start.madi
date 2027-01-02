@@ -81,8 +81,8 @@ Tester.new('~').do {
     .test('unknown slot', error_of { 5~nope } .contains?('nope'), True)
     .test('loop', { i := 0; f := { | ~while(i < 3) { i += 1 }; 1 }; error_of { f() } }(), 'Cannot start something that repeats, like while, with ~. Start a function around it')
 
-    # Starts load, not SELF~load
-    calls := type { .nap := { v | 'method' }; .get := { | ~nap(5) }; .mine := { | SELF~nap(5) } }
+    # Starts load, not self~load
+    calls := type { .nap := { v | 'method' }; .get := { | ~nap(5) }; .mine := { | self~nap(5) } }
     .test('a function around the object', calls.get, 5)
     .test('of the object', calls.mine, 'method')
 

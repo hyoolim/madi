@@ -85,7 +85,7 @@ static bool is_about_other(madi_instr_t *msg) {
     return false;
 }
 
-// Adds the fields of its own object that the code uses, like in .top or SELF.top
+// Adds the fields of its own object that the code uses, like in .top or self.top
 static void add_fields(madi_instr_t *instr, vec_t *fields) {
     if (instr != NULL)
         madi_vm_check_stack(MADI_VM_OF(instr));
@@ -96,7 +96,7 @@ static void add_fields(madi_instr_t *instr, vec_t *fields) {
 
         else if (instr->type == MADI_INSTR_TYPE_SCOPE_MSG && instr->next != NULL &&
                  instr->next->type == MADI_INSTR_TYPE_APPLY_MSG &&
-                 vec_str_cmp_cstr(MADI_SEQ_DATA(instr->v), "SELF") == 0)
+                 vec_str_cmp_cstr(MADI_SEQ_DATA(instr->v), "self") == 0)
             vec_ptr_push(fields, instr->next->v);
 
         else if (instr->type == MADI_INSTR_TYPE_APPLY || instr->type == MADI_INSTR_TYPE_LIST)
