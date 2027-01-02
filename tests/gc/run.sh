@@ -14,8 +14,11 @@ jobs=$(getconf _NPROCESSORS_ONLN)
 out=$(mktemp)
 trap 'rm -f "$out"' EXIT
 
+# The slowest ones come first, so that nothing waits for them at the end
+slow='try_overlaps.madi check_strict.madi check_types.madi check_words.madi check_overlaps.madi runs.madi'
+
 # The ones left out take minutes with this, or count objects themselves
-for test in *.madi; do
+for test in $slow $(ls *.madi | grep -vxF "$(echo "$slow" | tr ' ' '\n')"); do
     case $test in
     css*.madi | html_conformance.madi | change.madi | check.madi | isolate_try.madi | leaks.madi | try.madi | tester.madi) continue ;;
     esac
